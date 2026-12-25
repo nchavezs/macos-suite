@@ -263,6 +263,19 @@ namespace MacSuite
             filas.Children.Add(Accion(Tema.T("Actualizaciones", "Updates"), Tema.T("Solo se buscan cuando tú lo pides.", "Only checked when you ask."), null, _version)); filas.Children.Add(Linea());
             _marcha = Pulsar("", async () => await CambiarMarcha());
             filas.Children.Add(Accion(Tema.T("Apagar todo", "Turn everything off"), Tema.T("Windows vuelve a su aspecto normal. Tus ajustes se conservan.", "Windows goes back to its usual look. Your settings are kept."), null, _marcha));
+            if (_datos.Informe)
+            {
+                filas.Children.Add(Linea()); Button b = null;
+                b = Pulsar(Tema.T("Guardar informe", "Save report"), async () =>
+                {
+                    b.IsEnabled = false; WindowState = WindowState.Minimized; await Task.Delay(900);  // que no salga esta ventana en la foto
+                    string donde = null; Exception mal = null;
+                    await Task.Run(() => { try { donde = Informe.Guardar(_datos); } catch (Exception e) { mal = e; } });
+                    WindowState = WindowState.Normal; b.IsEnabled = true;
+                    Avisar(mal == null ? Tema.T("Guardado en el escritorio: ", "Saved on the desktop: ") + System.IO.Path.GetFileName(donde) : Tema.T("No se pudo guardar: ", "Couldn't save: ") + mal.Message);
+                }, true);
+                filas.Children.Add(Accion(Tema.T("Informe de prueba", "Test report"), Tema.T("Un archivo en el escritorio con una foto de la pantalla, la versión de Windows y lo que falló. Cierra antes lo que no quieras que salga.", "A file on the desktop with a picture of the screen, the Windows version and what failed. Close first anything you don't want in it."), null, b));
+            }
             var caja = Caja(); caja.Child = filas; caja.Margin = new Thickness(0, 0, 0, 14); _contenido.Children.Add(caja);
             filas = new StackPanel();
             filas.Children.Add(Accion(Tema.T("Código y novedades", "Code and news"), Tema.T("Es libre y gratis, con licencia GPL-3.0.", "Free and open source, under the GPL-3.0 license."), null, Pulsar(Tema.T("Ver en GitHub", "View on GitHub"), () => Abrir(Casa)))); filas.Children.Add(Linea());

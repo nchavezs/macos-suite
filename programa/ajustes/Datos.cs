@@ -147,6 +147,15 @@ namespace MacSuite
             catch (InvalidOperationException) { return null; }
         }
 
+        // La versión de prueba apunta lo que hace, para guardarlo en un informe.
+        public bool Informe => Leer(Lista[0].id, "suite.report") is int n && n != 0;
+        public Dictionary<string, object> Valores()
+        {
+            var d = new Dictionary<string, object>();
+            using (var k = Clave(Lista[0].id, false)) foreach (var n in k?.GetValueNames() ?? new string[0]) d[n] = k.GetValue(n);
+            return d;
+        }
+
         // Con Windhawk abierto, los mods van en su motor (lo decide el servicio).
         public bool ConWindhawk()
         {

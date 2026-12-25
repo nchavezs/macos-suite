@@ -38,11 +38,15 @@ namespace MacSuite
 
         public static bool Instalado { get { using (var lm = LM) using (var k = lm.OpenSubKey(Raiz)) return k?.GetValue("InstallPath") is string; } }
 
+        // La versión de prueba para Windows 10 se conoce por el nombre del archivo, y deja encendido el informe.
+        // Cuando Windows 10 esté probado, el límite de abajo baja a 19041 y esto sobra.
+        static bool Prueba10 => Path.GetFileName(System.Reflection.Assembly.GetEntryAssembly().Location).IndexOf("Windows10", StringComparison.OrdinalIgnoreCase) >= 0;
+
         // Windows 11 de 64 bits (no ARM: el Dock solo va en x64).
         public static string Impedimento()
         {
             using (var lm = LM) using (var k = lm.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
-                if (!int.TryParse(k?.GetValue("CurrentBuildNumber") as string, out int n) || n < 22000) return Tema.T("Hace falta Windows 11.", "Windows 11 is required.");
+                if (!int.TryParse(k?.GetValue("CurrentBuildNumber") as string, out int n) || n < (Prueba10 ? 19041 : 22000)) return Tema.T("Hace falta Windows 11.", "Windows 11 is required.");
             if (Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432") == "ARM64" || Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") == "ARM64")
                 return Tema.T("No funciona en Windows para ARM.", "It doesn't work on Windows on ARM.");
             return null;
@@ -105,6 +109,7 @@ namespace MacSuite
                     using (var k = lm.CreateSubKey($@"{Raiz}\Engine\Mods\{m.id}\Settings"))
                     {
                         PorDefecto(m.id, k, traerAjustes ? AjustesDeWindhawk(lm, m) : null);
+                        if (Prueba10) k.SetValue("suite.report", 1);
                         // Lo único que puede cambiar quien no es administrador: los ajustes. Nunca qué archivo se carga.
                         var permisos = k.GetAccessControl();
                         permisos.AddAccessRule(new RegistryAccessRule(new SecurityIdentifier(WellKnownSidType.InteractiveSid, null),

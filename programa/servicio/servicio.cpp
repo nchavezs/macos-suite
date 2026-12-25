@@ -193,6 +193,7 @@ public:
     }
     void Leave() {
         for (auto const& id : ModIds()) SetDisabled(std::wstring(kWindhawkMods) + L"\\" + id, 1);
+        Sleep(1200);  // Windhawk takes a moment to look: started again before that, it saw no change
         m_in = false;
     }
 };
