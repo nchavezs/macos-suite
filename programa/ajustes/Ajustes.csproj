@@ -19,10 +19,9 @@
     <Reference Include="System.Web" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.ServiceProcess" />
-    <Reference Include="System.Windows.Forms" />
-    <Reference Include="System.Drawing" />
     <EmbeddedResource Include="clave-publica.xml" LogicalName="clave-publica.xml" />
     <EmbeddedResource Include="..\salida\esquema.json" LogicalName="esquema.json" />
+    <EmbeddedResource Include="paginas.json" LogicalName="paginas.json" />
     <Resource Include="..\salida\icono.png" Link="icono.png" />
   </ItemGroup>
 </Project>

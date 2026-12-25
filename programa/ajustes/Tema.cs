@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using Microsoft.Win32;
 
@@ -17,23 +18,42 @@ namespace MacSuite
         public static readonly bool Es = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es";
         public static string T(string es, string en) => Es ? es : en;
         public static bool Oscuro { get; private set; }
+        public static bool? Forzado;  // --prueba --claro / --oscuro
 
-        public static void Aplicar(ResourceDictionary r)
+        public static readonly FontFamily Signos = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+        // vidrio: la ventana deja pasar, desenfocado, lo que tiene detrás (si Windows sabe hacerlo).
+        public static void Aplicar(ResourceDictionary r, bool vidrio = false)
         {
+            vidrio &= Vidrio;
             using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
                 Oscuro = k?.GetValue("AppsUseLightTheme") is int claro && claro == 0;
+            Oscuro = Forzado ?? Oscuro;
             void C(string n, string oscuro, string claro) => r[n] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Oscuro ? oscuro : claro));
-            C("Fondo", "#1E1E1E", "#F5F5F7"); C("Lateral", "#2A2A2C", "#E8E8EB"); C("Tarjeta", "#2A2A2C", "#FFFFFF");
-            C("Texto", "#F2F2F4", "#1D1D1F"); C("Tenue", "#A0A0A6", "#6E6E73"); C("Borde", "#26FFFFFF", "#1F000000");
+            C("Fondo", vidrio ? "#00000000" : "#1E1E1E", vidrio ? "#00FFFFFF" : "#F5F5F7"); C("Lateral", vidrio ? "#66262629" : "#2A2A2C", vidrio ? "#A6F0F0F4" : "#E8E8EB");
+            C("Hoja", vidrio ? "#CC1C1C1F" : "#1E1E1E", vidrio ? "#D9F6F6F9" : "#F5F5F7"); C("Tarjeta", vidrio ? "#12FFFFFF" : "#2A2A2C", vidrio ? "#D9FFFFFF" : "#FFFFFF");
+            C("Elegido", "#636368", "#FFFFFF");
+            C("Texto", "#F2F2F4", "#1D1D1F"); C("Tenue", "#ACACB2", "#5F5F65"); C("Borde", "#26FFFFFF", "#1F000000");
             C("Campo", "#1A1A1C", "#FFFFFF"); C("BotonFondo", "#3A3A3D", "#FFFFFF"); C("Menu", "#323234", "#FFFFFF");
             C("Apagado", "#55555A", "#C7C7CC"); C("Encima", "#14FFFFFF", "#0F000000"); C("Acento", "#0A84FF", "#0071E3");
-            C("Foco", "#66B5FF", "#66A9F0"); C("Linea", "#14FFFFFF", "#14000000");
+            C("Foco", "#66B5FF", "#0071E3"); C("Linea", "#14FFFFFF", "#14000000");
         }
 
+        static bool Vidrio
+        {
+            get
+            {
+                using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+                    return !SystemParameters.HighContrast && int.TryParse(k?.GetValue("CurrentBuildNumber") as string, out int n) && n >= 22621;
+            }
+        }
+
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+        [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
 
         // Sin barra de título: el contenido llega arriba, con las esquinas de Windows 11.
-        public static void Marco(Window w)
+        public static void Marco(Window w, bool vidrio = false)
         {
             w.FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
             w.SetResourceReference(Control.BackgroundProperty, "Fondo");
@@ -42,9 +62,22 @@ namespace MacSuite
             w.SourceInitialized += (s, e) =>
             {
                 var h = new WindowInteropHelper(w).Handle;
-                int oscuro = Oscuro ? 1 : 0, redondas = 2;
+                int oscuro = Oscuro ? 1 : 0, redondas = 2, acrilico = 3;
                 DwmSetWindowAttribute(h, 20, ref oscuro, 4);
                 DwmSetWindowAttribute(h, 33, ref redondas, 4);
+                if (!vidrio) return;
+                SetWindowLong(h, -16, GetWindowLong(h, -16) & ~0x80000);  // WS_SYSMENU: con el vidrio se verían detrás los botones de Windows
+                if (Vidrio) { HwndSource.FromHwnd(h).CompositionTarget.BackgroundColor = Colors.Transparent; DwmSetWindowAttribute(h, 38, ref acrilico, 4); }
+                // Windows cambió entre claro y oscuro.
+                UserPreferenceChangedEventHandler cambio = (o, x) =>
+                {
+                    if (x.Category == UserPreferenceCategory.General) w.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        bool antes = Oscuro; Aplicar(Application.Current.Resources, true); if (antes == Oscuro) return;
+                        int v = Oscuro ? 1 : 0; DwmSetWindowAttribute(h, 20, ref v, 4);
+                    }));
+                };
+                SystemEvents.UserPreferenceChanged += cambio; w.Closed += (o, x) => SystemEvents.UserPreferenceChanged -= cambio;
             };
         }
 
@@ -72,6 +105,52 @@ namespace MacSuite
             Punto("#FEBC2E", "\uE921", T("Minimizar", "Minimize"), () => w.WindowState = WindowState.Minimized);
             Punto("#28C840", "\uE922", T("Agrandar", "Zoom"), w.ResizeMode == ResizeMode.NoResize ? (Action)null : () => w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
             return p;
+        }
+
+        // ---- Movimiento: corto, y nada si Windows tiene las animaciones apagadas ----
+
+        static readonly IEasingFunction Frena = new QuinticEase { EasingMode = EasingMode.EaseOut };
+
+        public static void Animar(DependencyObject o, DependencyProperty p, double a, int ms, Action fin = null)
+        {
+            var que = (IAnimatable)o;
+            if (ms == 0 || !SystemParameters.ClientAreaAnimation) { que.BeginAnimation(p, null); o.SetValue(p, a); fin?.Invoke(); return; }
+            var m = new DoubleAnimation(a, TimeSpan.FromMilliseconds(ms)) { EasingFunction = Frena };
+            if (fin != null) m.Completed += (s, e) => fin();
+            que.BeginAnimation(p, m);
+        }
+
+        public static void Aparecer(FrameworkElement f) { Animar(f, UIElement.OpacityProperty, 0.35, 0); Animar(f, UIElement.OpacityProperty, 1, 130); }
+
+        // Lleva algo hacia arriba en la zona que se desplaza, a medida que haya sitio.
+        static readonly DependencyProperty Sitio = DependencyProperty.RegisterAttached("Sitio", typeof(double), typeof(Tema), new PropertyMetadata(0.0, (o, e) => ((ScrollViewer)o).ScrollToVerticalOffset((double)e.NewValue)));
+        public static void Subir(ScrollViewer zona, FrameworkElement f, double hueco)
+        {
+            zona.BeginAnimation(Sitio, null); zona.SetValue(Sitio, zona.VerticalOffset);
+            Animar(zona, Sitio, zona.VerticalOffset + Math.Max(0, f.TransformToAncestor(zona).Transform(new Point()).Y - hueco), 260, () => { var v = zona.VerticalOffset; zona.BeginAnimation(Sitio, null); zona.SetValue(Sitio, v); });
+        }
+
+        // Abre o cierra algo empujando lo de abajo. Se puede cambiar de idea a la mitad.
+        static readonly DependencyProperty Meta = DependencyProperty.RegisterAttached("Meta", typeof(object), typeof(Tema));
+        public static void Desplegar(FrameworkElement f, bool ver)
+        {
+            var esta = new object(); f.SetValue(Meta, esta);
+            double desde = f.Visibility == Visibility.Visible ? f.ActualHeight : 0;
+            f.BeginAnimation(FrameworkElement.HeightProperty, null); f.Height = double.NaN; f.Visibility = Visibility.Visible;
+            double hasta = 0;
+            if (ver)
+            {
+                var ancho = (f.Parent as FrameworkElement)?.ActualWidth ?? 0; ancho = Math.Min(ancho > 0 ? ancho : 720, f.MaxWidth + f.Margin.Left + f.Margin.Right);
+                f.Measure(new Size(ancho, double.PositiveInfinity)); hasta = Math.Max(0, f.DesiredSize.Height - f.Margin.Top - f.Margin.Bottom);
+                if (desde == 0) f.Opacity = 0;
+            }
+            f.ClipToBounds = true; f.Height = desde;
+            Animar(f, UIElement.OpacityProperty, ver ? 1 : 0, ver ? 200 : 130);
+            Animar(f, FrameworkElement.HeightProperty, hasta, ver ? 200 : 150, () =>
+            {
+                if (f.GetValue(Meta) != esta) return;
+                f.BeginAnimation(FrameworkElement.HeightProperty, null); f.Height = double.NaN; f.Visibility = ver ? Visibility.Visible : Visibility.Collapsed;
+            });
         }
 
         public static void Arrastrable(UIElement zona, Window w) => zona.MouseLeftButtonDown += (s, e) =>

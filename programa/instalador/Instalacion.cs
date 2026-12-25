@@ -135,7 +135,7 @@ namespace MacSuite
             }
             Viejos(mods);
             CrearAcceso();
-            CrearTarea();
+            QuitarTarea();
             paso(Tema.T("Poniéndolo en marcha…", "Starting it…"), 0.8);
             EsperarAWindhawk(mods);
             CrearServicio();
@@ -164,7 +164,7 @@ namespace MacSuite
                 else using (var k = lm.OpenSubKey(Raiz, true)) foreach (var v in new[] { "InstallPath", "WindhawkDisabled", "ConWindhawk" }) k?.DeleteValue(v, false);
                 lm.DeleteSubKeyTree(Quitar, false);
             }
-            Schtasks($"/delete /tn \"{Tarea}\" /f");
+            QuitarTarea();
             File.Delete(Acceso);
             Borrar(Datos); Borrar(Carpeta);
             if (borrarAjustes) Borrar(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MacSuite"));
@@ -281,22 +281,10 @@ namespace MacSuite
             l.Description = Tema.T("Ajustes de macOS Suite", "macOS Suite Settings"); l.Save();
         }
 
-        // Una vez al día, y al entrar, mira si hay versión nueva. Corre como el usuario, sin permisos de más.
-        static void CrearTarea()
+        // La 1.1.0 dejaba una tarea que buscaba actualizaciones cada día. Ahora solo se buscan cuando se piden.
+        static void QuitarTarea()
         {
-            var xml = Path.Combine(Carpeta, "tarea.xml");
-            File.WriteAllText(xml, $@"<?xml version=""1.0"" encoding=""UTF-16""?>
-<Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
-  <Triggers>
-    <LogonTrigger><Delay>PT5M</Delay></LogonTrigger>
-    <CalendarTrigger><StartBoundary>2026-01-01T12:00:00</StartBoundary><RandomDelay>PT2H</RandomDelay><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger>
-  </Triggers>
-  <Principals><Principal id=""Author""><GroupId>S-1-5-32-545</GroupId><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
-  <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><StartWhenAvailable>true</StartWhenAvailable><RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable><ExecutionTimeLimit>PT5M</ExecutionTimeLimit></Settings>
-  <Actions Context=""Author""><Exec><Command>{Path.Combine(Carpeta, Nombre + ".exe")}</Command><Arguments>--buscar</Arguments></Exec></Actions>
-</Task>", System.Text.Encoding.Unicode);
-            Schtasks($"/create /tn \"{Tarea}\" /xml \"{xml}\" /f");  // sin ella solo falta el aviso: no es motivo para fallar
-            File.Delete(xml);
+            if (File.Exists(Path.Combine(Environment.SystemDirectory, "Tasks", Tarea))) Schtasks($"/delete /tn \"{Tarea}\" /f");
         }
         static int Schtasks(string args)
         {

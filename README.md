@@ -17,8 +17,8 @@ It needs Windows 11, 64 bits (not ARM). You don't need Windhawk; if you have it,
 
 ## Updates · Actualizaciones
 
-It looks for a new version once a day and tells you; you decide when to install it. Updates only install if they carry this project's signature.
-*Busca versiones nuevas una vez al día y te avisa; tú decides cuándo instalarlas. Solo se instalan las que llevan la firma del proyecto.*
+It only looks for a new version when you ask: *Settings → About → Check now*. Updates only install if they carry this project's signature.
+*Solo busca versiones nuevas cuando se lo pides: Ajustes → Acerca de → Buscar ahora. Solo se instalan las que llevan la firma del proyecto.*
 
 | | |
 |---|---|

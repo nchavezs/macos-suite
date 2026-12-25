@@ -492,6 +492,8 @@ trabajo de:
 extern "C" const GUID GUID_NULL{};
 #include <map>
 #include <set>
+#include <string>
+#include <tuple>
 #include <mutex>
 #include <windows.h>
 #undef DrawText  // Direct2D has its own DrawText
@@ -576,6 +578,19 @@ std::atomic<bool> g_dockEnabled{true};
 std::atomic<bool> g_hideWindowsTray{false};
 // Whether the Genie part runs in this process (the Dock's Store watcher and Win+D need it).
 std::atomic<bool> g_genieOn{false};
+
+#ifdef MACSUITE_APP
+// The settings program of the standalone version (programa/), installed next to the engine.
+inline std::wstring SuiteProgram() {
+    WCHAR folder[MAX_PATH];
+    DWORD size = sizeof(folder);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\macOS Suite", L"InstallPath", RRF_RT_REG_SZ, nullptr, folder,
+                     &size) != ERROR_SUCCESS) {
+        return {};
+    }
+    return std::wstring(folder) + L"\\macOS Suite.exe";
+}
+#endif
 
 // Waits for a thread to end while unloading, without ever freezing the shell. The
 // threads being joined (shell icon loads, the Store watcher...) can be waiting on
@@ -19092,6 +19107,7 @@ struct Plate {
     wuxc::Border divider{nullptr};
     wux::UIElement::Tapped_revoker trashTapped;
     wux::UIElement::RightTapped_revoker trashRightTapped;
+    wux::UIElement::RightTapped_revoker rightTapped;  // on the plate, between the icons
     wux::UIElement::DragEnter_revoker trashDragEnter;
     wux::UIElement::DragOver_revoker trashDragOver;
     wux::UIElement::Drop_revoker trashDrop;
@@ -19233,8 +19249,15 @@ void ScheduleMovedIcons();
 void HidePreviewNow();
 void DestroyPreview();
 
+void SetVeil(bool on);
+extern bool g_veiled;
+extern ULONGLONG g_veilUntil;
+bool g_veilHold = false;     // the change is still being applied
+ULONGLONG g_veilHeldAt = 0;  // the last time the Dock was still being put in place
+
 void MarkPlatesDirty() {
     g_platesDirtyFrames = 6; // Re-measure briefly while Explorer finishes its layout.
+    if (g_veiled) g_veilHeldAt = GetTickCount64();
     g_finalStableFrames = 0;
     StartFrames();
 }
@@ -19371,6 +19394,7 @@ void ApplyPlateLook(Plate& p) {
 void StartTrash();
 void UpdateTrashIcons();
 void HookUpTrash(Plate& p);
+void OnDockRightTapped(wf::IInspectable const& sender, wuxi::RightTappedRoutedEventArgs const& e);
 
 // Lays `el` out from the panel's top-left corner, positioned by its margin
 // (spanning the whole grid, if it's one, so that's where it's measured from).
@@ -19406,7 +19430,7 @@ void AddTrash(Plate& p, wuxc::Panel const& panel, wux::UIElement const& row) {
     trash.Height(g_iconSize * kTrashIconScale);
     // A transparent background makes the whole square clickable.
     trash.Background(wuxm::SolidColorBrush(winrt::Windows::UI::Color{0, 0, 0, 0}));
-    wuxc::ToolTipService::SetToolTip(trash, winrt::box_value(L"Recycle Bin"));
+    wuxc::ToolTipService::SetToolTip(trash, winrt::box_value(suite::Tr(L"Papelera de reciclaje", L"Recycle Bin")));
     wuxc::Image image;
     image.Stretch(wuxm::Stretch::Uniform);
     trash.Children().Append(image);
@@ -19445,7 +19469,6 @@ void EnsurePlate(wux::FrameworkElement const& button) {
 
     wuxc::Grid root;
     PlaceInPanel(panel, root);
-    root.IsHitTestVisible(false);
     wuxc::Border blurHost;
     wuxc::Border tint;
     root.Children().Append(blurHost);
@@ -19499,6 +19522,7 @@ void EnsurePlate(wux::FrameworkElement const& button) {
                 }
             } catch (...) {}
         });
+    p.rightTapped = root.RightTapped(winrt::auto_revoke, OnDockRightTapped);
     if (g_showTrash) AddTrash(p, panel, row);
     if (g_appsDivider) p.appsDivider = AddDivider(panel, row);
     ApplyPlateLook(p);
@@ -19960,6 +19984,7 @@ void RemovePlates() {
             try { wuxh::ElementCompositionPreview::SetElementChildVisual(p.blurHost, nullptr); }
             catch (...) {}
         }
+        p.rightTapped.revoke();
         p.trashTapped.revoke();
         p.trashRightTapped.revoke();
         p.trashDragEnter.revoke();
@@ -20205,13 +20230,43 @@ void EmptyRecycleBin() {
     CheckRecycleBinSoon();
 }
 
+// The way to the settings, in the menus of the Dock.
+void AddSettingsItem(wuxc::MenuFlyout const& menu) {
+#ifdef MACSUITE_APP
+    std::wstring program = suite::SuiteProgram();
+    if (program.empty()) return;
+    if (menu.Items().Size()) menu.Items().Append(wuxc::MenuFlyoutSeparator());
+    wuxc::MenuFlyoutItem item;
+    item.Text(suite::Tr(L"Ajustes de macOS Suite…", L"macOS Suite Settings…"));
+    item.Click([program](wf::IInspectable const&, wux::RoutedEventArgs const&) {
+        AllowSetForegroundWindow(ASFW_ANY);  // it comes to the front
+        QueueShellJob([program] { ShellExecuteW(nullptr, L"open", program.c_str(), nullptr, nullptr, SW_SHOWNORMAL); });
+    });
+    menu.Items().Append(item);
+#endif
+}
+
+// Right-click on the Dock itself, beside its icons or on a divider.
+void OnDockRightTapped(wf::IInspectable const& sender, wuxi::RightTappedRoutedEventArgs const& e) {
+    try {
+        auto target = sender.as<wux::FrameworkElement>();
+        wuxc::MenuFlyout menu;
+        AddSettingsItem(menu);
+        if (!menu.Items().Size()) return;  // Windows' own menu
+        e.Handled(true);
+        menu.ShowAt(target, e.GetPosition(target));
+    } catch (...) {
+        Wh_Log(L"Dock menu failed: 0x%08X", winrt::to_hresult());
+    }
+}
+
 // Right-click: Open, and Empty Recycle Bin (unavailable when it's empty).
 void ShowTrashMenu(wux::FrameworkElement const& target) {
     wuxc::MenuFlyoutItem open;
-    open.Text(L"Open");
+    open.Text(suite::Tr(L"Abrir", L"Open"));
     open.Click([](wf::IInspectable const&, wux::RoutedEventArgs const&) { OpenRecycleBin(); });
     wuxc::MenuFlyoutItem empty;
-    empty.Text(L"Empty Recycle Bin");
+    empty.Text(suite::Tr(L"Vaciar Papelera de reciclaje", L"Empty Recycle Bin"));
     empty.IsEnabled(g_trashFull != 0);
     empty.Click([](wf::IInspectable const&, wux::RoutedEventArgs const&) {
         QueueShellJob(EmptyRecycleBin);
@@ -20219,6 +20274,7 @@ void ShowTrashMenu(wux::FrameworkElement const& target) {
     wuxc::MenuFlyout menu;
     menu.Items().Append(open);
     menu.Items().Append(empty);
+    AddSettingsItem(menu);
     menu.ShowAt(target);
 }
 
@@ -20226,7 +20282,7 @@ void ShowTrashMenu(wux::FrameworkElement const& target) {
 void AcceptTrashDrag(wux::DragEventArgs const& e) {
     if (!e.DataView().Contains(wadt::StandardDataFormats::StorageItems())) return;
     e.AcceptedOperation(wadt::DataPackageOperation::Move);
-    if (auto ui = e.DragUIOverride()) ui.Caption(L"Move to Recycle Bin");
+    if (auto ui = e.DragUIOverride()) ui.Caption(suite::Tr(L"Mover a la Papelera", L"Move to Recycle Bin"));
     e.Handled(true);
 }
 
@@ -21036,6 +21092,9 @@ void OnFrame() {
         }
         for (auto& p : *g_plates) MeasurePlate(p);
     }
+    if (g_veiled && ((!g_veilHold && g_platesDirtyFrames == 0 && GetTickCount64() - g_veilHeldAt > 90) || GetTickCount64() > g_veilUntil)) {
+        SetVeil(false);
+    }
     if (wasLayoutDirty && g_platesDirtyFrames == 0) {
         // Reapply taskbar clipping once after Explorer finishes its layout;
         // posting on every animation frame can restart shell transitions.
@@ -21222,7 +21281,7 @@ void OnFrame() {
         }
     }
 
-    if (settled && !plateAnimating && !g_dragInProgress) {
+    if (settled && !plateAnimating && !g_dragInProgress && !g_veiled) {
         bool geometryChanged = false;
         try {
             // Re-measure the existing tree only. A terminal full scan can
@@ -22725,10 +22784,49 @@ void OnTaskbarPointerExited() {
     if (wasOver) RequestAutoHide();
 }
 
+// ---- Veil ----
+// Resizing the Dock, or giving its icons another shape, takes Windows a second or so, with
+// everything jumping about. The Dock fades out for it and comes back once it is in place.
+// The fade is drawn by the compositor: it goes on while this thread is busy.
+bool g_veiled = false;
+ULONGLONG g_veilUntil = 0;  // comes back by then, whatever happens
+
+void SetVeil(bool on) {
+    if (on == g_veiled) {
+        if (on) g_veilUntil = GetTickCount64() + 2500;
+        return;
+    }
+    g_veiled = on;
+    g_veilUntil = on ? GetTickCount64() + 2500 : 0;
+    for (auto& f : g_frames) {
+        try {
+            auto frame = f.get();
+            if (!frame) continue;
+            auto visual = wuxh::ElementCompositionPreview::GetElementVisual(frame);
+            auto compositor = visual.Compositor();
+            auto fade = compositor.CreateScalarKeyFrameAnimation();
+            fade.InsertKeyFrame(1.0f, on ? 0.0f : 1.0f, compositor.CreateCubicBezierEasingFunction({0.23f, 1.0f}, {0.32f, 1.0f}));
+            fade.Duration(std::chrono::milliseconds{on ? 110 : 220});
+            visual.StartAnimation(L"Opacity", fade);
+        } catch (...) {}
+    }
+}
+
 void RemoveAppBars();
 void ClipTaskbars();
 
 void ResetAll() {
+    if (std::exchange(g_veiled, false)) {
+        for (auto& f : g_frames) {
+            try {
+                if (auto frame = f.get()) {
+                    auto visual = wuxh::ElementCompositionPreview::GetElementVisual(frame);
+                    visual.StopAnimation(L"Opacity");
+                    visual.Opacity(1.0f);
+                }
+            } catch (...) {}
+        }
+    }
     StopFrames();
     DestroyPreview();
     if (auto start = g_dragHiddenStart.get()) {
@@ -25374,76 +25472,102 @@ void BeforeUninit() {
     }
 }
 
+// What a change of the settings has to redo: as little as possible, so nothing blinks.
+struct LookState {
+    // Another size, or something more or less in the Dock: laid out again.
+    std::tuple<float, float, int, float, bool, bool> layout;
+    // The same icons, drawn in another way.
+    std::tuple<int, bool, int> icons;
+    std::tuple<bool, std::wstring> dots;
+    bool operator==(LookState const&) const = default;
+};
+
+LookState CurrentLook() {
+    return {{g_iconSize, g_iconLoadSize, g_taskbarHeight, g_buttonMargin, g_showTrash, g_macIcons},
+            {g_iconCard, g_iconMask, g_iconMaskRadius},
+            {g_dotIndicator, g_indicatorStyle}};
+}
+
 void SettingsChanged() {
-    int oldTaskbarHeight = g_taskbarHeight;
-    float oldIconLoadSize = g_iconLoadSize;
-    // The frame loop and the hooks read the settings on the taskbar thread, so
-    // they're loaded there too. Scale settings are read every frame; the
-    // plates (with the Recycle Bin) are made again on the next frame, and the
-    // spacing and icon sizes need a refresh.
+    static LookState before, after;
+    static int oldTaskbarHeight;
+    static float oldIconLoadSize;
     HWND tb = FindTaskbar();
-    bool ran = tb && RunFromWindowThread(tb, [](void*) {
-            g_customIconCache.clear(), g_iconRetries.clear();
-            LoadSettings();
-            try { RemovePlates(); } catch (...) {}
-            try { StopTrash(); } catch (...) {}
-            for (auto& b : *g_buttons) {
-                if (auto el = b.element.get()) {
-                    try {
-                        ApplySpacing(el);
-                        ApplyButtonWidth(b, el);
-                        ApplyIconColumn(b);
-                    } catch (...) {}
+    // They are read on the taskbar's thread, which draws with them.
+    const bool ran = tb && RunFromWindowThread(tb, [](void*) {
+        before = CurrentLook();
+        oldTaskbarHeight = g_taskbarHeight;
+        oldIconLoadSize = g_iconLoadSize;
+        LoadSettings();
+        after = CurrentLook();
+        if (before.layout != after.layout || before.icons != after.icons) g_veilHold = true, SetVeil(true);
+    }, nullptr);
+    if (!ran) LoadSettings();
+    const bool layout = ran && before.layout != after.layout, icons = ran && (layout || before.icons != after.icons);
+    if (icons) Sleep(120);  // until it has faded out; the taskbar goes on meanwhile
+    if (ran) {
+        RunFromWindowThread(tb, [](void*) {
+            const bool layout = before.layout != after.layout, icons = layout || before.icons != after.icons;
+            if (icons) g_customIconCache.clear(), g_iconRetries.clear();
+            if (layout) {
+                try { RemovePlates(); } catch (...) {}
+                try { StopTrash(); } catch (...) {}
+            } else {
+                for (auto& p : *g_plates) {
+                    try { ApplyPlateLook(p); } catch (...) {}
                 }
             }
-            for (auto& i : *g_iconImages) {
-                if (auto el = i.element.get()) {
-                    try { ApplyIconSize(el); } catch (...) {}
-                }
-            }
-            if (g_dotIndicator) {
-                for (auto& ind : *g_indicators) {
-                    if (auto el = ind.element.get()) {
-                        try { StyleRunningIndicator(el); } catch (...) {}
+            if (icons) {
+                for (auto& b : *g_buttons) {
+                    if (auto el = b.element.get()) {
+                        try {
+                            ApplySpacing(el);
+                            ApplyButtonWidth(b, el);
+                            ApplyIconColumn(b);
+                        } catch (...) {}
                     }
                 }
-            } else {
-                try { RestoreIndicators(); } catch (...) {}
-            }
-            for (auto& b : *g_buttons) {
-                if (auto el = b.element.get()) {
-                    try { PlaceBadge(el); } catch (...) {}
+                for (auto& i : *g_iconImages) {
+                    if (auto el = i.element.get()) {
+                        try { ApplyIconSize(el); } catch (...) {}
+                    }
                 }
             }
-            g_row.clear();  // rebuilt with the new spacing on next hover
-            g_rowParent = nullptr;
-            MarkPlatesDirty();
-        }, nullptr);
-    if (!ran) LoadSettings();
-    if (tb) {
-        RunFromWindowThread(tb, [](void*) {
+            if (layout || before.dots != after.dots) {
+                if (g_dotIndicator) {
+                    for (auto& ind : *g_indicators) {
+                        if (auto el = ind.element.get()) {
+                            try { StyleRunningIndicator(el); } catch (...) {}
+                        }
+                    }
+                } else {
+                    try { RestoreIndicators(); } catch (...) {}
+                }
+            }
+            if (icons) {
+                for (auto& b : *g_buttons) {
+                    if (auto el = b.element.get()) {
+                        try { PlaceBadge(el); } catch (...) {}
+                    }
+                }
+                g_row.clear();  // rebuilt with the new spacing on next hover
+                g_rowParent = nullptr;
+            }
             if (g_collapseAnimation && g_collapseOriginalDuration.count() > 0) {
-                try {
-                    SetAnimationDuration(
-                        g_collapseAnimation,
-                        AutoHideAnimationDuration(false));
-                } catch (...) {}
+                try { SetAnimationDuration(g_collapseAnimation, AutoHideAnimationDuration(false)); } catch (...) {}
             }
             if (g_expandAnimation && g_expandOriginalDuration.count() > 0) {
-                try {
-                    SetAnimationDuration(
-                        g_expandAnimation,
-                        AutoHideAnimationDuration(true));
-                } catch (...) {}
+                try { SetAnimationDuration(g_expandAnimation, AutoHideAnimationDuration(true)); } catch (...) {}
             }
+            MarkPlatesDirty();
         }, nullptr);
     }
-    if (g_taskbarHeight != oldTaskbarHeight || g_iconLoadSize != oldIconLoadSize) {
-        ApplyTaskbarHeight();
-    }
+    if (layout && (g_taskbarHeight != oldTaskbarHeight || g_iconLoadSize != oldIconLoadSize)) ApplyTaskbarHeight();
     ApplyAutoHide();
     ApplyMagnifyOverWindows();  // the dock's height may have changed too
-    RequestAutoHide();
+    if (icons) RunFromWindowThread(tb, [](void*) { g_veilHold = false; MarkPlatesDirty(); }, nullptr);
+    // A hidden Dock comes out for a moment, to see the change on it.
+    if (HWND w = g_modWindow; w && g_autoHide) PostMessage(w, suite::kRevealDock, 2500, 0);
 }
 
 }  // namespace dock
@@ -26879,19 +27003,6 @@ void Open(PCWSTR what, PCWSTR arguments = nullptr) {
     AllowSetForegroundWindow(ASFW_ANY);  // what opens comes to the front
     if (g_openWork) SubmitThreadpoolWork(g_openWork);
 }
-
-#ifdef MACSUITE_APP
-// The settings program of the standalone version (programa/), installed next to the engine.
-std::wstring SuiteProgram() {
-    WCHAR folder[MAX_PATH];
-    DWORD size = sizeof(folder);
-    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\macOS Suite", L"InstallPath", RRF_RT_REG_SZ, nullptr, folder,
-                     &size) != ERROR_SUCCESS) {
-        return {};
-    }
-    return std::wstring(folder) + L"\\macOS Suite.exe";
-}
-#endif
 
 void Keys(std::initializer_list<WORD> keys) {
     std::vector<INPUT> inputs;
@@ -28897,7 +29008,7 @@ void BuildMenu(int part) {
         Add(L"Microsoft Store", [] { Open(L"ms-windows-store:"); });
         Line();
 #ifdef MACSUITE_APP
-        if (std::wstring program = SuiteProgram(); !program.empty()) {
+        if (std::wstring program = suite::SuiteProgram(); !program.empty()) {
             Add(suite::Tr(L"Ajustes de macOS Suite…", L"macOS Suite Settings…"), [program] { Open(program.c_str()); });
             Add(suite::Tr(L"Salir de macOS Suite", L"Quit macOS Suite"), [program] {
                 ShowAlert(L"\uE7E8", 0x0A84FF, suite::Tr(L"¿Salir de macOS Suite?", L"Quit macOS Suite?"),

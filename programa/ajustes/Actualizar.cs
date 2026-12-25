@@ -6,7 +6,6 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Web.Script.Serialization;
-using Microsoft.Win32;
 
 namespace MacSuite
 {
@@ -17,21 +16,9 @@ namespace MacSuite
     static class Actualizar
     {
         const string Repo = "https://github.com/nchavezs/macos-suite", Instalador = "macOS-Suite-Instalar.exe";
-        const string Mia = @"Software\macOS Suite";
         public static string Fuente;  // --fuente http://localhost:…/ : para probar antes de publicar
         public static readonly Version Actual = Assembly.GetExecutingAssembly().GetName().Version;
         public static string Texto => Actual.ToString(3);
-
-        public static bool Automatico
-        {
-            get { using (var k = Registry.CurrentUser.OpenSubKey(Mia)) return !(k?.GetValue("BuscarActualizaciones") is int n) || n != 0; }
-            set { using (var k = Registry.CurrentUser.CreateSubKey(Mia)) k.SetValue("BuscarActualizaciones", value ? 1 : 0); }
-        }
-        public static string Avisada
-        {
-            get { using (var k = Registry.CurrentUser.OpenSubKey(Mia)) return k?.GetValue("VersionAvisada") as string; }
-            set { using (var k = Registry.CurrentUser.CreateSubKey(Mia)) k.SetValue("VersionAvisada", value); }
-        }
 
         public static bool PonerFuente(string url)
         {

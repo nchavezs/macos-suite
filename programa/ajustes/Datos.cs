@@ -17,11 +17,34 @@ namespace MacSuite
         public string clave, tipo, nombreEs, nombreEn, ayudaEs, ayudaEn;
         public object defecto;
         public List<Opcion> opciones;
-        public string Nombre => Tema.T(nombreEs, nombreEn);
-        public string Ayuda => Tema.T(ayudaEs, ayudaEn);
+        Texto _t; int _min, _max; bool _margen;
+        public string Nombre => _t?.es != null ? Tema.T(_t.es, _t.en) : Tema.T(nombreEs, nombreEn);
+        public string Ayuda => _t?.ayudaEs != null ? Tema.T(_t.ayudaEs, _t.ayudaEn) : Tema.T(ayudaEs, ayudaEn);
+        public string Unidad => _t?.unidad;
+        public string Si => _t?.si;       // cuándo tiene sentido (ver Paginas.Cumple)
+        public bool Vivo => _t?.vivo == true;  // se puede aplicar mientras se arrastra
+        public bool Libre;                // las opciones son ejemplos: también vale otra cosa
+        public bool Largo => tipo == "lista" || clave.EndsWith(".hiddenApps") || clave.EndsWith(".trayHide");
+        public string Buscable => Nombre + " " + Ayuda + " " + Tema.T(nombreEs, nombreEn) + " " + Tema.T(ayudaEs, ayudaEn);
+
+        // Las palabras de paginas.json, si las tiene.
+        public void Vestir(Texto t)
+        {
+            _t = t;
+            _margen = t?.min != null && t.max != null; if (_margen) { _min = t.min.Value; _max = t.max.Value; } else _margen = DelTexto(out _min, out _max);
+            if (t?.opciones == null) return;
+            Libre = opciones == null || opciones.Count == 0;
+            var nuevas = t.opciones.Where(o => Libre || opciones.Any(v => v.valor == o.Key))
+                .Select(o => new Opcion { valor = o.Key, es = o.Value.Count > 0 ? o.Value[0] : Fecha(o.Key), en = o.Value.Count > 0 ? o.Value[1] : Fecha(o.Key) }).ToList();
+            if (!Libre) nuevas.AddRange(opciones.Where(v => !t.opciones.ContainsKey(v.valor)));
+            opciones = nuevas;
+        }
+        static string Fecha(string f) => DateTime.Now.ToString(f, System.Globalization.CultureInfo.CurrentCulture);
+
+        public bool Margen(out int min, out int max) { min = _min; max = _max; return _margen; }
 
         // "Alto (20-48 px)", "De 0 a 1000": el margen se dice en el texto.
-        public bool Margen(out int min, out int max)
+        bool DelTexto(out int min, out int max)
         {
             min = max = 0;
             var m = Regex.Match(nombreEs + " " + ayudaEs, @"(\d+)(?:\s*%)?\s*(?:-|a|y)\s*(\d+)(?=\s*(?:\)|px|ms|%|\.|,|$|\s*DPI))");
@@ -31,7 +54,7 @@ namespace MacSuite
         }
     }
     class Opcion { public string valor, es, en; public override string ToString() => Tema.T(es, en); }
-    class Seccion { public string clave, es, en; public List<Ajuste> ajustes; public string Titulo => Regex.Replace(Tema.T(es, en), @"^\d+\s*·\s*(Dock\s*—\s*)?", m => m.Groups[1].Success ? "Dock · " : ""); }
+    class Seccion { public string clave, es, en; public List<Ajuste> ajustes; }
     class Mod { public string id, es, en; public List<Seccion> secciones; }
 
     class Datos
@@ -65,13 +88,13 @@ namespace MacSuite
                 var lineas = new List<string>();
                 for (int i = 0; ; i++)
                 {
-                    var v = Leer(mod.id, $"{a.clave}[{i}]");
+                    var v = Leer(mod?.id ?? DeQuien(a), $"{a.clave}[{i}]");
                     if (v == null) break;
                     if (v.ToString().Trim() != "") lineas.Add(v.ToString());
                 }
                 return string.Join(Environment.NewLine, lineas);
             }
-            var x = Leer(mod.id, a.clave) ?? a.defecto;
+            var x = Leer(mod?.id ?? DeQuien(a), a.clave) ?? a.defecto;
             try
             {
                 if (a.tipo == "si") return Convert.ToInt32(x) != 0;
@@ -80,6 +103,8 @@ namespace MacSuite
             catch (Exception e) when (e is FormatException || e is OverflowException) { return a.tipo == "si" ? (object)Convert.ToBoolean(a.defecto) : Convert.ToInt32(a.defecto); }
             return x?.ToString() ?? "";
         }
+
+        string DeQuien(Ajuste a) => Lista.First(m => m.secciones.Any(s => s.ajustes.Contains(a))).id;
 
         object Leer(string mod, string clave)
         {
