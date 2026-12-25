@@ -1,0 +1,9 @@
+[
+  {
+    "id": "macos-suite",
+    "archivo": "mods/macos-style-dock.wh.cpp",
+    "nombre": {"es": "macOS Suite", "en": "macOS Suite"},
+    "incluir_tambien": ["steamwebhelper.exe"],
+    "en_windhawk": ["local@macos-style-dock-fork", "macos-style-dock-fork", "macos-suite", "local@macos-suite"]
+  }
+]

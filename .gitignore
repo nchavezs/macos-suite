@@ -1,0 +1,6 @@
+/programa/salida/
+bin/
+obj/
+*.dll
+*.tmp
+__pycache__/
