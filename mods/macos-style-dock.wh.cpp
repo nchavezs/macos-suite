@@ -27139,6 +27139,19 @@ std::wstring AppIdName(std::wstring const& id) {
     return result;
 }
 
+// Programs of Windows that only draw pieces of its shell: the menus of the Dock's icons,
+// the quick settings, Start, the search. They are not apps, and "Windows Shell Experience
+// Host" stayed as the title after a right-click on the Dock.
+bool IsShellSurface(std::wstring const& path) {
+    size_t slash = path.rfind(L'\\');
+    PCWSTR name = path.c_str() + (slash == std::wstring::npos ? 0 : slash + 1);
+    for (PCWSTR shell : {L"ShellExperienceHost.exe", L"ShellHost.exe", L"StartMenuExperienceHost.exe", L"SearchHost.exe",
+                         L"SearchApp.exe", L"SearchUI.exe", L"TextInputHost.exe", L"LockApp.exe"}) {
+        if (!_wcsicmp(name, shell)) return true;
+    }
+    return false;
+}
+
 void ReadForeground() {
     HWND window = GetForegroundWindow();
     if (!window || window == g->bar || window == g->menu || window == g->alert || window == g->dim) return;
@@ -27183,7 +27196,7 @@ void ReadForeground() {
         pid = child;
     }
     std::wstring path = ProcessPath(pid);
-    if (path.empty()) return;
+    if (path.empty() || IsShellSurface(path)) return;
     if (IsHelper(path)) path = HelperOwner(pid, path);
     bool desktop = !wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW");
     bool folder = !wcscmp(cls, L"CabinetWClass");
