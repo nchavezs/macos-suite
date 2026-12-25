@@ -4,6 +4,10 @@ En el mod se escriben en español; publicar.py pone el inglés por defecto y dej
 el español como traducción. Si falta uno, publicar.py avisa y no genera nada.
 """
 EN = {
+    "Usar la barra de Windows 11 como Dock": "Use Windows 11's taskbar as the Dock",
+    "El Dock anterior: la propia barra de tareas transformada. Solo en Windows 11.": "The previous Dock: the taskbar itself, transformed. Windows 11 only.",
+    "Mostrar el nombre de la app al pasar el ratón": "Show the app's name under the pointer",
+    "Una etiqueta sobre el icono del Dock.": "A label over the Dock's icon.",
     # 1
     "Barra superior estilo macOS": "macOS-style menu bar",
     "Barra de menús arriba, como en macOS y MyDockFinder. Opciones en la sección 2.": "A menu bar at the top, as in macOS and MyDockFinder. Options in section 2.",

@@ -329,7 +329,7 @@ namespace MacSuite
             bool hay = false;
             foreach (var p in _paginas.Lista)
             {
-                var ok = p.Todos.Where(k => busca.Split(' ').All(x => Plano(_paginas[k].Buscable + " " + p.Titulo).Contains(x))).ToList();
+                var ok = p.Todos.Where(k => _paginas.DeEsteWindows(_paginas[k].Si) && busca.Split(' ').All(x => Plano(_paginas[k].Buscable + " " + p.Titulo).Contains(x))).ToList();
                 if (ok.Count == 0) continue;
                 hay = true; _contenido.Children.Add(Seccion(p.mod, p.Titulo, ok, true));
             }

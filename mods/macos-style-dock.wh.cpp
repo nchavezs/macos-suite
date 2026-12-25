@@ -234,6 +234,9 @@ trabajo de:
   - fullWidth: false
     $name: Dock Ancho Completo (100% Width)
     $description: "Extiende el Dock horizontalmente cubriendo todo el ancho de la pantalla de extremo a extremo."
+  - classic: false
+    $name: "Usar la barra de Windows 11 como Dock"
+    $description: "El Dock anterior: la propia barra de tareas transformada. Solo en Windows 11."
   - cornerRadius: 20
     $name: Radio de Esquinas del Dock (0-50 px)
     $description: "Curvatura de las esquinas redondeadas del Dock."
@@ -296,6 +299,9 @@ trabajo de:
   - recycleBin: true
     $name: Papelera de Reciclaje
     $description: "Muestra la Papelera de Reciclaje al extremo derecho del dock tras un separador."
+  - nameLabels: true
+    $name: "Mostrar el nombre de la app al pasar el ratón"
+    $description: "Una etiqueta sobre el icono del Dock."
   - macIcons: true
     $name: "Iconos de macOS en Inicio, Explorador y Papelera"
     $description: "Activado: la primera vez se descargan los iconos de Launchpad, Finder y la papelera desde repositorios públicos de GitHub (necesita internet). Desactivado: se usan los de Windows."
@@ -568,15 +574,21 @@ inline bool SystemIsLight() {
 }
 inline PCWSTR IconFont() { return IsWindows10() ? L"Segoe MDL2 Assets" : L"Segoe Fluent Icons"; }
 inline PCWSTR TextFont() { return IsWindows10() ? L"Segoe UI" : L"Segoe UI Variable Text"; }
-// The Dock that is a window of its own (dock10), instead of Windows 11's taskbar. The hidden
-// setting is to try it on Windows 11.
+// Which Dock: the one that is a window of its own (dock10), or Windows 11's taskbar made into
+// one, for who prefers it.
+inline std::atomic<int> g_ownDock{-1};
+inline bool WantsOwnDock() { return IsWindows10() || !Wh_GetIntSetting(L"dock.classic"); }
 inline bool OwnDock() {
-    static const bool own = IsWindows10() || Wh_GetIntSetting(L"dock.ownWindow") != 0;
-    return own;
+    int own = g_ownDock;
+    if (own < 0) g_ownDock = own = WantsOwnDock();
+    return own != 0;
 }
 
-// Set on the primary taskbar while the Dock manages auto-hide itself.
-constexpr WCHAR kOwnDockClass[] = L"MacSuite.Dock10", kOwnDockInput[] = L"MacSuite.Dock10Input";
+// The Dock that is its own: the icons, the glass behind them and what takes the mouse, each in
+// a window. A genie goes between the first two: over the glass, and into its icon from behind.
+constexpr WCHAR kOwnDockClass[] = L"MacSuite.Dock10", kOwnDockPlate[] = L"MacSuite.Dock10Plate", kOwnDockInput[] = L"MacSuite.Dock10Input";
+// On the first: how far from the edge of the screen its icons' middle is, and (x 65536) how wide they are.
+constexpr WCHAR kOwnDockIcons[] = L"MacSuite.Dock10Icons";
 constexpr WCHAR kDockManagedProp[] = L"MacSuite.DockAlwaysShown";
 
 // Splits the rows of a picture among a few of the processor's cores. The caller
@@ -1193,6 +1205,13 @@ static void PlaceGenieFrame(HWND ghost, const DockLocation& dock, bool firstFram
                              SWP_NOACTIVATE | SWP_NOOWNERZORDER | (firstFrame ? SWP_SHOWWINDOW : 0));
     }
     if (firstFrame && !below) ShowWindow(ghost, SW_SHOWNOACTIVATE);
+    // The glass of the own Dock goes under it: the top bars, which it also has to be under, may
+    // have left it below that.
+    if (HWND glass = below ? FindWindowW(suite::kOwnDockPlate, nullptr) : nullptr) {
+        HWND w = ghost;
+        for (int i = 0; w && w != glass && i < 40; i++) w = GetWindow(w, GW_HWNDNEXT);
+        if (w != glass) SetWindowPos(glass, ghost, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+    }
 }
 
 static DockLocation GetWinMacDock(HWND app) {
@@ -3234,6 +3253,10 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
         dockX = data->dock.point.x;
         dockY = (float)data->dock.point.y;
     }
+    // Into the middle of its icon, which hides its end.
+    HWND ownDock = data->dock.window ? nullptr : FindWindowW(suite::kOwnDockClass, nullptr);
+    const INT_PTR ownIcons = ownDock ? (INT_PTR)GetPropW(ownDock, suite::kOwnDockIcons) : 0;
+    if (ownIcons) dockY = (float)(mon.bottom - (ownIcons & 0xFFFF));
     float desiredY = dockY;
     const float dockXf = (float)dockX;
     // Which end leads the morph. Taken from the window's mid-line so a dock that
@@ -3251,6 +3274,7 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
     if (neckW < 12.0f) neckW = 12.0f;
     if (neckW > 60.0f) neckW = 60.0f;
     neckW = EndWidth(data->dock, neckW);
+    if (ownIcons) neckW = std::min(neckW, (ownIcons >> 16) * 0.7f);
 
     // Bounding box the funnel can occupy. Both the window's own monitor and the
     // monitor it funnels to are unioned; the box is trimmed to them but never
@@ -9772,7 +9796,7 @@ RECT AvailableArea(HMONITOR monitor) {
 
 void RaiseDockWindows() {
     std::vector<HWND> windows;
-    for (PCWSTR className : {kDockPlateClass, kDockClass, L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", suite::kOwnDockClass, suite::kOwnDockInput}) {
+    for (PCWSTR className : {kDockPlateClass, kDockClass, L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", suite::kOwnDockPlate, suite::kOwnDockClass, suite::kOwnDockInput}) {
         HWND hwnd = nullptr;
         while ((hwnd = FindWindowExW(nullptr, hwnd, className, nullptr))) {
             if (IsWindowVisible(hwnd)) {
@@ -17819,6 +17843,7 @@ int g_cornerRadiusSetting = 20;
 std::wstring g_customColorStr = L"#202025";
 bool g_alwaysOnTop = false;
 bool g_autoHide = false;
+bool g_nameLabels = true;
 bool g_ownPreview = true;
 UINT g_showDelayMs = 50;
 
@@ -19545,6 +19570,8 @@ void DestroyPreview();
 void SetVeil(bool on);
 extern bool g_veiled;
 extern ULONGLONG g_veilUntil;
+void NameTaskbarIcon();
+bool LabelTick();
 bool g_veilHold = false;     // the change is still being applied
 ULONGLONG g_veilHeldAt = 0;  // the last time the Dock was still being put in place
 
@@ -19723,7 +19750,7 @@ void AddTrash(Plate& p, wuxc::Panel const& panel, wux::UIElement const& row) {
     trash.Height(g_iconSize * kTrashIconScale);
     // A transparent background makes the whole square clickable.
     trash.Background(wuxm::SolidColorBrush(winrt::Windows::UI::Color{0, 0, 0, 0}));
-    wuxc::ToolTipService::SetToolTip(trash, winrt::box_value(suite::Tr(L"Papelera de reciclaje", L"Recycle Bin")));
+    wux::Automation::AutomationProperties::SetName(trash, suite::Tr(L"Papelera de reciclaje", L"Recycle Bin"));
     wuxc::Image image;
     image.Stretch(wuxm::Stretch::Uniform);
     trash.Children().Append(image);
@@ -21574,7 +21601,12 @@ void OnFrame() {
         }
     }
 
-    if (settled && !plateAnimating && !g_dragInProgress && !g_veiled) {
+    bool labelMoving = false;
+    try {
+        NameTaskbarIcon();
+        labelMoving = LabelTick();
+    } catch (...) {}
+    if (settled && !plateAnimating && !g_dragInProgress && !g_veiled && !labelMoving) {
         bool geometryChanged = false;
         try {
             // Re-measure the existing tree only. A terminal full scan can
@@ -22344,8 +22376,12 @@ void ClosePreview() {
     }
 }
 
+void DestroyLabel();
+void UnmuteTooltips();
 void DestroyPreview() {
     HidePreviewNow();
+    DestroyLabel();
+    UnmuteTooltips();
     if (g_preview) {
         KillTimer(g_preview, kPreviewTimer);
         DestroyWindow(g_preview);
@@ -22756,6 +22792,281 @@ void RemovePreviewCard(int index) {
         card.toX = card.fromX + (i < index ? step / 2 : -step / 2);
     }
     g_previewReflow = 0;
+}
+
+// ---- The name over an icon ----
+// One label for both Docks, as macOS draws it: over the middle of the icon and next to it,
+// with a tail that touches it, and moving with it as it grows. (Windows' own came late,
+// square, beside the pointer and far from what it named.)
+
+std::wstring NameOf(std::wstring const& id, HWND window) {
+    for (std::wstring const& path : {L"shell:AppsFolder\\" + id, ExpandKnownFolderId(id), id}) {
+        winrt::com_ptr<IShellItem> item;
+        PWSTR name = nullptr;
+        if (path.empty() || FAILED(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(item.put())))) continue;
+        std::wstring out;
+        if (SUCCEEDED(item->GetDisplayName(SIGDN_NORMALDISPLAY, &name)) && name) out = name;
+        CoTaskMemFree(name);
+        if (out.size() > 4 && !_wcsicmp(out.c_str() + out.size() - 4, L".exe")) out.resize(out.size() - 4);
+        if (!out.empty()) return out;
+    }
+    WCHAR title[200]{};
+    if (window) InternalGetWindowText(window, title, ARRAYSIZE(title));
+    return title;
+}
+
+struct NameLabel {
+    HWND window = nullptr;
+    std::wstring text, drawn;     // what it should say; what is in its picture
+    float scale = 0, shown = 0;   // of that picture; 0 not seen .. 1
+    int theme = -1;
+    int iconX = 0, iconTop = 0;   // where it points, on the screen
+    int width = 0, height = 0, tail = 0;
+    HDC dc = nullptr;
+    HBITMAP bitmap = nullptr;
+    HGDIOBJ old = nullptr;
+    LARGE_INTEGER clock{};
+    POINT place{};                // as it is on the screen
+    int alpha = -1;               // -1: its picture is to be shown again
+};
+NameLabel g_label;
+constexpr WCHAR kLabelClass[] = L"MacSuiteDockLabel";
+constexpr float kLabelMargin = 14, kLabelTail = 7;  // round it, for its shadow; in dips
+
+void FreeLabelPicture() {
+    if (!g_label.dc) return;
+    SelectObject(g_label.dc, g_label.old);
+    DeleteObject(g_label.bitmap);
+    DeleteDC(g_label.dc);
+    g_label.dc = nullptr;
+}
+
+void DestroyLabel() {
+    FreeLabelPicture();
+    if (g_label.window) DestroyWindow(g_label.window);
+    UnregisterClassW(kLabelClass, ModuleInstance());
+    g_label = {};
+}
+
+// Its picture, with the tail at `tail` pixels from its left.
+bool DrawLabelPicture(float s, int tail, int width, int height, IDWriteTextLayout* layout, DWRITE_TEXT_METRICS const& m) {
+    FreeLabelPicture();
+    BITMAPINFO bi{};
+    bi.bmiHeader = {sizeof(BITMAPINFOHEADER), width, -height, 1, 32, BI_RGB};
+    void* bits = nullptr;
+    g_label.dc = CreateCompatibleDC(nullptr);
+    g_label.bitmap = CreateDIBSection(g_label.dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!g_label.bitmap) {
+        DeleteDC(g_label.dc);
+        g_label.dc = nullptr;
+        return false;
+    }
+    g_label.old = SelectObject(g_label.dc, g_label.bitmap);
+    ComPtr<ID2D1DCRenderTarget> target;
+    ComPtr<ID2D1SolidColorBrush> brush;
+    ComPtr<ID2D1RoundedRectangleGeometry> box;
+    ComPtr<ID2D1PathGeometry> point, shape;
+    ComPtr<ID2D1GeometrySink> sink;
+    D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
+        D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96);
+    RECT all{0, 0, width, height};
+    if (FAILED(g_previewD2d->CreateDCRenderTarget(&props, &target)) || FAILED(target->BindDC(g_label.dc, &all)) ||
+        FAILED(target->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0), &brush))) return false;
+    const PreviewColors colors = PreviewTheme();
+    const float margin = kLabelMargin * s, deep = kLabelTail * s, radius = 9 * s, half = 8 * s, x = (float)tail;
+    const D2D1_RECT_F body{margin + 0.5f, margin + 0.5f, width - margin - 0.5f, height - margin - deep - 0.5f};
+    target->BeginDraw();
+    target->Clear(D2D1::ColorF(0, 0, 0, 0));
+    for (int k = 11; k >= 1; k--) {  // falls down, as the preview's
+        const float spread = k * s, fade = 1 - k / 12.0f;
+        brush->SetColor(D2D1::ColorF(0, 0, 0, 0.045f * fade * fade));
+        target->FillRoundedRectangle(D2D1::RoundedRect({body.left - spread, body.top - spread + 3 * s, body.right + spread, body.bottom + spread + 3 * s},
+                                                       radius + spread, radius + spread), brush.Get());
+    }
+    g_previewD2d->CreateRoundedRectangleGeometry(D2D1::RoundedRect(body, radius, radius), &box);
+    g_previewD2d->CreatePathGeometry(&point);
+    if (point && SUCCEEDED(point->Open(&sink))) {
+        // Curved into the body, with a soft tip.
+        sink->BeginFigure({x - half, body.bottom - 1}, D2D1_FIGURE_BEGIN_FILLED);
+        sink->AddLine({x - half, body.bottom});
+        sink->AddBezier({{x - half * 0.5f, body.bottom}, {x - half * 0.28f, body.bottom + deep}, {x, body.bottom + deep}});
+        sink->AddBezier({{x + half * 0.28f, body.bottom + deep}, {x + half * 0.5f, body.bottom}, {x + half, body.bottom}});
+        sink->AddLine({x + half, body.bottom - 1});
+        sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+        sink->Close();
+        sink.Reset();
+    }
+    g_previewD2d->CreatePathGeometry(&shape);
+    if (box && point && shape && SUCCEEDED(shape->Open(&sink))) {
+        box->CombineWithGeometry(point.Get(), D2D1_COMBINE_MODE_UNION, nullptr, sink.Get());
+        sink->Close();
+        D2D1_COLOR_F fill = colors.bubble;
+        fill.a = 0.96f;  // read over any window
+        brush->SetColor(fill);
+        target->FillGeometry(shape.Get(), brush.Get());
+        brush->SetColor(colors.border);
+        target->DrawGeometry(shape.Get(), brush.Get(), 1);
+    }
+    brush->SetColor(colors.text);
+    target->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    target->DrawTextLayout({std::round((width - m.width) / 2), std::round((body.top + body.bottom - m.height) / 2)}, layout, brush.Get());
+    return SUCCEEDED(target->EndDraw());
+}
+
+// What it names and where that icon's top is, on the screen; no text: it goes.
+void NameIcon(std::wstring const& text, int x, int top) {
+    if (!text.empty() && g_nameLabels && (g_previewShownApp.empty() || g_previewClosing)) {
+        g_label.text = text;
+        g_label.iconX = x;
+        g_label.iconTop = top;
+    } else {
+        g_label.text.clear();
+    }
+}
+
+// Once a frame. True while it is on its way in or out.
+bool LabelTick() {
+    NameLabel& l = g_label;
+    LARGE_INTEGER now, f;
+    QueryPerformanceCounter(&now);
+    QueryPerformanceFrequency(&f);
+    const float ms = std::clamp((now.QuadPart - l.clock.QuadPart) * 1000.0f / f.QuadPart, 0.0f, 32.0f);
+    l.clock = now;
+    const bool want = !l.text.empty();
+    if (!want && l.shown <= 0) return false;
+    l.shown = want ? std::min(1.0f, l.shown + ms / 110) : std::max(0.0f, l.shown - ms / 80);
+    if (l.shown <= 0) {
+        if (l.window) ShowWindow(l.window, SW_HIDE);
+        l.alpha = -1;
+        return false;
+    }
+    if (!l.window) {
+        if (!g_previewD2d) D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, g_previewD2d.GetAddressOf());
+        if (!g_previewWrite) DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), (IUnknown**)g_previewWrite.GetAddressOf());
+        WNDCLASSEXW wc{sizeof(wc)};
+        wc.lpfnWndProc = DefWindowProcW;
+        wc.hInstance = ModuleInstance();
+        wc.lpszClassName = kLabelClass;
+        RegisterClassExW(&wc);
+        l.window = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, kLabelClass, L"",
+                                   WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, ModuleInstance(), nullptr);
+        if (!l.window || !g_previewD2d || !g_previewWrite) return false;
+    }
+    const POINT at{l.iconX, l.iconTop};
+    MONITORINFO mi{sizeof(mi)};
+    HMONITOR monitor = MonitorFromPoint(at, MONITOR_DEFAULTTONEAREST);
+    UINT dpi = 96, dpiY = 96;
+    GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpi, &dpiY);
+    if (!GetMonitorInfoW(monitor, &mi)) return false;
+    const float s = dpi / 96.0f;
+    const int margin = (int)std::round(kLabelMargin * s), edge = (int)std::round(8 * s);
+    const bool fresh = want && (l.text != l.drawn || l.scale != s || l.theme != g_dockTheme || !l.dc);
+    int left = l.iconX - l.width / 2;
+    auto inside = [&](int x, int width) {
+        const int low = mi.rcMonitor.left + edge - margin, high = mi.rcMonitor.right - edge + margin - width;
+        return std::clamp(x, low, std::max(low, high));
+    };
+    left = inside(left, l.width);
+    if (fresh || (want && std::abs(l.iconX - left - l.tail) > 1)) {
+        ComPtr<IDWriteTextFormat> format;
+        ComPtr<IDWriteTextLayout> layout;
+        ComPtr<IDWriteInlineObject> dots;
+        DWRITE_TEXT_METRICS m{};
+        g_previewWrite->CreateTextFormat(suite::TextFont(), nullptr, DWRITE_FONT_WEIGHT_MEDIUM, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 13 * s, L"", &format);
+        if (!format) return false;
+        format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+        g_previewWrite->CreateEllipsisTrimmingSign(format.Get(), &dots);
+        DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
+        format->SetTrimming(&trimming, dots.Get());
+        if (FAILED(g_previewWrite->CreateTextLayout(l.text.c_str(), (UINT32)l.text.size(), format.Get(), 300 * s, 40 * s, &layout))) return false;
+        layout->GetMetrics(&m);
+        l.width = (int)std::ceil(m.width + 24 * s) + 2 * margin;
+        l.height = (int)std::round((28 + kLabelTail) * s) + 2 * margin;
+        left = inside(l.iconX - l.width / 2, l.width);
+        l.tail = std::clamp(l.iconX - left, margin + (int)(18 * s), std::max(margin + (int)(18 * s), l.width - margin - (int)(18 * s)));
+        if (!DrawLabelPicture(s, l.tail, l.width, l.height, layout.Get(), m)) return false;
+        l.drawn = l.text;
+        l.alpha = -1;
+        l.scale = s;
+        l.theme = g_dockTheme;
+    }
+    if (!l.dc) return false;
+    const float rest = 1 - l.shown, eased = 1 - rest * rest * rest;  // ease-out
+    // The tip stands 4 over the icon, and it rises the last few to its place.
+    POINT place{left, l.iconTop - (int)std::round(4 * s) + margin - l.height + (suite::AnimationsAllowed() ? (int)std::round((1 - eased) * 4 * s) : 0)}, from{};
+    const int alpha = (int)(255 * eased);
+    if (alpha != l.alpha) {
+        SIZE size{l.width, l.height};
+        BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)alpha, AC_SRC_ALPHA};
+        UpdateLayeredWindow(l.window, nullptr, &place, &size, l.dc, &from, 0, &blend, ULW_ALPHA);
+        if (l.alpha < 0 || !IsWindowVisible(l.window)) {
+            SetWindowPos(l.window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        }
+        l.alpha = alpha;
+    } else if (place.x != l.place.x || place.y != l.place.y) {  // only moved: nothing is painted
+        SetWindowPos(l.window, nullptr, place.x, place.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
+    }
+    l.place = place;
+    return l.shown < 1 || !want;
+}
+
+// Windows' own tooltips on the icons of its taskbar, kept from showing.
+[[clang::no_destroy]] std::vector<winrt::weak_ref<wuxc::ToolTip>> g_mutedTips;
+void MuteTooltip(wux::FrameworkElement const& button) {
+    auto tip = wuxc::ToolTipService::GetToolTip(button);
+    if (!tip) return;
+    auto element = tip.try_as<wuxc::ToolTip>();
+    if (!element) {  // only a text: the same text, in one that can be hidden
+        element = wuxc::ToolTip();
+        element.Content(tip);
+        wuxc::ToolTipService::SetToolTip(button, element);
+    }
+    if (element.Visibility() == wux::Visibility::Collapsed) return;
+    element.Visibility(wux::Visibility::Collapsed);
+    std::erase_if(g_mutedTips, [](auto const& t) { return !t.get(); });
+    g_mutedTips.push_back(winrt::make_weak(element));
+}
+void UnmuteTooltips() {
+    for (auto& t : g_mutedTips) {
+        try { if (auto element = t.get()) element.Visibility(wux::Visibility::Visible); } catch (...) {}
+    }
+    g_mutedTips.clear();
+}
+
+// The icon of Windows' taskbar under the pointer, for the label. Called every frame.
+void NameTaskbarIcon() {
+    static std::unordered_map<std::wstring, std::wstring> names;
+    if (!g_pointerOver || g_dragInProgress) return NameIcon(L"", 0, 0);
+    const RowItem* under = nullptr;
+    for (auto const& item : g_row) {
+        if (std::fabs(g_pointerX - (item.center + item.shift)) <= item.width * item.scale / 2) under = &item;
+    }
+    POINT pt;
+    if (!under || !GetCursorPos(&pt)) return NameIcon(L"", 0, 0);
+    std::wstring name;
+    if (under->trash) {
+        name = suite::Tr(L"Papelera", L"Trash");
+    } else if (auto button = under->element.get()) {
+        MuteTooltip(button);
+        std::wstring id = wux::Automation::AutomationProperties::GetAutomationId(button).c_str();
+        if (id.starts_with(L"Appid: ")) {
+            id = id.substr(7);
+            auto known = names.find(id);
+            if (known == names.end()) known = names.emplace(id, NameOf(id, nullptr)).first;
+            name = known->second;
+        } else if (id == L"StartButton") {
+            name = launchpad::g_wnd ? L"Launchpad" : suite::Tr(L"Inicio", L"Start");
+        }
+        if (name.empty()) name = wux::Automation::AutomationProperties::GetName(button).c_str();
+    }
+    MONITORINFO mi{sizeof(mi)};
+    HMONITOR monitor = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+    UINT dpi = 96, dpiY = 96;
+    if (!GetMonitorInfoW(monitor, &mi)) return;
+    GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpi, &dpiY);
+    const float s = dpi / 96.0f, size = under->trash ? g_iconSize * kTrashIconScale : g_iconSize;
+    const float top = g_dockBottomGap + (g_dockHeight - size) / 2 + size * under->scale;
+    NameIcon(name, (int)std::round(pt.x - (g_pointerX - (under->center + under->shift)) * s), (int)std::round(mi.rcMonitor.bottom - top * s));
 }
 
 // The preview of that app, over its icon at `centerX`; empty: of none.
@@ -25450,6 +25761,7 @@ void LoadSettings() {
     g_magnifyOverWindows = Wh_GetIntSetting(L"magnification.overWindows") != 0 || g_alwaysOnTop;
     g_appsDivider = false;
     g_showTrash = Wh_GetIntSetting(L"items.recycleBin");
+    g_nameLabels = Wh_GetIntSetting(L"items.nameLabels") != 0;
     g_macIcons = Wh_GetIntSetting(L"items.macIcons") != 0;
     StartMacIcons();
 
@@ -30379,6 +30691,9 @@ __CRT_UUID_DECL(IGeometrySource2DInterop, 0x0657AF73, 0x53FD, 0x47CF, 0x84, 0xFF
 // Its taskbar isn't made of the pieces that the Dock above works on, so there the Dock is a
 // window of the mod's own, with the same settings, and the taskbar is put away.
 // ===========================================================================
+namespace notify {
+bool ReadBadges(std::wstring const& file, std::unordered_map<std::wstring, std::wstring>& out);
+}
 namespace dock10 {
 namespace wuc = winrt::Windows::UI::Composition;
 namespace wfn = winrt::Windows::Foundation::Numerics;
@@ -30390,9 +30705,11 @@ using dock::g_dockSidePadding;
 
 using suite::kOwnDockClass;
 using suite::kOwnDockInput;
+using suite::kOwnDockPlate;
 constexpr UINT kMsgSettings = WM_APP + 1, kMsgIcon = WM_APP + 2, kMsgTrash = WM_APP + 3, kMsgAppBar = WM_APP + 4,
-               kMsgQuit = WM_APP + 5, kMsgBinChanged = WM_APP + 6, kMsgIcons = WM_APP + 7;
-constexpr UINT_PTR kTimerScan = 1, kTimerWatch = 2, kTimerReveal = 3, kTimerShow = 4;
+               kMsgQuit = WM_APP + 5, kMsgBinChanged = WM_APP + 6, kMsgIcons = WM_APP + 7, kMsgBadges = WM_APP + 8;
+constexpr UINT_PTR kTimerScan = 1, kTimerWatch = 2, kTimerReveal = 3, kTimerShow = 4, kTimerEdge = 5, kTimerSpring = 6;
+constexpr WCHAR kEdgeClass[] = L"MacSuite.Dock10Edge";
 constexpr WCHAR kSavedTray[] = L"dock10.tray";  // the taskbar's auto-hide before the Dock, plus 1
 
 enum class Kind { launchpad, app, trash };
@@ -30405,6 +30722,9 @@ struct Item {
     wuc::ContainerVisual root{nullptr};
     wuc::SpriteVisual icon{nullptr}, dot{nullptr};
     bool asked = false;         // its picture
+    std::wstring badge;         // what its red disc says; empty: none
+    wuc::SpriteVisual disc{nullptr};
+    float discWidth = 0;        // for each unit of height
     float width = 0, rest = 0;  // its place with nothing magnified, from the row's left
     float at = -1;              // its middle on the screen now, on the way to that place
     float here = 0;             // 0 to 1 as it comes in, back to 0 as it goes
@@ -30425,21 +30745,25 @@ struct IconDone {
 };
 
 struct State {
-    HWND view = nullptr, input = nullptr, inbox = nullptr;
+    HWND view = nullptr, glass = nullptr, input = nullptr, inbox = nullptr;
     float scale = 1;
     RECT screen{};
+    HMONITOR monitor = nullptr;       // where the Dock is; the others have a line at their edge
+    std::vector<HWND> edges;
+    HWND edge = nullptr;              // the one the pointer rests on
+    std::unordered_map<std::wstring, std::wstring> badges;  // by app, in small letters
     winrt::com_ptr<ID3D11Device> d3d;
     winrt::com_ptr<ID2D1Factory1> d2dFactory;
     winrt::com_ptr<ID2D1Device> d2d;
     winrt::com_ptr<IDWriteFactory> write;
     wuc::Compositor compositor{nullptr};
     wuc::CompositionGraphicsDevice graphics{nullptr};
-    wuc::Desktop::DesktopWindowTarget target{nullptr};
+    wuc::Desktop::DesktopWindowTarget target{nullptr}, glassTarget{nullptr};
     wuc::ContainerVisual root{nullptr}, plate{nullptr}, row{nullptr};
     wuc::CompositionRoundedRectangleGeometry shape{nullptr}, rimShape{nullptr};
     wuc::ShapeVisual rim{nullptr};
-    wuc::SpriteVisual back{nullptr}, tint{nullptr}, divider{nullptr}, label{nullptr};
-    wuc::CompositionDrawingSurface dotSurface{nullptr}, labelSurface{nullptr};
+    wuc::SpriteVisual back{nullptr}, tint{nullptr}, divider{nullptr};
+    wuc::CompositionDrawingSurface dotSurface{nullptr};
     std::vector<std::unique_ptr<Item>> items, leaving;
     float plateLeft = -1, plateWidth = 0;  // now
     int viewH = 0;  // the height of the window that is seen
@@ -30455,10 +30779,11 @@ struct State {
     int serial = 0;
     float pointer = 0, amount = 0;       // where the pointer is, and how far in the magnification is
     float hidden = 0;                    // 0 shown, 1 put away
+    bool dropping = false;  // files are being dragged over it
     bool over = false, away = false, moving = false, menu = false, fullscreen = false, bar = false;
     ULONGLONG revealUntil = 0;
     LARGE_INTEGER last{};
-    int hover = -1, labelled = -2;
+    int hover = -1;
     ULONG binNotify = 0;
     std::vector<HWINEVENTHOOK> hooks;
     HWINEVENTHOOK frontMoves = nullptr;  // whether the window in front is maximized or not
@@ -30713,49 +31038,85 @@ void ApplyLook() {
         item->dot.Size({(float)pw, (float)ph});
         item->dot.Brush(g->compositor.CreateSurfaceBrush(g->dotSurface));
     }
-    g->labelled = -2;
 }
 
-// The name over the icon under the pointer.
-void DrawLabel() {
-    const int which = dock::g_previewShownApp.empty() ? g->hover : -1;  // the preview says its name
-    if (g->labelled == which) return;
-    g->labelled = which;
-    const bool show = dock::g_previewShownApp.empty() && g->hover >= 0 && g->hover < (int)g->items.size() && !g->items[g->hover]->name.empty();
-    g->label.IsVisible(show);
-    if (!show) return;
-    std::wstring const& name = g->items[g->hover]->name;
-    winrt::com_ptr<IDWriteTextFormat> format;
-    winrt::com_ptr<IDWriteTextLayout> layout;
-    if (FAILED(g->write->CreateTextFormat(L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
-                                          DWRITE_FONT_STRETCH_NORMAL, 13 * g->scale, L"", format.put()))) return;
-    format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-    if (FAILED(g->write->CreateTextLayout(name.c_str(), (UINT32)name.size(), format.get(), 4000, 200, layout.put()))) return;
-    DWRITE_TEXT_METRICS m{};
-    layout->GetMetrics(&m);
-    const float w = std::ceil(m.width) + Px(20), h = Px(26);
-    const Colors c = DockColors();
-    auto surface = MakeSurface((int)w, (int)h, [&](ID2D1DeviceContext* dc) {
+// ---- Badges ----
+
+// The red disc of an app: its count, or a dot for a notice without one.
+void DrawBadge(Item& item) {
+    auto it = g->badges.find(launchpad::ToLower(item.id));
+    std::wstring text = it == g->badges.end() || item.kind != Kind::app ? L"" : it->second;
+    if (text == item.badge) return;
+    item.badge = text;
+    if (text.empty()) {
+        if (item.disc) item.disc.IsVisible(false);
+        return;
+    }
+    if (!item.disc) {
+        item.disc = g->compositor.CreateSpriteVisual();
+        item.disc.AnchorPoint({0.5f, 0.5f});
+        item.root.Children().InsertAtTop(item.disc);
+    }
+    const bool number = iswdigit(text[0]) != 0;
+    if (number && text.size() > 2) text = L"99+";
+    const int h = (int)std::ceil(Px(g_iconSize * 0.44f) * dock::g_scale), w = number && text.size() > 1 ? (int)(h * (1 + 0.34f * (text.size() - 1))) : h;
+    auto surface = MakeSurface(w, h, [&](ID2D1DeviceContext* dc) {
         winrt::com_ptr<ID2D1SolidColorBrush> brush;
-        dc->CreateSolidColorBrush(c.light ? D2D1::ColorF(0xF4F4F6, 0.97f) : D2D1::ColorF(0x2A2A2E, 0.97f), brush.put());
-        const float r = Px(7);
-        dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(0, 0, w, h), r, r), brush.get());
-        brush->SetColor(c.light ? D2D1::ColorF(0x1D1D1F) : D2D1::ColorF(0xF5F5F7));
+        dc->CreateSolidColorBrush(D2D1::ColorF(0xFF3B30), brush.put());
+        const float in = number ? 0 : h * 0.18f;
+        dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(in, in, w - in, h - in), h / 2.0f - in, h / 2.0f - in), brush.get());
+        if (!number) return;
+        winrt::com_ptr<IDWriteTextFormat> format;
+        g->write->CreateTextFormat(L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, h * 0.66f, L"", format.put());
+        if (!format) return;
+        format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+        format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        brush->SetColor(D2D1::ColorF(1, 1, 1));
         dc->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
-        dc->DrawTextLayout({Px(10), std::round((h - m.height) / 2)}, layout.get(), brush.get());
+        dc->DrawText(text.c_str(), (UINT32)text.size(), format.get(), D2D1::RectF(0, -h * 0.03f, (float)w, h * 0.97f), brush.get());
     });
-    g->label.Size({w, h});
-    g->label.Brush(g->compositor.CreateSurfaceBrush(surface));
+    auto brush = g->compositor.CreateSurfaceBrush(surface);
+    brush.Stretch(wuc::CompositionStretch::Fill);
+    item.disc.Brush(brush);
+    item.disc.IsVisible(true);
+    item.discWidth = (float)w / h;
+}
+
+// Windows keeps them with the notifications: read when that changes.
+HANDLE g_badgeThread = nullptr, g_badgeStop = nullptr;
+DWORD WINAPI BadgeThread(void*) {
+    WCHAR folder[MAX_PATH];
+    if (!GetEnvironmentVariableW(L"LOCALAPPDATA", folder, MAX_PATH)) return 0;
+    const std::wstring path = std::wstring(folder) + L"\\Microsoft\\Windows\\Notifications";
+    HANDLE changed = FindFirstChangeNotificationW(path.c_str(), FALSE, FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE);
+    if (changed == INVALID_HANDLE_VALUE) return 0;
+    HANDLE events[] = {g_badgeStop, changed};
+    std::unordered_map<std::wstring, std::wstring> last;
+    for (bool first = true;; first = false) {
+        auto now = std::make_unique<std::unordered_map<std::wstring, std::wstring>>();
+        if (notify::ReadBadges(path + L"\\wpndatabase.db", *now) && (first || *now != last)) {
+            last = *now;
+            HWND input = g_input;
+            if (input && PostMessageW(input, kMsgBadges, 0, (LPARAM)now.get())) now.release();
+        }
+        if (WaitForMultipleObjects(2, events, FALSE, INFINITE) != WAIT_OBJECT_0 + 1) break;
+        if (WaitForSingleObject(g_badgeStop, 300) == WAIT_OBJECT_0) break;  // several writes in a row
+        FindNextChangeNotification(changed);
+    }
+    FindCloseChangeNotification(changed);
+    return 0;
 }
 
 // ---- The apps ----
 
 bool IsShellClass(PCWSTR cls) {
-    for (PCWSTR shell : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Progman", L"WorkerW", kOwnDockClass, kOwnDockInput}) {
+    for (PCWSTR shell : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Progman", L"WorkerW", kOwnDockClass, kOwnDockPlate, kOwnDockInput, kEdgeClass}) {
         if (!wcscmp(cls, shell)) return true;
     }
     return false;
 }
+
+bool Installed(std::wstring const& id);
 
 // Would the taskbar have a button for it?
 bool OnTaskbar(HWND w) {
@@ -30786,21 +31147,7 @@ std::wstring const& IdOf(HWND w) {
     return known.second;
 }
 
-std::wstring NameOf(std::wstring const& id, HWND window) {
-    for (std::wstring const& path : {L"shell:AppsFolder\\" + id, dock::ExpandKnownFolderId(id), id}) {
-        winrt::com_ptr<IShellItem> item;
-        PWSTR name = nullptr;
-        if (path.empty() || FAILED(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(item.put())))) continue;
-        std::wstring out;
-        if (SUCCEEDED(item->GetDisplayName(SIGDN_NORMALDISPLAY, &name)) && name) out = name;
-        CoTaskMemFree(name);
-        if (out.size() > 4 && !_wcsicmp(out.c_str() + out.size() - 4, L".exe")) out.resize(out.size() - 4);
-        if (!out.empty()) return out;
-    }
-    WCHAR title[200]{};
-    if (window) InternalGetWindowText(window, title, ARRAYSIZE(title));
-    return title;
-}
+using dock::NameOf;
 
 // Is there still something to open? A "no" is asked again after a while.
 bool Installed(std::wstring const& id) {
@@ -30980,8 +31327,8 @@ void Scan() {
     for (auto& item : g->items) {
         item->dot.IsVisible(dock::g_dotIndicator && !item->windows.empty());
         if (!item->asked) AskIcon(*item);
+        DrawBadge(*item);
     }
-    g->labelled = -2;
     if (g->hover >= (int)g->items.size()) g->hover = -1;
     if (changed) StartFrames();
     else if (!g->moving) Publish();
@@ -31076,6 +31423,12 @@ bool Place(float near_) {
         item.icon.Opacity(item.here);
         item.dot.Offset({x, bottom - std::max((plateH - icon) / 4, Px(3)), 0});
         item.dot.Opacity(item.here);
+        if (!item.badge.empty()) {
+            const float h = s * 0.44f;
+            item.disc.Size({h * item.discWidth, h});
+            item.disc.Offset({x + s / 2 - h * 0.28f, bottom - (plateH - base) / 2 - lift - s + h * 0.28f, 0});
+            item.disc.Opacity(item.here);
+        }
     };
     for (size_t i = 0; i < g->items.size(); i++) {
         auto& item = *g->items[i];
@@ -31119,14 +31472,16 @@ bool Place(float near_) {
         g->divider.Size({std::max(1.0f, std::round(g->scale)), std::round(plateH * 0.48f)});
         g->divider.Offset({std::round(x), std::round(bottom - plateH * 0.74f), 0});
     }
-    DrawLabel();
-    if (g->hover >= 0 && g->hover < (int)g->items.size()) {
+    if (g->hover >= 0 && g->hover < (int)g->items.size() && !g->dragged && !g->menu && !g->away) {
         auto& item = *g->items[g->hover];
         auto p = item.icon.Offset();
-        const float w = g->label.Size().x;
-        g->label.Offset({std::round(std::clamp(p.x - w / 2, 4.0f, std::max(4.0f, full - w - 4))), std::round(p.y - item.icon.Size().y - g->label.Size().y - Px(8)), 0});
-        g->label.Opacity(g->dragged ? 0.0f : g->amount > 0.4f || dock::g_scale <= 1.01f ? 1.0f : g->amount / 0.4f);
+        RECT view{};
+        GetWindowRect(g->view, &view);
+        dock::NameIcon(item.name, view.left + (int)std::round(p.x), view.top + (int)std::round(p.y - item.icon.Size().y));
+    } else {
+        dock::NameIcon(L"", 0, 0);
     }
+    if (dock::LabelTick()) still = false;
     return still;
 }
 
@@ -31149,10 +31504,34 @@ void PlaceInput() {
     }
 }
 
+// As on a Mac, there is one Dock and it goes to the screen that asks for it: the pointer
+// resting on the bottom edge of another one brings it there.
+void PlaceEdges() {
+    for (HWND w : g->edges) DestroyWindow(w);
+    g->edges.clear();
+    g->edge = nullptr;
+    EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR monitor, HDC, LPRECT r, LPARAM) -> BOOL {
+        if (monitor == g->monitor) return TRUE;
+        POINT below{(r->left + r->right) / 2, r->bottom + 2};
+        if (MonitorFromPoint(below, MONITOR_DEFAULTTONULL)) return TRUE;  // another screen goes on there
+        HWND w = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED, kEdgeClass, L"", WS_POPUP,
+                                 r->left, r->bottom - 2, r->right - r->left, 2, nullptr, nullptr, dock::ModuleInstance(), nullptr);
+        if (!w) return TRUE;
+        SetLayeredWindowAttributes(w, 0, 1, LWA_ALPHA);
+        SetPropW(w, L"Screen", (HANDLE)monitor);
+        ShowWindow(w, SW_SHOWNA);
+        g->edges.push_back(w);
+        return TRUE;
+    }, 0);
+}
+
 void PlaceWindows() {
     MONITORINFO info{sizeof(info)};
-    HMONITOR monitor = MonitorFromPoint({}, MONITOR_DEFAULTTOPRIMARY);
-    GetMonitorInfoW(monitor, &info);
+    if (!g->monitor || !GetMonitorInfoW(g->monitor, &info)) {  // the first time, or it was unplugged
+        g->monitor = MonitorFromPoint({}, MONITOR_DEFAULTTOPRIMARY);
+        GetMonitorInfoW(g->monitor, &info);
+    }
+    HMONITOR monitor = g->monitor;
     UINT dpiX = 96, dpiY = 96;
     GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpiX, &dpiY);
     g->screen = info.rcMonitor;
@@ -31162,8 +31541,10 @@ void PlaceWindows() {
 #ifdef DOCK10_HARNESS
     y -= g_lift;
 #endif
-    SetWindowPos(g->view, HWND_TOPMOST, g->screen.left, y, g->screen.right - g->screen.left, h, SWP_NOACTIVATE);
+    for (HWND w : {g->glass, g->view}) SetWindowPos(w, HWND_TOPMOST, g->screen.left, y, g->screen.right - g->screen.left, h, SWP_NOACTIVATE);
+    SetPropW(g->view, suite::kOwnDockIcons, (HANDLE)(INT_PTR)((int)Px(g_dockBottomGap + g_dockHeight / 2) | (int)Px(g_iconSize) << 16));
     PlaceInput();
+    PlaceEdges();
 }
 
 void StartFrames() {
@@ -31214,6 +31595,9 @@ void BlankTaskbar() {
     if (GetWindowRgn(g_tray, now) != NULLREGION) SetWindowRgn(g_tray, CreateRectRgn(0, 0, 0, 0), TRUE);
     DeleteObject(now);
     if (IsWindowVisible(g_tray)) ShowWindow(g_tray, SW_HIDE);
+    for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, L"Shell_SecondaryTrayWnd", nullptr));) {  // on the other screens
+        if (IsWindowVisible(w)) SetWindowRgn(w, CreateRectRgn(0, 0, 0, 0), TRUE), ShowWindow(w, SW_HIDE);
+    }
 #endif
 }
 
@@ -31239,6 +31623,10 @@ void HideTaskbar(bool hide) {
         SHAppBarMessage(ABM_SETSTATE, &data);
         Wh_SetIntValue(kSavedTray, 0);
         ShowWindow(g_tray, SW_SHOWNA);
+        for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, L"Shell_SecondaryTrayWnd", nullptr));) {
+            SetWindowRgn(w, nullptr, TRUE);
+            ShowWindow(w, SW_SHOWNA);
+        }
         g_tray = nullptr;
     }
     if (hide) SetPropW(tray, suite::kDockManagedProp, (HANDLE)1);
@@ -31269,7 +31657,7 @@ bool LaunchpadOpen();
 bool MaximizedInFront() {
     HWND w = g->front;
     if (!w || !IsWindow(w) || IsIconic(w) || !IsWindowVisible(w) || !IsZoomed(w)) return false;
-    return MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST) == MonitorFromPoint({}, MONITOR_DEFAULTTOPRIMARY);
+    return MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST) == g->monitor;
 }
 
 void Decide() {
@@ -31420,7 +31808,6 @@ void Click(int index) {
     if (item.windows.size() > 1 && dock::g_ownPreview) {  // which one? The preview asks
         dock::g_previewClicked = item.id;
         dock::ShowPreview(item.id, g->screen.left + (int)item.icon.Offset().x);
-        g->labelled = -2;
         return StartFrames();
     }
     const bool front = std::find(item.windows.begin(), item.windows.end(), g->front) != item.windows.end() && !IsIconic(g->front) && !LaunchpadOpen();
@@ -31573,6 +31960,21 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                 } else if (wp == kTimerReveal) {
                     KillTimer(w, wp);
                     Decide();
+                } else if (wp == kTimerSpring) {  // files held over an app: its window comes, to drop them there
+                    KillTimer(w, wp);
+                    if (g->dropping && g->hover >= 0 && g->hover < (int)g->items.size() && !g->items[g->hover]->windows.empty()) Activate(g->items[g->hover]->windows[0]);
+                } else if (wp == kTimerEdge) {
+                    KillTimer(w, wp);
+                    POINT p{};
+                    GetCursorPos(&p);
+                    HWND edge = std::exchange(g->edge, nullptr);
+                    RECT r{};
+                    if (edge && GetWindowRect(edge, &r) && PtInRect(&r, p)) {
+                        g->monitor = (HMONITOR)GetPropW(edge, L"Screen");
+                        g->plateWidth = 0;
+                        for (auto& item : g->items) item->at = -1;
+                        PostMessageW(w, kMsgSettings, 0, 0);
+                    }
                 } else if (wp == kTimerShow) {
                     KillTimer(w, wp);
                     POINT p{};
@@ -31588,6 +31990,13 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             case kMsgIcon: {
                 std::unique_ptr<IconDone> done((IconDone*)lp);
                 UseIcon(*done);
+                return 0;
+            }
+            case kMsgBadges: {
+                std::unique_ptr<std::unordered_map<std::wstring, std::wstring>> badges((std::unordered_map<std::wstring, std::wstring>*)lp);
+                g->badges = std::move(*badges);
+                for (auto& item : g->items) DrawBadge(*item);
+                StartFrames();
                 return 0;
             }
             case kMsgIcons:  // some were chosen or found
@@ -31606,10 +32015,11 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                 dock::LoadSettings();
                 MONITORINFO info{sizeof(info)};
                 UINT dpi = 96, dpiY = 96;
-                GetDpiForMonitor(MonitorFromPoint({}, MONITOR_DEFAULTTOPRIMARY), MDT_EFFECTIVE_DPI, &dpi, &dpiY);
+                GetDpiForMonitor(g->monitor, MDT_EFFECTIVE_DPI, &dpi, &dpiY);
                 g->scale = dpi / 96.0f;
                 g->zoom = before > 0 ? before / (g_iconSize * g->scale) : 1;
                 // The pictures there are stay until the new ones come: nothing blinks.
+                for (auto& item : g->items) item->badge.clear();  // drawn again, for the size
                 if (look != std::tuple(dock::CurrentLook().icons, g_iconSize, dock::g_scale, dock::g_macIcons, g->scale)) {
                     g->serial++;
                     for (auto& item : g->items) item->asked = false;
@@ -31641,6 +32051,80 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     }
     return DefWindowProcW(w, msg, wp, lp);
 }
+
+LRESULT CALLBACK EdgeProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+    if (msg == WM_MOUSEMOVE && g && g->edge != w) {
+        g->edge = w;
+        SetTimer(g->input, kTimerEdge, 350, nullptr);
+    }
+    return DefWindowProcW(w, msg, wp, lp);
+}
+
+// Files dragged to the Dock: into the Recycle Bin, or held over an app to bring its window.
+struct DropHere : winrt::implements<DropHere, IDropTarget> {
+    bool files = false;
+
+    void Over(POINTL at) {
+        g->pointer = (float)(at.x - g->screen.left);
+        g->over = g->dropping = true;
+        SetTimer(g->input, kTimerWatch, 60, nullptr);
+        const int hover = ItemAt(g->pointer);
+        if (hover != g->hover) {
+            g->hover = hover;
+            KillTimer(g->input, kTimerSpring);
+            if (hover >= 0 && g->items[hover]->kind == Kind::app) SetTimer(g->input, kTimerSpring, 700, nullptr);
+        }
+        PlaceInput();
+        StartFrames();
+    }
+    bool OnBin() const { return files && g->hover >= 0 && g->hover < (int)g->items.size() && g->items[g->hover]->kind == Kind::trash; }
+    void Done() {
+        KillTimer(g->input, kTimerSpring);
+        g->dropping = false;
+    }
+    HRESULT __stdcall DragEnter(IDataObject* data, DWORD keys, POINTL at, DWORD* effect) noexcept override {
+        FORMATETC format{CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+        files = data && data->QueryGetData(&format) == S_OK;
+        return DragOver(keys, at, effect);
+    }
+    HRESULT __stdcall DragOver(DWORD, POINTL at, DWORD* effect) noexcept override {
+        try { if (g) Over(at); } catch (...) {}
+        *effect = g && OnBin() ? *effect & (DROPEFFECT_MOVE | DROPEFFECT_COPY | DROPEFFECT_LINK) : DROPEFFECT_NONE;
+        if (*effect & DROPEFFECT_MOVE) *effect = DROPEFFECT_MOVE;
+        return S_OK;
+    }
+    HRESULT __stdcall DragLeave() noexcept override {
+        if (g) Done(), Leave();
+        return S_OK;
+    }
+    HRESULT Recycle(IDataObject* data) {
+        FORMATETC format{CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+        STGMEDIUM medium{};
+        if (FAILED(data->GetData(&format, &medium))) return S_OK;
+        std::wstring paths;  // each ends in a null
+        const UINT count = DragQueryFileW((HDROP)medium.hGlobal, 0xFFFFFFFF, nullptr, 0);
+        for (UINT i = 0; i < count; i++) {
+            std::wstring path(DragQueryFileW((HDROP)medium.hGlobal, i, nullptr, 0) + 1, L'\0');
+            DragQueryFileW((HDROP)medium.hGlobal, i, path.data(), (UINT)path.size());
+            paths += path;
+        }
+        ReleaseStgMedium(&medium);
+        if (!paths.empty()) dock::QueueShellJob([paths = std::move(paths)] { dock::RecycleFiles(paths); });
+        return S_OK;
+    }
+    HRESULT __stdcall Drop(IDataObject* data, DWORD, POINTL at, DWORD* effect) noexcept override {
+        *effect = DROPEFFECT_NONE;  // done here: who drags them has nothing left to delete
+        if (!g) return S_OK;
+        try {
+            Over(at);
+            if (OnBin()) Recycle(data);
+        } catch (...) {}
+        Done();
+        Leave();
+        return S_OK;
+    }
+};
 
 // Messages for the Dock from the genie and from what it shares with the other one.
 LRESULT CALLBACK InboxProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
@@ -31688,7 +32172,16 @@ void CALLBACK WindowEvent(HWINEVENTHOOK, DWORD event, HWND w, LONG object, LONG 
         GetClassNameW(w, cls, ARRAYSIZE(cls));
         if (!IsShellClass(cls) || !wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW")) g->front = OnTaskbar(w) ? w : wcscmp(cls, L"Progman") && wcscmp(cls, L"WorkerW") ? g->front : nullptr;
         WatchFront();
-        for (HWND own : {g->view, g->input}) SetWindowPos(own, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        // (Not the glass while a genie flies between it and the icons: it would cover it.)
+        bool genie = false;
+        HWND below = g->view;
+        for (int i = 0; i < 40 && !genie && (below = GetWindow(below, GW_HWNDNEXT)) && (GetWindowLongPtrW(below, GWL_EXSTYLE) & WS_EX_TOPMOST); i++) {
+            WCHAR name[16]{};
+            genie = IsWindowVisible(below) && GetClassNameW(below, name, ARRAYSIZE(name)) && !_wcsicmp(name, L"Static");
+        }
+        for (HWND own : {genie ? nullptr : g->glass, g->view, g->input}) {
+            if (own) SetWindowPos(own, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
     } else if (GetAncestor(w, GA_ROOT) != w) {
         return;  // a control of a window
     }
@@ -31714,6 +32207,7 @@ bool OpenGraphics() {
     winrt::check_hresult(g->compositor.as<ABI::Windows::UI::Composition::ICompositorInterop>()->CreateGraphicsDevice(g->d2d.get(), raw.put()));
     winrt::attach_abi(g->graphics, (void*)raw.detach());
     winrt::check_hresult(g->compositor.as<ICompositorDesktopInterop>()->CreateDesktopWindowTarget(g->view, TRUE, winrt::put_abi(g->target)));
+    winrt::check_hresult(g->compositor.as<ICompositorDesktopInterop>()->CreateDesktopWindowTarget(g->glass, TRUE, winrt::put_abi(g->glassTarget)));
 
     g->root = g->compositor.CreateContainerVisual();
     g->root.RelativeSizeAdjustment({1, 1});
@@ -31735,12 +32229,9 @@ bool OpenGraphics() {
     g->plate.Children().InsertAtTop(g->rim);
     g->row = g->compositor.CreateContainerVisual();
     g->divider = g->compositor.CreateSpriteVisual();
-    g->label = g->compositor.CreateSpriteVisual();
-    g->label.IsVisible(false);
-    g->root.Children().InsertAtTop(g->plate);
     g->root.Children().InsertAtTop(g->divider);
     g->root.Children().InsertAtTop(g->row);
-    g->root.Children().InsertAtTop(g->label);
+    g->glassTarget.Root(g->plate);
     g->target.Root(g->root);
     return true;
 }
@@ -31797,26 +32288,32 @@ DWORD WINAPI Thread(void*) {
     }
     State state;
     g = &state;
+    bool ole = false;
     HINSTANCE module = dock::ModuleInstance();
-    WNDCLASSEXW view{sizeof(view)}, input{sizeof(input)}, inbox{sizeof(inbox)};
+    WNDCLASSEXW view{sizeof(view)}, glass, input{sizeof(input)}, inbox{sizeof(inbox)};
     view.lpfnWndProc = DefWindowProcW, view.hInstance = module, view.lpszClassName = kOwnDockClass;
+    glass = view, glass.lpszClassName = kOwnDockPlate;
+    WNDCLASSEXW edge = view;
+    edge.lpfnWndProc = EdgeProc, edge.lpszClassName = kEdgeClass;
+    RegisterClassExW(&edge);
     input.lpfnWndProc = InputProc, input.hInstance = module, input.lpszClassName = kOwnDockInput;
     inbox.lpfnWndProc = InboxProc, inbox.hInstance = module, inbox.lpszClassName = dock::kWindowClass;
-    RegisterClassExW(&view), RegisterClassExW(&input), RegisterClassExW(&inbox);
+    RegisterClassExW(&view), RegisterClassExW(&glass), RegisterClassExW(&input), RegisterClassExW(&inbox);
     constexpr DWORD ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED;
     g->view = CreateWindowExW(ex | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP, kOwnDockClass, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, module, nullptr);
+    g->glass = CreateWindowExW(ex | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP, kOwnDockPlate, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, module, nullptr);
     g->input = CreateWindowExW(ex, kOwnDockInput, L"Dock", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, module, nullptr);
     g->inbox = CreateWindowExW(0, dock::kWindowClass, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, module, nullptr);
-    if (g->view && g->input) {
-        SetLayeredWindowAttributes(g->view, 0, 255, LWA_ALPHA);
+    if (g->view && g->glass && g->input) {
+        for (HWND w : {g->view, g->glass}) SetLayeredWindowAttributes(w, 0, 255, LWA_ALPHA);
         SetLayeredWindowAttributes(g->input, 0, 1, LWA_ALPHA);  // not seen, but it takes the mouse
         BOOL on = TRUE;
-        if (FAILED(DwmSetWindowAttribute(g->view, 17 /* DWMWA_USE_HOSTBACKDROPBRUSH */, &on, sizeof(on)))) {
+        if (FAILED(DwmSetWindowAttribute(g->glass, 17 /* DWMWA_USE_HOSTBACKDROPBRUSH */, &on, sizeof(on)))) {
             // Before Windows 11, asked for this way.
             struct Accent { int state, flags; DWORD color; int animation; } accent{5, 0, 0, 0};
             struct Attribute { int id; void* data; UINT size; } attribute{19, &accent, sizeof(accent)};
             if (auto set = (BOOL(WINAPI*)(HWND, Attribute*))GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute")) {
-                Wh_Log(L"[dock10] glass, the old way: %d", set(g->view, &attribute));
+                Wh_Log(L"[dock10] glass, the old way: %d", set(g->glass, &attribute));
             }
         }
         bool ok = false;
@@ -31835,6 +32332,7 @@ DWORD WINAPI Thread(void*) {
                 PlaceWindows();
                 for (auto& item : g->items) item->here = 1;  // all at once the first time
                 Place(1);
+                ShowWindow(g->glass, SW_SHOWNA);
                 ShowWindow(g->view, SW_SHOWNA);
                 ShowWindow(g->input, SW_SHOWNA);
                 HideTaskbar(true);
@@ -31859,6 +32357,10 @@ DWORD WINAPI Thread(void*) {
                 CoTaskMemFree(bin);
             }
             CheckBin();
+            ole = SUCCEEDED(OleInitialize(nullptr));
+            if (ole) RegisterDragDrop(g->input, winrt::make<DropHere>().get());
+            g_badgeStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            g_badgeThread = CreateThread(nullptr, 0, BadgeThread, nullptr, 0, nullptr);
             if (suite::g_genieOn) genie::StoreWatchStart();
             WatchFront();
             Decide();
@@ -31866,6 +32368,14 @@ DWORD WINAPI Thread(void*) {
             Loop();
         }
         for (HWINEVENTHOOK hook : g->hooks) UnhookWinEvent(hook);
+        if (g_badgeThread) {
+            SetEvent(g_badgeStop);
+            suite::JoinThread(g_badgeThread);
+            CloseHandle(g_badgeThread);
+            CloseHandle(g_badgeStop);
+            g_badgeThread = g_badgeStop = nullptr;
+        }
+        if (ole) RevokeDragDrop(g->input), OleUninitialize();
         if (g->frontMoves) UnhookWinEvent(g->frontMoves);
         if (g->binNotify) SHChangeNotifyDeregister(g->binNotify);
         Reserve(false);
@@ -31876,21 +32386,24 @@ DWORD WINAPI Thread(void*) {
     for (int i = 0; i < 300 && g_jobs > 0; i++) Sleep(20);
     MSG msg;  // pictures that were on their way
     while (g->input && PeekMessageW(&msg, g->input, kMsgIcon, kMsgIcon, PM_REMOVE)) delete (IconDone*)msg.lParam;
-    if (g->target) g->target.Root(nullptr), g->target.Close();
+    while (g->input && PeekMessageW(&msg, g->input, kMsgBadges, kMsgBadges, PM_REMOVE)) delete (std::unordered_map<std::wstring, std::wstring>*)msg.lParam;
+    for (HWND w : g->edges) DestroyWindow(w);
+    for (auto& target : {g->target, g->glassTarget}) if (target) target.Root(nullptr), target.Close();
+    if (g->view) RemovePropW(g->view, suite::kOwnDockIcons);
     if (g->compositor) g->compositor.Close();
     dock::DestroyPreview();
     dock::g_pointerOver = false;
-    for (HWND w : {g->input, g->view, g->inbox}) if (w) DestroyWindow(w);
+    for (HWND w : {g->input, g->view, g->glass, g->inbox}) if (w) DestroyWindow(w);
     g = nullptr;
     state = {};
-    for (PCWSTR cls : {kOwnDockClass, kOwnDockInput, dock::kWindowClass}) UnregisterClassW(cls, module);
+    for (PCWSTR cls : {kOwnDockClass, kOwnDockPlate, kOwnDockInput, kEdgeClass, dock::kWindowClass}) UnregisterClassW(cls, module);
     if (queue) queue->Release();
     winrt::uninit_apartment();
     return 0;
 }
 
 BOOL Init() {
-    dock::g_unloading = false;
+    dock::g_unloading = true;  // the hooks of the other one, if it has been here, stay asleep
     dock::LoadSettings();
     if (!dock::g_shellJobWork) dock::g_shellJobWork = CreateThreadpoolWork(dock::RunShellJob, nullptr, nullptr);
     return TRUE;
@@ -35853,6 +36366,37 @@ void Uninit() {
 
 }  // namespace NotifyIsland
 
+// The badges the apps have now: "5", or a word for a notice without a count.
+bool ReadBadges(std::wstring const& file, std::unordered_map<std::wstring, std::wstring>& out) {
+    using namespace NotifyIsland;
+    static SqliteApi sql;
+    static const bool loaded = sql.Load();
+    if (!loaded) return false;
+    void *db = nullptr, *row = nullptr;
+    if (sql.open_v2(winrt::to_string(file).c_str(), &db, SQLITE_OPEN_READONLY_VAL, nullptr) != SQLITE_OK_VAL || !db) {
+        if (db) sql.close(db);
+        return false;
+    }
+    sql.busy_timeout(db, 200);
+    const bool ok = sql.prepare_v2(db, "SELECT h.PrimaryId, CAST(n.Payload AS TEXT) FROM Notification n JOIN NotificationHandler h "
+                                       "ON n.HandlerId = h.RecordId WHERE n.Type = 'badge' ORDER BY n.[Order]", -1, &row, nullptr) == SQLITE_OK_VAL && row;
+    while (ok && sql.step(row) == SQLITE_ROW_VAL) {
+        auto text = [&](int column) { auto t = (char const*)sql.column_text(row, column); return std::string(t ? t : ""); };
+        const std::string payload = text(1);
+        const size_t at = payload.find("value=");
+        if (at == std::string::npos || at + 7 >= payload.size()) continue;
+        const size_t end = payload.find(payload[at + 6], at + 7);
+        if (end == std::string::npos) continue;
+        const std::string value = payload.substr(at + 7, end - at - 7);
+        const std::wstring app = launchpad::ToLower(std::wstring(winrt::to_hstring(text(0))));
+        if (value.empty() || value == "0" || value == "none") out.erase(app);
+        else out[app] = winrt::to_hstring(value).c_str();
+    }
+    if (row) sql.finalize(row);
+    sql.close(db);
+    return ok;
+}
+
 // See its declaration, before the top bar.
 bool ShowOwn(std::wstring title, std::wstring text, wchar_t glyph, std::wstring openPath) {
     HWND island = NotifyIsland::g_notchHwnd.load();
@@ -36125,7 +36669,7 @@ void SwitchParts(Parts wanted) {
     }
     if (g_active.dock && !wanted.dock) dockpart::BeforeUninit();
 
-    static bool genieChained = g_active.minimize, dockChained = g_active.dock;
+    static bool genieChained = g_active.minimize, dockChained = g_active.dock && !OwnDock();
     Parts now{};
     now.minimize = wanted.minimize && (g_active.minimize || genie::Init());
     if (now.minimize && !std::exchange(genieChained, true)) {
@@ -36274,6 +36818,12 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     using namespace suite;
 #ifdef _WIN64
     if (IsExplorer() && !IsSpareExplorer()) {
+        // From one Dock to the other everything is loaded again: each has hooks of its own, and
+        // going there and back without that took Explorer down when the mod was closed.
+        if (WantsOwnDock() != OwnDock()) {
+            *bReload = TRUE;
+            return TRUE;
+        }
         ApplySettings();
         return TRUE;
     }
