@@ -11,9 +11,9 @@ A macOS look for Windows 11: menu bar, Dock, Launchpad, Genie animation and isla
 2. The installer isn't signed with a paid certificate, so Windows may show "Windows protected your PC": *More info → Run anyway*.
 3. The settings are in the apple menu and in Start. To remove it: *Settings → Apps → macOS Suite*.
 
-It needs Windows 11, 64 bits (not ARM). You don't need Windhawk; if you have it, both work together.
+It needs Windows 11, or Windows 10 1809 or later (in testing), 64 bits (not ARM). You don't need Windhawk; if you have it, both work together.
 
-*Descarga el instalador y ábrelo. Los ajustes están en el menú de la manzana y en Inicio. No hace falta Windhawk, y si lo tienes, funcionan juntos.*
+*Descarga el instalador y ábrelo. Los ajustes están en el menú de la manzana y en Inicio. Funciona en Windows 11 y, en pruebas, en Windows 10 desde la 1809. No hace falta Windhawk, y si lo tienes, funcionan juntos.*
 
 ## Updates · Actualizaciones
 

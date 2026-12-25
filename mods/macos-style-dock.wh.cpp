@@ -558,6 +558,14 @@ inline void Note(PCWSTR format, ...) {
 // Windows 10 has no Taskbar.View, no Fluent icons and no round windows.
 inline DWORD WindowsBuild() { return *(DWORD const volatile*)0x7FFE0260 & 0xFFFF; }  // KUSER_SHARED_DATA.NtBuildNumber
 inline bool IsWindows10() { return WindowsBuild() < 22000; }
+// Is Windows' own part (taskbar, Start) in light? Before 1903 it has no colour of its own and
+// what that value says means nothing: the one of the programs is what the user chose.
+inline bool SystemIsLight() {
+    DWORD light = 0, size = sizeof(light);
+    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                 WindowsBuild() < 18362 ? L"AppsUseLightTheme" : L"SystemUsesLightTheme", RRF_RT_REG_DWORD, nullptr, &light, &size);
+    return light != 0;
+}
 inline PCWSTR IconFont() { return IsWindows10() ? L"Segoe MDL2 Assets" : L"Segoe Fluent Icons"; }
 inline PCWSTR TextFont() { return IsWindows10() ? L"Segoe UI" : L"Segoe UI Variable Text"; }
 // The Dock that is a window of its own (dock10), instead of Windows 11's taskbar. The hidden
@@ -568,6 +576,7 @@ inline bool OwnDock() {
 }
 
 // Set on the primary taskbar while the Dock manages auto-hide itself.
+constexpr WCHAR kOwnDockClass[] = L"MacSuite.Dock10", kOwnDockInput[] = L"MacSuite.Dock10Input";
 constexpr WCHAR kDockManagedProp[] = L"MacSuite.DockAlwaysShown";
 
 // Splits the rows of a picture among a few of the processor's cores. The caller
@@ -1171,7 +1180,8 @@ static void PlaceGenieFrame(HWND ghost, const DockLocation& dock, bool firstFram
         // Just below the taskbar, so the window pours into the Dock instead of
         // covering it. A taskbar that isn't topmost would drag the ghost down
         // behind other windows.
-        HWND tray = FindTaskbarForMonitor(MonitorFromWindow(ghost, MONITOR_DEFAULTTONEAREST));
+        HWND tray = FindWindowW(suite::kOwnDockClass, nullptr);
+        if (!tray || !IsWindowVisible(tray)) tray = FindTaskbarForMonitor(MonitorFromWindow(ghost, MONITOR_DEFAULTTONEAREST));
         if (tray && IsWindowVisible(tray) &&
             (GetWindowLongPtrW(tray, GWL_EXSTYLE) & WS_EX_TOPMOST))
             anchor = tray;
@@ -8224,6 +8234,15 @@ struct PendingSearch {
     HANDLE thread;
 };
 std::vector<PendingSearch> g_searches;
+
+// All the icons looked for at once (see StartIconBatch).
+struct IconBatch {
+    std::vector<std::pair<std::wstring, std::wstring>> waiting, changed;  // name and target
+    int total = 0, done = 0, found = 0;
+    double endedAt = 0;  // its result stays on screen for a moment
+    bool Running() const { return done < total; }
+};
+IconBatch g_batch;
 struct App;
 bool IsSearching(App const& app);
 
@@ -8961,6 +8980,62 @@ bool LoadIconFromFile(PCWSTR path, int size, App& app) {
     return false;
 }
 
+// A Store app's own drawing, as big as its package has it. What Windows 10 gives for these is
+// a square of colour with the drawing small in the middle of it.
+bool StoreLogo(IShellItem* item, int size, std::vector<UINT32>& pixels, int& side) {
+    ComPtr<IShellItem2> more;
+    if (!item || FAILED(item->QueryInterface(IID_PPV_ARGS(&more)))) return false;
+    auto text = [&](GUID const& set, DWORD id) {
+        PWSTR value = nullptr;
+        std::wstring out;
+        if (SUCCEEDED(more->GetString(PROPERTYKEY{set, id}, &value)) && value) out = value;
+        CoTaskMemFree(value);
+        return out;
+    };
+    constexpr GUID kApp = {0x9F4C2855, 0x9F79, 0x4B39, {0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3}};
+    constexpr GUID kTile = {0x86D40B4D, 0x9069, 0x443C, {0x81, 0x9A, 0x2A, 0x54, 0x09, 0x0D, 0xCC, 0xEC}};
+    const std::wstring folder = text(kApp, 15);  // where its package is installed
+    if (folder.empty()) return false;
+    std::wstring best;
+    int bestPixels = 0;
+    for (auto [id, base] : {std::pair<DWORD, int>{2, 44}, {12, 150}}) {  // the small logo, the square one
+        std::wstring logo = text(kTile, id);
+        if (logo.empty() || logo.find(L"..") != std::wstring::npos || logo.find(L"ms-resource:") == 0) continue;
+        std::filesystem::path whole(logo);
+        if (!whole.is_absolute()) whole = std::filesystem::path(folder) / logo;
+        const std::wstring stem = ToLower(whole.stem().wstring());
+        const size_t dot = stem.find(L'.');
+        const std::wstring name = dot == std::wstring::npos ? stem : stem.substr(0, dot);
+        int found = 0;
+        std::wstring foundPath;
+        std::error_code ec;
+        for (auto const& entry : std::filesystem::directory_iterator(whole.parent_path(), ec)) {
+            const std::wstring file = ToLower(entry.path().filename().wstring());
+            if (!file.starts_with(name) || !file.ends_with(L".png") || file.find(L"contrast-") != std::wstring::npos) continue;
+            if (file.size() > name.size() && file[name.size()] != L'.') continue;
+            auto number = [&](PCWSTR what) {
+                const size_t at = file.find(what);
+                return at == std::wstring::npos ? 0 : _wtoi(file.c_str() + at + wcslen(what));
+            };
+            const int target = number(L"targetsize-"), scale = number(L"scale-");
+            if (target && file.find(L"unplated") == std::wstring::npos) continue;  // made for a square of colour
+            const int has = target ? target : base * (scale ? scale : 100) / 100;
+            // The smallest that is enough; else the biggest.
+            if (!found || (found < size ? has > found : has >= size && has < found)) found = has, foundPath = entry.path().wstring();
+        }
+        // In the square logo the drawing takes about half.
+        const int worth = id == 2 ? found : found / 2;
+        if (worth > bestPixels) bestPixels = worth, best = foundPath;
+        if (bestPixels >= size) break;
+    }
+    if (best.empty() || bestPixels < 40) return false;
+    App picture;
+    if (!LoadImageWithWIC(best.c_str(), size, picture) || picture.iconSize <= 0) return false;
+    pixels = std::move(picture.pixels);
+    side = picture.iconSize;
+    return true;
+}
+
 void LoadAppIcon(IShellItem* item, int size, App& app) {
     std::wstring finder = ArkeFinderIcon(app.target);
     if (!finder.empty() && LoadIconFromFile(finder.c_str(), size, app)) {
@@ -8969,6 +9044,11 @@ void LoadAppIcon(IShellItem* item, int size, App& app) {
 
     std::wstring custom = GetCustomIcon(app.name, app.target);
     if (!custom.empty() && LoadIconFromFile(custom.c_str(), size, app)) {
+        return;
+    }
+    if (int side = 0; suite::IsWindows10() && StoreLogo(item, size, app.pixels, side)) {
+        app.iconSize = side;
+        app.artKnown = false;
         return;
     }
 
@@ -9692,7 +9772,7 @@ RECT AvailableArea(HMONITOR monitor) {
 
 void RaiseDockWindows() {
     std::vector<HWND> windows;
-    for (PCWSTR className : {kDockPlateClass, kDockClass, L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd"}) {
+    for (PCWSTR className : {kDockPlateClass, kDockClass, L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", suite::kOwnDockClass, suite::kOwnDockInput}) {
         HWND hwnd = nullptr;
         while ((hwnd = FindWindowExW(nullptr, hwnd, className, nullptr))) {
             if (IsWindowVisible(hwnd)) {
@@ -11958,6 +12038,39 @@ bool UpdateTooltip(float dt, double now) {
     return waiting || sliding || g_tipP != target;
 }
 
+constexpr double kBatchResult = 5;  // seconds
+bool BatchOnScreen() { return g_batch.Running() || (g_batch.endedAt > 0 && Now() - g_batch.endedAt < kBatchResult); }
+
+// How the search of all the icons goes, over the page: how many, and a bar.
+void DrawIconBatch() {
+    if (!BatchOnScreen() || !g_pillFormat || !g_d2d) return;
+    const Layout& L = g_layout;
+    const float s = L.scale;
+    std::wstring text;
+    if (g_batch.Running()) {
+        text = suite::Tr(L"Buscando iconos: ", L"Searching icons: ") + std::to_wstring(g_batch.done) + suite::Tr(L" de ", L" of ") + std::to_wstring(g_batch.total);
+    } else if (!g_batch.found) {
+        text = suite::Tr(L"No se encontró ningún icono", L"No icons found");
+    } else {
+        text = g_batch.found == 1 ? suite::Tr(L"1 icono cambiado", L"1 icon changed") : std::to_wstring(g_batch.found) + suite::Tr(L" iconos cambiados", L" icons changed");
+    }
+    const float w = 250 * s, h = 48 * s, x = std::round((L.width - w) / 2), y = std::round(L.bottomInset > 0 ? L.height - L.bottomInset - h - 2 * s : L.viewBottom - h - 14 * s);
+    const float left = (float)(Now() - g_batch.endedAt);
+    const float shown = g_batch.Running() ? 1.0f : std::clamp((float)(kBatchResult - left) / 0.3f, 0.0f, 1.0f);
+    const D2D1_RECT_F box = D2D1::RectF(x, y, x + w, y + h);
+    DrawSoftShadow(box, 14 * s, 9 * s, 4 * s, 0.3f * shown);
+    Fill(box, D2D1::ColorF(0.13f, 0.13f, 0.15f, 0.97f * shown), 14 * s);
+    g_brush->SetColor(D2D1::ColorF(1, 1, 1, 0.95f * shown));
+    const float down = g_batch.Running() ? 10 * s : 0;
+    g_target->DrawText(text.c_str(), (UINT32)text.size(), g_pillFormat.Get(), D2D1::RectF(x + 12 * s, y, x + w - 12 * s, y + h - down), g_brush.Get());
+    if (g_batch.Running()) {
+        const D2D1_RECT_F track = D2D1::RectF(x + 20 * s, y + h - 14 * s, x + w - 20 * s, y + h - 10 * s);
+        Fill(track, D2D1::ColorF(1, 1, 1, 0.18f), 2 * s);
+        const float part = (float)g_batch.done / std::max(1, g_batch.total), width = track.right - track.left;
+        if (part > 0) Fill(D2D1::RectF(track.left, track.top, track.left + std::max(4 * s, width * part), track.bottom), D2D1::ColorF(0.04f, 0.52f, 1.0f), 2 * s);
+    }
+}
+
 void DrawTooltip() {
     if (g_tipP < 0.01f || g_tipName.empty() || !g_pillFormat || !g_d2d) return;
     const Layout& L = g_layout;
@@ -12831,6 +12944,7 @@ void Render() {
     DrawCategoryTabs();
     DrawGrid();
     DrawPageDots();
+    DrawIconBatch();
     DrawTooltip();
     DrawMicaContextMenu();
 
@@ -12997,6 +13111,7 @@ static bool RenderHover() {
                              D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
         DrawGrid();
         DrawPageDots();
+        DrawIconBatch();
         DrawTooltip();
         g_target->PopAxisAlignedClip();
         g_target->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -13573,7 +13688,7 @@ void OnFrame() {
     auto still = [] {
         return g_shown && MacFull() && !ListMode() && !g_closing && g_appear >= 1.0f && g_scroll == g_scrollTarget &&
                g_scrollbarAlpha <= 0.001f && !g_renameModal.open && !g_contextMenu.open && !g_emptyShown &&
-               !g_xf.active && !g_hold.active && !g_filesSearching && g_searches.empty() && g_appsLoaded &&
+               !g_xf.active && !g_hold.active && !g_filesSearching && g_searches.empty() && !BatchOnScreen() && g_appsLoaded &&
                g_appsArrivedAt <= 0 && !g_visible.empty();
     };
     bool hoverOnly = !std::exchange(g_wholeFrame, false) && still();
@@ -13731,7 +13846,7 @@ void OnFrame() {
         (g_categoryFilter == CategoryFilter::Files || FilesAlongside())) {
         animating = true;  // the loader: its delay, then its spin
     }
-    if (!g_searches.empty() && !g_closing) {
+    if ((!g_searches.empty() || BatchOnScreen()) && !g_closing) {
         animating = true;
     }
     if (!g_appsLoaded && g_apps.empty() && !g_closing) {
@@ -13751,7 +13866,7 @@ void OnFrame() {
     } else {
         g_partialRequest = MacFull() && !g_closing && g_appear >= 1.0f && g_scroll != g_scrollTarget &&
                            !g_renameModal.open && !g_contextMenu.open && g_appsLoaded &&
-                           g_appsArrivedAt <= 0 && g_searches.empty();
+                           g_appsArrivedAt <= 0 && g_searches.empty() && !BatchOnScreen();
         bool wasPartial = g_partialRequest;
         hoverOnly = hoverOnly && still();
         if (hoverOnly && g_partialRequest == false) {
@@ -13878,7 +13993,8 @@ void Open() {
             L.area = mi.rcMonitor;
             L.area.bottom -= 1;
             RECT tray{};
-            HWND taskbar = FindWindowW(L"Shell_TrayWnd", nullptr);
+            HWND taskbar = FindWindowW(suite::kOwnDockInput, nullptr);
+            if (!taskbar) taskbar = FindWindowW(L"Shell_TrayWnd", nullptr);
             if (taskbar && IsWindowVisible(taskbar) && GetWindowRect(taskbar, &tray) &&
                 MonitorFromWindow(taskbar, MONITOR_DEFAULTTONULL) == monitor) {
                 L.bottomInset = (float)(tray.bottom - tray.top);
@@ -14663,7 +14779,7 @@ void DeleteDownloadedIcon(std::wstring const& path) {
     if (path.find(L"\\MacSuite\\icons\\") != std::wstring::npos) DeleteFileW(path.c_str());
 }
 
-void ApplyIconFile(App& app, std::wstring const& newIconPath) {
+void ApplyIconFile(App& app, std::wstring const& newIconPath, bool tellDock = true) {
     std::wstring previous = GetCustomIcon(app.name, app.target);
     if (_wcsicmp(previous.c_str(), newIconPath.c_str()) != 0) DeleteDownloadedIcon(previous);
     // Only in the mod's own list: the shortcut itself isn't touched, so restoring undoes it all.
@@ -14684,7 +14800,7 @@ void ApplyIconFile(App& app, std::wstring const& newIconPath) {
 
     // Notificar inmediatamente a la ventana del Dock
     HWND wndDock = FindWindowExW(HWND_MESSAGE, nullptr, L"Windhawk_" WH_MOD_ID, nullptr);
-    if (wndDock) {
+    if (wndDock && tellDock) {
         PostMessageW(wndDock, WM_APP + 5, 0, 0);
     }
 
@@ -15490,6 +15606,7 @@ struct IconSearch {
     std::wstring name, target, launch;
     bool game;
     std::wstring path;
+    bool one = true;  // asked for by itself, not with all the others
 };
 
 DWORD WINAPI IconSearchThread(void* param) {
@@ -15498,16 +15615,22 @@ DWORD WINAPI IconSearchThread(void* param) {
     try {
         PCWSTR key = Wh_GetStringSetting(L"launchpad.aiKey");
         PCWSTR model = Wh_GetStringSetting(L"launchpad.aiModel");
-        std::wstring known = AppleTwin(search->name) ? std::wstring()
-                                                     : AskAiName(search->name, key, model);
-        Wh_FreeStringSetting(key);
-        Wh_FreeStringSetting(model);
+        auto ask = [&] { return AppleTwin(search->name) ? std::wstring() : AskAiName(search->name, key, model); };
         auto find = [&](std::wstring const& name) {
             return DownloadAppIcon(name, search->launch, search->game, IsSpanishLanguage(),
                                    g_iconSearchStop);
         };
+        // One by itself: the best name first. With many, the free keys allow only a few
+        // questions a minute, so it is asked only about those that aren't found as they are.
+        std::wstring known = search->one ? ask() : std::wstring();
         if (!known.empty() && !g_iconSearchStop) search->path = find(known);
         if (search->path.empty() && known != search->name) search->path = find(search->name);
+        if (!search->one && search->path.empty() && !g_iconSearchStop) {
+            known = ask();
+            if (!known.empty() && known != search->name) search->path = find(known);
+        }
+        Wh_FreeStringSetting(key);
+        Wh_FreeStringSetting(model);
     } catch (...) {}
     if (SUCCEEDED(com)) CoUninitialize();
     if (!PostMessageW(search->window, WM_APP_ICON, 0, (LPARAM)search)) delete search;
@@ -15521,7 +15644,7 @@ bool IsSearching(App const& app) {
     return false;
 }
 
-void StartIconSearch(HWND hwnd, App const& app) {
+void StartIconSearch(HWND hwnd, App const& app, bool one = true) {
     // Threads that already ended but never delivered (the window was rebuilt).
     std::erase_if(g_searches, [](PendingSearch const& pending) {
         if (WaitForSingleObject(pending.thread, 0) == WAIT_TIMEOUT) return false;
@@ -15532,7 +15655,7 @@ void StartIconSearch(HWND hwnd, App const& app) {
     g_iconSearchStop = false;
     IconSearch* search = new IconSearch{hwnd,       app.name,
                                         app.target, app.target + L" " + app.targetExe,
-                                        app.isGame, L""};
+                                        app.isGame, L"", one};
     HANDLE thread = CreateThread(nullptr, 0, IconSearchThread, search, 0, nullptr);
     if (!thread) {
         delete search;
@@ -15540,6 +15663,58 @@ void StartIconSearch(HWND hwnd, App const& app) {
     }
     g_searches.push_back({app.name, app.target, thread});
     StartFrames();  // the spinner over its icon
+}
+
+// ---- All the icons at once ----
+
+// Smaller than it is shown, or none: those are the ones that look bad.
+bool LooksBad(App const& app) { return app.iconSize < IconPixels() * 3 / 5 || HasNoIcon(app); }
+
+std::vector<App*> AppsToSearch(bool onlyBad) {
+    std::vector<App*> out;
+    for (auto& app : g_apps) {
+        if (app->isFile || !GetCustomIcon(app->name, app->target).empty() || (onlyBad && !LooksBad(*app))) continue;
+        out.push_back(app.get());
+    }
+    return out;
+}
+
+void PumpIconBatch(HWND hwnd) {
+    while (!g_batch.waiting.empty() && g_searches.size() < 4) {
+        auto next = std::move(g_batch.waiting.back());
+        g_batch.waiting.pop_back();
+        auto it = std::find_if(g_apps.begin(), g_apps.end(), [&](auto const& app) { return app->name == next.first && app->target == next.second; });
+        const size_t before = g_searches.size();
+        if (it != g_apps.end()) StartIconSearch(hwnd, **it, false);
+        if (g_searches.size() == before) g_batch.done++;  // it couldn't be started
+    }
+    if (g_batch.total && !g_batch.Running() && !g_batch.endedAt) {
+        g_batch.endedAt = Now();
+        if (HWND dock = FindWindowExW(HWND_MESSAGE, nullptr, L"Windhawk_" WH_MOD_ID, nullptr)) PostMessageW(dock, WM_APP + 5, 0, 0);
+    }
+}
+
+void StartIconBatch(HWND hwnd, bool onlyBad) {
+    if (g_batch.Running()) return;
+    g_batch = {};
+    for (App* app : AppsToSearch(onlyBad)) g_batch.waiting.push_back({app->name, app->target});
+    std::reverse(g_batch.waiting.begin(), g_batch.waiting.end());  // taken from the end
+    g_batch.total = (int)g_batch.waiting.size();
+    PumpIconBatch(hwnd);
+    StartFrames();
+}
+
+void StopIconBatch() {
+    g_batch.total -= (int)g_batch.waiting.size();
+    g_batch.waiting.clear();
+}
+
+void UndoIconBatch() {
+    for (auto const& [name, target] : g_batch.changed) {
+        for (auto& app : g_apps) if (app->name == name && app->target == target) RestoreOriginalIcon(*app);
+    }
+    g_batch = {};
+    if (HWND dock = FindWindowExW(HWND_MESSAGE, nullptr, L"Windhawk_" WH_MOD_ID, nullptr)) PostMessageW(dock, WM_APP + 5, 0, 0);
 }
 
 // Without an answer from anywhere (no network) the icon just stays.
@@ -15553,11 +15728,13 @@ void OnIconFound(HWND hwnd, IconSearch* search) {
     if (!search->path.empty()) {
         for (auto& app : g_apps) {
             if (app->name == search->name && app->target == search->target) {
-                ApplyIconFile(*app, search->path);
+                ApplyIconFile(*app, search->path, search->one);
+                if (!search->one) g_batch.found++, g_batch.changed.push_back({app->name, app->target});
                 break;
             }
         }
     }
+    if (!search->one) g_batch.done++, PumpIconBatch(hwnd);
     if (g_shown) Render();
     delete search;
 }
@@ -15588,6 +15765,12 @@ void ExecuteContextMenuCommand(HWND hwnd, int cmd) {
         RestoreOriginalIcon(app);
     } else if (cmd == 106) {
         StartIconSearch(hwnd, app);
+    } else if (cmd == 107 || cmd == 108) {
+        StartIconBatch(hwnd, cmd == 107);
+    } else if (cmd == 109) {
+        StopIconBatch();
+    } else if (cmd == 110) {
+        UndoIconBatch();
     }
 }
 
@@ -15635,6 +15818,17 @@ void ShowContextMenu(HWND hwnd, int itemIndex, float clickX, float clickY) {
         std::wstring currentCustom = GetCustomIcon(app.name, app.target);
         if (!currentCustom.empty()) {
             g_contextMenu.items.push_back({105, i18n.menuResetIcon, true, false});
+        }
+
+        // Todos a la vez
+        g_contextMenu.items.push_back({0, L"", false, true});
+        if (g_batch.Running()) {
+            g_contextMenu.items.push_back({109, suite::Tr(L"Parar la búsqueda de iconos", L"Stop searching icons"), true, false});
+        } else {
+            const int bad = (int)AppsToSearch(true).size(), all = (int)AppsToSearch(false).size();
+            if (bad) g_contextMenu.items.push_back({107, suite::Tr(L"Mejorar iconos borrosos (", L"Improve blurry icons (") + std::to_wstring(bad) + L")", true, false});
+            g_contextMenu.items.push_back({108, suite::Tr(L"Buscar todos los iconos (", L"Search all icons (") + std::to_wstring(all) + L")", all > 0, false});
+            if (!g_batch.changed.empty()) g_contextMenu.items.push_back({110, suite::Tr(L"Deshacer iconos encontrados", L"Undo found icons"), true, false});
         }
 
     }
@@ -15871,10 +16065,14 @@ constexpr int kShowMethodKeyboard = 1;
 constexpr int kShowFlagKeyboard = 0x8;
 
 bool IsKeyboardShow(int showMethod, int showFlags) {
+    if (suite::IsWindows10()) return showMethod == kShowMethodKeyboard;  // it gives no flags
     return showMethod == kShowMethodKeyboard && (showFlags & kShowFlagKeyboard);
 }
 
 bool OwnsTaskbar() {
+#ifdef DOCK10_HARNESS
+    return true;
+#endif
     DWORD pid = 0;
     HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
     return tray && GetWindowThreadProcessId(tray, &pid) &&
@@ -17515,7 +17713,9 @@ BOOL Init() {
     LoadSettings();
     static bool hooked = false;  // it stays when turned off without reloading the mod
     if (!hooked && !HookShowStartView()) {
+#ifndef DOCK10_HARNESS
         if (!suite::IsWindows10()) return FALSE;
+#endif
         g_ownWinKey = true;  // the Windows key is seen from outside instead
     }
     hooked = true;
@@ -18286,6 +18486,15 @@ std::vector<UINT32> AppIconPixels(std::wstring id, int size, int& width, int& he
     std::vector<UINT32> out;
     HBITMAP bitmap = nullptr;
     ComPtr<IShellItemImageFactory> pictures = AppPictures(id);
+    if (pictures && suite::IsWindows10()) {
+        ComPtr<IShellItem> item;
+        int side = 0;
+        if (SUCCEEDED(pictures.As(&item)) && launchpad::StoreLogo(item.Get(), size, out, side)) {
+            width = height = side;
+            return out;
+        }
+        out.clear();
+    }
     if (pictures && SUCCEEDED(pictures->GetImage({size, size}, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &bitmap)) && bitmap) {
         BITMAP info{};
         if (GetObjectW(bitmap, sizeof(info), &info) && info.bmWidth > 0 && info.bmHeight > 0) {
@@ -22021,6 +22230,11 @@ struct PreviewCard {
     int fromX, toX;  // screen x while the cards close ranks
 };
 
+#ifdef DOCK10_HARNESS
+int g_previewLift = 0;  // that Dock is tried out over the real one
+#else
+constexpr int g_previewLift = 0;
+#endif
 HWND g_preview = nullptr;
 std::vector<PreviewCard> g_previewCards;
 std::wstring g_previewShownApp;   // whose windows are on screen
@@ -22094,6 +22308,10 @@ bool g_previewFrames = false;
 
 void SetPreviewFrames(bool on) {
     if (on == g_previewFrames) return;
+    if (suite::OwnDock()) {  // its own loop draws them
+        g_previewFrames = on;
+        return;
+    }
     try {
         if (on) {
             g_previewFrameToken = wuxm::CompositionTarget::Rendering(
@@ -22203,11 +22421,7 @@ PreviewColors PreviewTheme() {
     };
     int theme = g_dockTheme;
     if (theme == 0) {
-        DWORD light = 0, size = sizeof(light);
-        RegGetValueW(HKEY_CURRENT_USER,
-                     L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
-                     L"SystemUsesLightTheme", RRF_RT_REG_DWORD, nullptr, &light, &size);
-        theme = light ? 2 : 1;
+        theme = suite::SystemIsLight() ? 2 : 1;
     }
     int r = 44, g = 44, b = 50;  // dark
     if (theme == 2) r = 236, g = 238, b = 244;
@@ -22453,7 +22667,7 @@ void ShowPreview(std::wstring const& appId, int centerX) {
                                    (int)mi.rcMonitor.right - width + margin - px(8)));
     float iconTop = g_dockBottomGap + (g_dockHeight - g_iconSize) / 2.0f + g_scale * g_iconSize;
     float highest = std::max(g_dockBottomGap + g_dockHeight, iconTop);
-    int tip = mi.rcMonitor.bottom - MulDiv((int)std::ceil(highest + 4), dpi, 96);
+    int tip = mi.rcMonitor.bottom - g_previewLift - MulDiv((int)std::ceil(highest + 4), dpi, 96);
     g_previewHome = {left, tip - (height - margin)};
     g_previewSize = {width, height};
     g_previewTail = std::clamp(centerX - left, margin + px(26), width - margin - px(26));
@@ -22544,6 +22758,18 @@ void RemovePreviewCard(int index) {
     g_previewReflow = 0;
 }
 
+// The preview of that app, over its icon at `centerX`; empty: of none.
+void WantPreview(std::wstring const& appId, int centerX) {
+    if (appId != g_previewWantedApp) {
+        g_previewWantedApp = appId;
+        g_previewWantedSince = GetTickCount64();
+    }
+    g_previewWantedX = centerX;
+    if (!appId.empty() && EnsurePreviewWindow()) {
+        SetTimer(g_preview, kPreviewTimer, 10, nullptr);
+    }
+}
+
 // The icon under the pointer, or none. Called for every pointer move on the
 // Dock; `offset` is the pointer's distance from the icon's centre, in pixels.
 void PreviewPointerOn(wux::FrameworkElement const& button, int offset) {
@@ -22555,14 +22781,7 @@ void PreviewPointerOn(wux::FrameworkElement const& button, int offset) {
     }
     POINT pt;
     GetCursorPos(&pt);
-    if (appId != g_previewWantedApp) {
-        g_previewWantedApp = appId;
-        g_previewWantedSince = GetTickCount64();
-    }
-    g_previewWantedX = pt.x - offset;
-    if (!appId.empty() && EnsurePreviewWindow()) {
-        SetTimer(g_preview, kPreviewTimer, 10, nullptr);
-    }
+    WantPreview(appId, pt.x - offset);
 }
 
 void PreviewTick() {
@@ -22581,7 +22800,7 @@ void PreviewTick() {
         InflateRect(&r, -margin, -margin);
         MONITORINFO mi{sizeof(mi)};
         if (GetMonitorInfoW(MonitorFromWindow(g_preview, MONITOR_DEFAULTTONEAREST), &mi)) {
-            int dockTop = mi.rcMonitor.bottom -
+            int dockTop = mi.rcMonitor.bottom - g_previewLift -
                           MulDiv((int)(g_dockBottomGap + g_dockHeight), dpi, 96);
             r.bottom = std::max((int)r.bottom, dockTop);
         }
@@ -29730,9 +29949,7 @@ void Configure() {
     s.settings.dateFormat = StringSetting(L"topbar.dateFormat", L"ddd d MMM");
     s.settings.timeFormat = StringSetting(L"topbar.timeFormat", L"h:mm tt");
 
-    DWORD light = 0, size = sizeof(light);
-    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
-                 L"SystemUsesLightTheme", RRF_RT_REG_DWORD, nullptr, &light, &size);
+    const bool light = suite::SystemIsLight();
     s.dark = s.settings.theme == 1 || (s.settings.theme == 0 && !light);
 
     auto format = [&](ComPtr<IDWriteTextFormat>& out, PCWSTR family, float points, int weight, bool center) {
@@ -30171,9 +30388,10 @@ using dock::g_dockHeight;
 using dock::g_dockBottomGap;
 using dock::g_dockSidePadding;
 
-constexpr WCHAR kViewClass[] = L"MacSuite.Dock10", kInputClass[] = L"MacSuite.Dock10Input";
+using suite::kOwnDockClass;
+using suite::kOwnDockInput;
 constexpr UINT kMsgSettings = WM_APP + 1, kMsgIcon = WM_APP + 2, kMsgTrash = WM_APP + 3, kMsgAppBar = WM_APP + 4,
-               kMsgQuit = WM_APP + 5, kMsgBinChanged = WM_APP + 6;
+               kMsgQuit = WM_APP + 5, kMsgBinChanged = WM_APP + 6, kMsgIcons = WM_APP + 7;
 constexpr UINT_PTR kTimerScan = 1, kTimerWatch = 2, kTimerReveal = 3, kTimerShow = 4;
 constexpr WCHAR kSavedTray[] = L"dock10.tray";  // the taskbar's auto-hide before the Dock, plus 1
 
@@ -30232,6 +30450,7 @@ struct State {
     std::vector<std::wstring> kept;  // the apps kept in the Dock, in order
     std::unordered_map<HWND, std::pair<DWORD, std::wstring>> ids;
     winrt::com_ptr<suite::IDockAppResolver> resolver;
+    std::unordered_map<HWND, bool> zoomed;  // whether each was maximized when last seen open
     HWND front = nullptr;  // the last window in front that isn't the Dock's or the shell's
     int serial = 0;
     float pointer = 0, amount = 0;       // where the pointer is, and how far in the magnification is
@@ -30444,10 +30663,7 @@ struct Colors { winrt::Windows::UI::Color tint, rim, line, dot; bool light; };
 Colors DockColors() {
     int theme = dock::g_dockTheme;
     if (theme == 0) {
-        DWORD light = 0, size = sizeof(light);
-        RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"SystemUsesLightTheme",
-                     RRF_RT_REG_DWORD, nullptr, &light, &size);
-        theme = light ? 2 : 1;
+        theme = suite::SystemIsLight() ? 2 : 1;
     }
     float a = dock::g_dockTint / 100.0f;
     int r = 60, gr = 60, b = 65;
@@ -30502,9 +30718,10 @@ void ApplyLook() {
 
 // The name over the icon under the pointer.
 void DrawLabel() {
-    if (g->labelled == g->hover) return;
-    g->labelled = g->hover;
-    const bool show = g->hover >= 0 && g->hover < (int)g->items.size() && !g->items[g->hover]->name.empty();
+    const int which = dock::g_previewShownApp.empty() ? g->hover : -1;  // the preview says its name
+    if (g->labelled == which) return;
+    g->labelled = which;
+    const bool show = dock::g_previewShownApp.empty() && g->hover >= 0 && g->hover < (int)g->items.size() && !g->items[g->hover]->name.empty();
     g->label.IsVisible(show);
     if (!show) return;
     std::wstring const& name = g->items[g->hover]->name;
@@ -30534,7 +30751,7 @@ void DrawLabel() {
 // ---- The apps ----
 
 bool IsShellClass(PCWSTR cls) {
-    for (PCWSTR shell : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Progman", L"WorkerW", kViewClass, kInputClass}) {
+    for (PCWSTR shell : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Progman", L"WorkerW", kOwnDockClass, kOwnDockInput}) {
         if (!wcscmp(cls, shell)) return true;
     }
     return false;
@@ -30688,8 +30905,10 @@ void Scan() {
     }
     std::vector<std::pair<std::wstring, std::vector<HWND>>> open;
     std::unordered_map<HWND, std::pair<DWORD, std::wstring>> seen;
+    std::erase_if(g->zoomed, [](auto const& z) { return !IsWindow(z.first); });
     for (HWND w = GetTopWindow(nullptr); w; w = GetWindow(w, GW_HWNDNEXT)) {
         if (!OnTaskbar(w)) continue;
+        if (!IsIconic(w)) g->zoomed[w] = IsZoomed(w);
         std::wstring const id = IdOf(w);
         seen[w] = g->ids[w];
         if (id.empty()) continue;
@@ -31046,6 +31265,7 @@ void Reserve(bool on) {
     SHAppBarMessage(ABM_SETPOS, &data);
 }
 
+bool LaunchpadOpen();
 bool MaximizedInFront() {
     HWND w = g->front;
     if (!w || !IsWindow(w) || IsIconic(w) || !IsWindowVisible(w) || !IsZoomed(w)) return false;
@@ -31053,7 +31273,7 @@ bool MaximizedInFront() {
 }
 
 void Decide() {
-    const bool wait = g->over || g->menu || GetTickCount64() < g->revealUntil;
+    const bool wait = g->over || g->menu || LaunchpadOpen() || GetTickCount64() < g->revealUntil;
     const bool away = g->fullscreen || (dock::g_autoHide && !wait && MaximizedInFront());
     if (away == g->away) return;
     g->away = away;
@@ -31065,9 +31285,26 @@ void Decide() {
 // ---- Clicks ----
 
 void Activate(HWND w) {
-    if (IsIconic(w)) PostMessageW(w, WM_SYSCOMMAND, SC_RESTORE, 0);
-    SwitchToThisWindow(w, TRUE);
+    dock::HidePreviewNow();
+    if (!IsIconic(w)) return SwitchToThisWindow(w, TRUE);
+    // Asked once, and nothing else that restores: the second one took a window that came back
+    // maximized out of it.
+    WINDOWPLACEMENT place{sizeof(place)};
+    auto last = g->zoomed.find(w);
+    if (last != g->zoomed.end() && !last->second && GetWindowPlacement(w, &place) && (place.flags & WPF_RESTORETOMAXIMIZED)) {
+        // Windows remembers that it was maximized once; it was not when it was minimized.
+        place.flags = WPF_ASYNCWINDOWPLACEMENT;
+        place.showCmd = SW_SHOWMINNOACTIVE;
+        SetWindowPlacement(w, &place);
+    }
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    AllowSetForegroundWindow(pid);
+    PostMessageW(w, WM_SYSCOMMAND, SC_RESTORE, 0);
+    SetForegroundWindow(w);
 }
+
+bool LaunchpadOpen() { return launchpad::g_wnd && launchpad::g_shown && !launchpad::g_closing; }
 
 void Launch(Item const& item) {
     launchpad::App app;
@@ -31131,6 +31368,8 @@ void OpenMenu(int index) {
     const Kind kind = item ? item->kind : Kind::app;
     g->menu = true;
     g->hover = -1;
+    dock::HidePreviewNow();
+    dock::g_previewWantedApp.clear();
     StartFrames();
     HWND before = g->front;
     SetForegroundWindow(g->input);
@@ -31178,13 +31417,20 @@ void Click(int index) {
     if (item.kind == Kind::trash) return dock::ToggleRecycleBin();
     std::erase_if(item.windows, [](HWND w) { return !IsWindow(w); });
     if (item.windows.empty()) return Launch(item);
-    const bool front = std::find(item.windows.begin(), item.windows.end(), g->front) != item.windows.end() && !IsIconic(g->front);
+    if (item.windows.size() > 1 && dock::g_ownPreview) {  // which one? The preview asks
+        dock::g_previewClicked = item.id;
+        dock::ShowPreview(item.id, g->screen.left + (int)item.icon.Offset().x);
+        g->labelled = -2;
+        return StartFrames();
+    }
+    const bool front = std::find(item.windows.begin(), item.windows.end(), g->front) != item.windows.end() && !IsIconic(g->front) && !LaunchpadOpen();
     if (!front) {
         // The last one used that isn't minimized; else the last one used.
         for (HWND w : item.windows) if (!IsIconic(w)) return Activate(w);
         return Activate(item.windows[0]);
     }
     if (item.windows.size() > 1) return OpenMenu(index);
+    dock::HidePreviewNow();
     PostMessageW(g->front, WM_SYSCOMMAND, SC_MINIMIZE, 0);
 }
 
@@ -31236,6 +31482,8 @@ void Leave() {
     if (!g->over || g->dragged) return;
     g->over = false;
     g->hover = -1;
+    dock::g_pointerOver = false;
+    dock::g_previewWantedApp.clear();
     StartFrames();
     PlaceInput();
     Decide();
@@ -31271,12 +31519,18 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                 if (g->pressed >= 0 && !g->dragged && std::abs(p.x - g->pressedAt.x) > (int)Px(8) && g->pressed < (int)g->items.size() &&
                     g->items[g->pressed]->kind == Kind::app) {
                     g->dragged = g->items[g->pressed].get();
+                    dock::HidePreviewNow();
                     g->row.Children().Remove(g->dragged->root);
                     g->row.Children().InsertAtTop(g->dragged->root);
                 }
                 if (g->dragged) DragOver();
                 const int hover = g->dragged ? -1 : ItemAt(g->pointer);
                 if (hover != g->hover) g->hover = hover;
+                dock::g_pointerOver = true;
+                if (dock::g_ownPreview) {
+                    Item* item = hover >= 0 && g->items[hover]->kind == Kind::app && !g->items[hover]->windows.empty() ? g->items[hover].get() : nullptr;
+                    dock::WantPreview(item ? item->id : L"", item ? g->screen.left + (int)item->icon.Offset().x : 0);
+                }
                 StartFrames();
                 return 0;
             }
@@ -31336,6 +31590,10 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                 UseIcon(*done);
                 return 0;
             }
+            case kMsgIcons:  // some were chosen or found
+                g->serial++;
+                for (auto& item : g->items) AskIcon(*item);
+                return 0;
             case kMsgBinChanged:
                 CheckBin();
                 return 0;
@@ -31393,7 +31651,7 @@ LRESULT CALLBACK InboxProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     if (g && (msg == dock::kTrashCheckedMessage || msg == dock::kUpdateCustomIconsMessage)) {
-        PostMessageW(g->input, msg == dock::kTrashCheckedMessage ? kMsgTrash : kMsgSettings, 0, 0);
+        PostMessageW(g->input, msg == dock::kTrashCheckedMessage ? kMsgTrash : kMsgIcons, 0, 0);
         return 0;
     }
     return DefWindowProcW(w, msg, wp, lp);
@@ -31403,8 +31661,10 @@ LRESULT CALLBACK InboxProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
 // its own program is listened to: every window's moves would be thousands a second.
 void CALLBACK FrontMoved(HWINEVENTHOOK, DWORD, HWND w, LONG object, LONG, DWORD, DWORD) {
     if (!g || object != OBJID_WINDOW || w != g->front) return;
+    if (IsIconic(w)) return;
     const bool zoomed = IsZoomed(w);
     if (zoomed == g->frontZoomed) return;
+    g->zoomed[w] = zoomed;
     g->frontZoomed = zoomed;
     try { Decide(); } catch (...) {}
 }
@@ -31415,7 +31675,7 @@ void WatchFront() {
     g->frontMoves = nullptr;
     g->watched = g->front;
     g->frontZoomed = g->front && IsZoomed(g->front);
-    if (!g->front || !dock::g_autoHide) return;
+    if (!g->front) return;
     DWORD pid = 0;
     const DWORD thread = GetWindowThreadProcessId(g->front, &pid);
     g->frontMoves = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, FrontMoved, pid, thread, WINEVENT_OUTOFCONTEXT);
@@ -31428,7 +31688,7 @@ void CALLBACK WindowEvent(HWINEVENTHOOK, DWORD event, HWND w, LONG object, LONG 
         GetClassNameW(w, cls, ARRAYSIZE(cls));
         if (!IsShellClass(cls) || !wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW")) g->front = OnTaskbar(w) ? w : wcscmp(cls, L"Progman") && wcscmp(cls, L"WorkerW") ? g->front : nullptr;
         WatchFront();
-        SetWindowPos(g->input, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        for (HWND own : {g->view, g->input}) SetWindowPos(own, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     } else if (GetAncestor(w, GA_ROOT) != w) {
         return;  // a control of a window
     }
@@ -31511,6 +31771,10 @@ void Loop() {
                 g->moving = false;
             }
             if (FAILED(DwmFlush())) Sleep(8);
+            if (dock::g_previewFrames) dock::PreviewTick();
+        } else if (dock::g_previewFrames && dock::g_preview) {
+            try { dock::PreviewTick(); } catch (...) { dock::HidePreviewNow(); }
+            if (FAILED(DwmFlush())) Sleep(8);
         } else {
             MsgWaitForMultipleObjectsEx(0, nullptr, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         }
@@ -31535,13 +31799,13 @@ DWORD WINAPI Thread(void*) {
     g = &state;
     HINSTANCE module = dock::ModuleInstance();
     WNDCLASSEXW view{sizeof(view)}, input{sizeof(input)}, inbox{sizeof(inbox)};
-    view.lpfnWndProc = DefWindowProcW, view.hInstance = module, view.lpszClassName = kViewClass;
-    input.lpfnWndProc = InputProc, input.hInstance = module, input.lpszClassName = kInputClass;
+    view.lpfnWndProc = DefWindowProcW, view.hInstance = module, view.lpszClassName = kOwnDockClass;
+    input.lpfnWndProc = InputProc, input.hInstance = module, input.lpszClassName = kOwnDockInput;
     inbox.lpfnWndProc = InboxProc, inbox.hInstance = module, inbox.lpszClassName = dock::kWindowClass;
     RegisterClassExW(&view), RegisterClassExW(&input), RegisterClassExW(&inbox);
     constexpr DWORD ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED;
-    g->view = CreateWindowExW(ex | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP, kViewClass, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, module, nullptr);
-    g->input = CreateWindowExW(ex, kInputClass, L"Dock", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, module, nullptr);
+    g->view = CreateWindowExW(ex | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP, kOwnDockClass, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, module, nullptr);
+    g->input = CreateWindowExW(ex, kOwnDockInput, L"Dock", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, module, nullptr);
     g->inbox = CreateWindowExW(0, dock::kWindowClass, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, module, nullptr);
     if (g->view && g->input) {
         SetLayeredWindowAttributes(g->view, 0, 255, LWA_ALPHA);
@@ -31614,10 +31878,12 @@ DWORD WINAPI Thread(void*) {
     while (g->input && PeekMessageW(&msg, g->input, kMsgIcon, kMsgIcon, PM_REMOVE)) delete (IconDone*)msg.lParam;
     if (g->target) g->target.Root(nullptr), g->target.Close();
     if (g->compositor) g->compositor.Close();
+    dock::DestroyPreview();
+    dock::g_pointerOver = false;
     for (HWND w : {g->input, g->view, g->inbox}) if (w) DestroyWindow(w);
     g = nullptr;
     state = {};
-    for (PCWSTR cls : {kViewClass, kInputClass, dock::kWindowClass}) UnregisterClassW(cls, module);
+    for (PCWSTR cls : {kOwnDockClass, kOwnDockInput, dock::kWindowClass}) UnregisterClassW(cls, module);
     if (queue) queue->Release();
     winrt::uninit_apartment();
     return 0;
@@ -33765,16 +34031,7 @@ struct NotchRenderer {
     }
 
     static bool IsWindowsLightTheme() {
-        DWORD val = 0;
-        DWORD size = sizeof(val);
-        if (RegGetValueW(
-                HKEY_CURRENT_USER,
-                L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
-                L"SystemUsesLightTheme", RRF_RT_REG_DWORD, nullptr, &val,
-                &size) == ERROR_SUCCESS) {
-            return val != 0;
-        }
-        return false;
+        return suite::SystemIsLight();
     }
 
     ResolvedTheme ResolveTheme(const ModSettings& s) {

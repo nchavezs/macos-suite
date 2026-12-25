@@ -109,7 +109,7 @@ namespace MacSuite
                 return;
             }
             bool hay = Instalacion.Instalado;
-            Cabeza("macOS Suite", Tema.T("Barra de menús, Dock, Launchpad, animación Genie y notificaciones tipo isla para Windows 11.", "Menu bar, Dock, Launchpad, Genie animation and island notifications for Windows 11."));
+            Cabeza("macOS Suite", Tema.T("Barra de menús, Dock, Launchpad, animación Genie y notificaciones tipo isla para Windows 10 y 11.", "Menu bar, Dock, Launchpad, Genie animation and island notifications for Windows 10 and 11."));
             var no = Instalacion.Impedimento();
             if (no != null) { _cuerpo.Children.Add(Tema.Texto(no, 13, fuerte: true)); Boton(Tema.T("Cerrar", "Close"), true, Close); return; }
             CheckBox traer = null;
