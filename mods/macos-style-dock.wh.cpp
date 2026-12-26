@@ -829,10 +829,35 @@ struct DockIconMap {
         WCHAR id[128];
         int x;
     } item[96];
+    int trashX;            // of the Recycle Bin (0: there is none)
+    ULONGLONG trashAsked;  // when it was clicked, until its window is there
 };
-constexpr WCHAR kDockIconsName[] = L"Local\\MacSuite.DockIcons";
+constexpr WCHAR kDockIconsName[] = L"Local\\MacSuite.DockIcons2";
 
 // Where hWnd's Dock icon is, or will be; 0 if unknown. COM must be initialized.
+// The programs that show the Recycle Bin: File Explorer and Arke.
+inline bool ShowsFolders(HWND w) {
+    WCHAR cls[32]{};
+    GetClassNameW(w, cls, ARRAYSIZE(cls));
+    return !wcscmp(cls, L"CabinetWClass") || !wcscmp(cls, L"ArkeWindow");
+}
+constexpr WCHAR kFromTrashProp[] = L"MacSuite.FromTrash";  // it opened from there; its title may not say it yet
+constexpr ULONGLONG kTrashWait = 6000;
+
+// Where the Recycle Bin is, for a window that opens because it was clicked; else 0.
+inline int TrashIconX(HWND hWnd) {
+    if (!ShowsFolders(hWnd)) return 0;
+    HANDLE map = OpenFileMappingW(FILE_MAP_READ, FALSE, kDockIconsName);
+    if (!map) return 0;
+    int x = 0;
+    if (auto* icons = (DockIconMap const*)MapViewOfFile(map, FILE_MAP_READ, 0, 0, sizeof(DockIconMap))) {
+        if (icons->trashAsked && GetTickCount64() - icons->trashAsked < kTrashWait) x = icons->trashX;
+        UnmapViewOfFile(icons);
+    }
+    CloseHandle(map);
+    return x;
+}
+
 inline int DockIconX(HWND hWnd) {
     HANDLE map = OpenFileMappingW(FILE_MAP_READ, FALSE, kDockIconsName);
     if (!map) return 0;
@@ -8324,7 +8349,13 @@ DWORD WINAPI MacGenieLaunchThread(LPVOID lpParam) {
     // where it will appear, so it grows out of that spot. First of all: the window
     // paints itself meanwhile. (Not a Store app's: its frame doesn't know yet whose it is.)
     auto findIcon = [&] {
-        if (!suite::g_dockEnabled || GetPropW(hWnd, suite::kIconXProp)) return;
+        if (!suite::g_dockEnabled) return;
+        if (const int bin = suite::TrashIconX(hWnd)) {  // not out of its program's icon
+            SetPropW(hWnd, suite::kFromTrashProp, (HANDLE)1);
+            for (PCWSTR where : {suite::kIconXProp, suite::kIconNowProp}) SetPropW(hWnd, where, (HANDLE)(INT_PTR)(bin + 0x10000));
+            return;
+        }
+        if (GetPropW(hWnd, suite::kIconXProp)) return;
         const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
         if (int x = suite::DockIconX(hWnd)) SetPropW(hWnd, suite::kIconXProp, (HANDLE)(INT_PTR)(x + 0x10000));
         if (SUCCEEDED(com)) CoUninitialize();
@@ -21547,13 +21578,15 @@ void StopTrash() {
     g_trashIcons[0] = g_trashIcons[1] = nullptr;
 }
 
+extern suite::DockIconMap* g_iconView;
+
 void OpenRecycleBin() {
+    if (g_iconView) g_iconView->trashAsked = GetTickCount64();
     ShellExecuteW(nullptr, L"open", L"shell:RecycleBinFolder", nullptr, nullptr, SW_SHOWNORMAL);
 }
 
-// The open Recycle Bin window, if any: a File Explorer window titled with the
-// bin's name. The first one in Z order.
-HWND FindRecycleBinWindow() {
+// Is it showing the Recycle Bin? A window of File Explorer's or Arke's titled with its name.
+bool IsRecycleBinWindow(HWND window) {
     static const std::wstring name = [] {
         std::wstring result;
         PIDLIST_ABSOLUTE pidl = nullptr;
@@ -21567,15 +21600,17 @@ HWND FindRecycleBinWindow() {
         }
         return result;
     }();
-    if (name.empty()) return nullptr;
+    if (name.empty() || !suite::ShowsFolders(window)) return false;
+    WCHAR title[256]{};
+    InternalGetWindowText(window, title, ARRAYSIZE(title));  // never blocks
+    std::wstring_view text = title;
+    return text == name || text.starts_with(name + L" - ");
+}
 
-    HWND window = nullptr;
-    while ((window = FindWindowExW(nullptr, window, L"CabinetWClass", nullptr))) {
-        if (!IsWindowVisible(window)) continue;
-        WCHAR title[256]{};
-        InternalGetWindowText(window, title, ARRAYSIZE(title));  // never blocks
-        std::wstring_view text = title;
-        if (text == name || text.starts_with(name + L" - ")) return window;
+// The first of them in Z order, if any.
+HWND FindRecycleBinWindow() {
+    for (HWND w = GetTopWindow(nullptr); w; w = GetWindow(w, GW_HWNDNEXT)) {
+        if (IsWindowVisible(w) && IsRecycleBinWindow(w)) return w;
     }
     return nullptr;
 }
@@ -25970,7 +26005,7 @@ void ScheduleMovedIcons() {
 HANDLE g_iconMap = nullptr;
 suite::DockIconMap* g_iconView = nullptr;
 
-void ShareIconPositions(std::vector<std::pair<std::wstring, int>> const& icons) {
+void ShareIconPositions(std::vector<std::pair<std::wstring, int>> const& icons, int trash = 0) {
     if (!g_iconMap) {
         g_iconMap = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
                                        sizeof(suite::DockIconMap), suite::kDockIconsName);
@@ -25998,6 +26033,7 @@ void ShareIconPositions(std::vector<std::pair<std::wstring, int>> const& icons) 
         if (gap > 8 && (!pitch || gap < pitch)) pitch = gap;
     }
     g_iconView->nextX = xs.back() + pitch / 2;
+    g_iconView->trashX = trash;
 }
 
 // The icons' positions, handed from the taskbar's thread to a worker: finding each
@@ -32723,7 +32759,7 @@ struct Item {
     std::vector<HWND> windows;  // front to back
     ULONGLONG launchedAt = 0;   // by a click, and no window yet
     HANDLE marked = nullptr;    // where its windows have been told that it is seen, and which ones
-    std::vector<HWND> markedOn;
+    std::vector<HWND> markedOn; // (for the Recycle Bin, those that show it)
     wuc::ContainerVisual root{nullptr};
     wuc::SpriteVisual icon{nullptr}, dot{nullptr};
     bool asked = false;         // its picture
@@ -32814,6 +32850,7 @@ struct State {
     HWINEVENTHOOK frontMoves = nullptr;  // whether the window in front is maximized or not
     HWND watched = nullptr;
     bool frontZoomed = false;
+    std::vector<HWND> bins;  // see Bins
     std::vector<int> published;
 };
 State* g = nullptr;  // the Dock's thread only
@@ -34072,6 +34109,7 @@ Item* AddVisuals(std::unique_ptr<Item> item) {
 bool SameId(std::wstring const& a, std::wstring const& b) { return !_wcsicmp(a.c_str(), b.c_str()); }
 
 // The row again: Launchpad, the kept apps, the others that are open, the Recycle Bin.
+void FindBins();
 void Scan() {
     if (g->dragged) {  // not under the hand
         SetTimer(g->input, kTimerScan, 300, nullptr);
@@ -34158,6 +34196,7 @@ void Scan() {
         DrawBadge(*item);
     }
     if (g->hover >= (int)g->items.size()) g->hover = -1;
+    FindBins();
     if (changed) StartFrames();
     else if (!g->moving) Publish();
 }
@@ -34190,24 +34229,62 @@ int ViewHeight() {  // room for a magnified icon and its name, also while it shr
     return (int)Px(g_iconSize * std::max(0.0f, g->zoom > 1.02f ? 1.5f : 0.0f) + g_dockBottomGap + g_dockHeight + g_iconSize * (dock::g_scale - 0.6f) + 48);
 }
 
+// The windows that show the Recycle Bin: for the genie they are of its icon, not of the program
+// they are of.
+std::vector<HWND> Bins() {
+    std::vector<HWND> found;
+#ifndef DOCK10_HARNESS
+    if (!dock::g_showTrash) return found;
+    const bool waited = dock::g_iconView && dock::g_iconView->trashAsked && GetTickCount64() - dock::g_iconView->trashAsked < suite::kTrashWait;
+    for (auto& item : g->items) {
+        for (HWND w : item->windows) {
+            if (dock::IsRecycleBinWindow(w)) {
+                found.push_back(w);
+                if (waited) dock::g_iconView->trashAsked = 0;  // here it is
+            } else if (waited && GetPropW(w, suite::kFromTrashProp)) {
+                found.push_back(w);
+            }
+        }
+    }
+#endif
+    return found;
+}
+
+void Publish();
+void FindBins() {
+    auto now = Bins();
+    if (now == g->bins) return;
+    g->bins = std::move(now);
+    for (auto& item : g->items) item->marked = nullptr;  // told again
+    Publish();
+    StartFrames();
+}
+
 // Tells the genie where each app's icon is, or will be once the row is still.
 void Publish() {
     const Row row = LayOut();
     const float left = std::round((g->screen.right - g->screen.left - row.width) / 2);
     std::vector<int> xs;
     std::vector<std::pair<std::wstring, int>> icons;
+    int trash = 0;
+    auto isBin = [](HWND w) { return std::find(g->bins.begin(), g->bins.end(), w) != g->bins.end(); };
     for (auto& item : g->items) {
-        if (item->kind != Kind::app) continue;
         const int x = (int)(g->screen.left + left + item->rest + item->width / 2);
+        if (item->kind == Kind::trash) {
+            trash = x;
+            xs.push_back(x);
+            for (HWND w : g->bins) SetPropW(w, suite::kIconXProp, (HANDLE)(INT_PTR)(x + 0x10000));
+        }
+        if (item->kind != Kind::app) continue;
         icons.push_back({item->id, x});
         xs.push_back(x);
         const HANDLE mark = (HANDLE)(INT_PTR)(x + 0x10000);
-        for (HWND w : item->windows) if (GetPropW(w, suite::kIconXProp) != mark) SetPropW(w, suite::kIconXProp, mark);
+        for (HWND w : item->windows) if (!isBin(w) && GetPropW(w, suite::kIconXProp) != mark) SetPropW(w, suite::kIconXProp, mark);
     }
     if (xs == g->published || icons.empty()) return;
     g->published = xs;
 #ifndef DOCK10_HARNESS
-    dock::ShareIconPositions(icons);
+    dock::ShareIconPositions(icons, trash);
 #endif
 }
 
@@ -34267,11 +34344,15 @@ bool Place(float near_) {
         go(item.here, 1, 0.01f);
         const float seen = &item == g->dragged ? item.at : item.at + spots[i].shift - under;
         draw(item, seen);
-        if (item.kind == Kind::app) {
+        if (item.kind == Kind::app || item.kind == Kind::trash) {
+            const bool trash = item.kind == Kind::trash;
+            auto const& windows = trash ? g->bins : item.windows;
             const HANDLE mark = (HANDLE)(INT_PTR)(g->screen.left + (int)std::lround(seen) + 0x10000);
-            if (mark != item.marked || item.windows != item.markedOn) {
-                for (HWND w : item.windows) SetPropW(w, suite::kIconNowProp, mark);
-                item.marked = mark, item.markedOn = item.windows;
+            if (mark != item.marked || windows != item.markedOn) {
+                for (HWND w : windows) {
+                    if (trash || std::find(g->bins.begin(), g->bins.end(), w) == g->bins.end()) SetPropW(w, suite::kIconNowProp, mark);
+                }
+                item.marked = mark, item.markedOn = windows;
             }
         }
     }
@@ -35704,7 +35785,11 @@ LRESULT CALLBACK InboxProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
 
 // Maximizing the window that is already in front says nothing else than that it moved. Only
 // its own program is listened to: every window's moves would be thousands a second.
-void CALLBACK FrontMoved(HWINEVENTHOOK, DWORD, HWND w, LONG object, LONG, DWORD, DWORD) {
+void CALLBACK FrontMoved(HWINEVENTHOOK, DWORD event, HWND w, LONG object, LONG, DWORD, DWORD) {
+    if (event == EVENT_OBJECT_NAMECHANGE) {  // another folder: maybe the Recycle Bin, or no longer
+        if (g && object == OBJID_WINDOW) SetTimer(g->input, kTimerScan, 60, nullptr);
+        return;
+    }
     if (!g || object != OBJID_WINDOW || w != g->front) return;
     g->lensLate = true;
     if (IsIconic(w)) return;
@@ -35724,7 +35809,8 @@ void WatchFront() {
     if (!g->front) return;
     DWORD pid = 0;
     const DWORD thread = GetWindowThreadProcessId(g->front, &pid);
-    g->frontMoves = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, FrontMoved, pid, thread, WINEVENT_OUTOFCONTEXT);
+    // (And of those that show folders, their titles.)
+    g->frontMoves = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, suite::ShowsFolders(g->front) ? EVENT_OBJECT_NAMECHANGE : EVENT_OBJECT_LOCATIONCHANGE, nullptr, FrontMoved, pid, thread, WINEVENT_OUTOFCONTEXT);
 }
 
 // When the Dock starts or stops keeping its place while a maximized window is minimized, that
