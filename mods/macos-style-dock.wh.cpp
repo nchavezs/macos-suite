@@ -27476,7 +27476,7 @@ bool Changed();
 void Shut();
 // Under what comes down from the bar: the same glass, behind its round corners. False: it has
 // to bring its own. `Follow`: they go where theirs are, as clear as they are, or away.
-bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std::vector<D2D1_RECT_F> pieces, float corner);
+bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std::vector<D2D1_RECT_F> pieces, float corner, bool words = true);
 void Follow();
 void Lift(HWND bar);
 void Pieces(std::vector<D2D1_RECT_F> now);
@@ -29591,7 +29591,7 @@ bool Glass(HWND hwnd, std::vector<D2D1_RECT_F> const& pieces = {}, float corner 
     AccentPolicy policy{4, 0, (DWORD)(alpha << 24) | gray << 16 | gray << 8 | gray, 0};
     // (The bar can be fully clear; what comes down from it has words to be read: blurred, then.)
     const int style = g->settings.style ? g->settings.style : 2;
-    const bool own = barplate::Panel(hwnd, g->dpi, style, g->settings.opacity, g->settings.style ? g->settings.blur : 50, !g->dark, pieces, corner);
+    const bool own = barplate::Panel(hwnd, g->dpi, style, g->settings.opacity, g->settings.style ? g->settings.blur : 50, !g->dark, pieces, corner, hwnd != g->hud);
     // Without it, Windows 11 draws a panel of its own, round; Windows 10 only knows of squares:
     // there it is painted here, in one colour (see Paint).
     const bool painted = !own && suite::IsWindows10();
@@ -32935,6 +32935,7 @@ struct State {
     int nudged = 0;           // how far the glass is moved, to have it drawn again
     ULONGLONG genieUntil = 0;  // until then, again in every frame: for a genie, or the Launchpad
     int uselessRepairs = 0;   // of the glass (see CheckGlass)
+    int badFrames = 0;
     ULONGLONG repairedAt = 0;
     bool glassGone = false;   // it can't be had now: a plain colour instead
     bool glassShown = false;  // what ApplyLook has put
@@ -33299,17 +33300,22 @@ void ClearGlass(dock::Material const& m, bool systemLight) {
     const float r = std::min(dock::g_dockRadius * g->scale, h / 2.0f), s = g->scale;
     dock::Material edge = m;
     edge.blur = std::min(m.blur, 1.2f), edge.saturation = 1.35f, edge.gain = 1.08f, edge.lift = 0.02f;
-    g->back.Brush(MaterialBrush(edge));
+    // (On Windows 10 only one layer looks at what is behind, all of it soft: with this second one,
+    // blurred and masked too, the Dock was seen to freeze there, and with plain blur it wasn't.)
+    if (OwnBlur()) g->back.Brush(MaterialBrush(edge));
     const wuc::CompositionEffectSourceParameter behind(L"Behind"), mask(L"Mask");
     winrt::Windows::Graphics::Effects::IGraphicsEffectSource soft = behind;
-    if (m.blur >= 0.3f) soft = winrt::make<dock::GaussianBlurEffect>(m.blur * s, behind);
-    auto core = g->compositor.CreateEffectFactory(winrt::make<dock::AlphaMaskEffect>(winrt::make<dock::VividEffect>(soft, 1.0f, systemLight ? 0.98f : 0.88f, 0.035f), mask)).CreateBrush();
-    core.SetSourceParameter(L"Behind", Behind(g->compositor));
-    core.SetSourceParameter(L"Mask", Stretched(h, r, 0, [&](float, float, float, Edge const& at) {
-        const float k = std::clamp((at.deep - 1.5f * s) / (10 * s), 0.0f, 1.0f);
-        return k * k * (3 - 2 * k);
-    }));
-    g->core.Brush(core);
+    g->core.Brush(nullptr);
+    if (OwnBlur()) {
+        if (m.blur >= 0.3f) soft = winrt::make<dock::GaussianBlurEffect>(m.blur * s, behind);
+        auto core = g->compositor.CreateEffectFactory(winrt::make<dock::AlphaMaskEffect>(winrt::make<dock::VividEffect>(soft, 1.0f, systemLight ? 0.98f : 0.88f, 0.035f), mask)).CreateBrush();
+        core.SetSourceParameter(L"Behind", Behind(g->compositor));
+        core.SetSourceParameter(L"Mask", Stretched(h, r, 0, [&](float, float, float, Edge const& at) {
+            const float k = std::clamp((at.deep - 1.5f * s) / (10 * s), 0.0f, 1.0f);
+            return k * k * (3 - 2 * k);
+        }));
+        g->core.Brush(core);
+    }
     g->shine.Brush(Stretched(h, r, 0, [&](float x, float, float w, Edge const& at) {
         const float faces = -0.55f * at.x - 0.835f * at.y;  // the lamp; what goes through comes out opposite
         const float lit = std::pow(std::max(0.0f, faces), 2.0f), through = std::pow(std::max(0.0f, -faces), 3.0f);
@@ -35592,10 +35598,26 @@ void CheckBin() {
     dock::CheckRecycleBinSoon();
 }
 
+// What Windows' compositor drew for the Dock is lost if that one starts again, and nothing here
+// can draw on what is left: it stayed as a still picture. All of it is made anew, by its thread.
+bool g_again = false;
+void StartOver(PCWSTR why) {
+    static ULONGLONG last = 0;
+    const ULONGLONG now = GetTickCount64();
+    if (last && now - last < 10000) return;
+    last = now;
+    Wh_Log(L"[dock10] made again: %s", why);
+    g_again = g->quitting = true;
+    PostThreadMessageW(GetCurrentThreadId(), kMsgQuit, 0, 0);  // out of any wait
+}
+
 LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     if (!g) return DefWindowProcW(w, msg, wp, lp);
     try {
         switch (msg) {
+            case WM_DWMCOMPOSITIONCHANGED:
+                StartOver(L"Windows' compositor started again");
+                return 0;
             case WM_MOUSEACTIVATE:
                 return MA_NOACTIVATE;
             case WM_SETCURSOR:
@@ -36122,6 +36144,7 @@ bool Pump() {
         try { Frame(); } catch (winrt::hresult_error const& e) {
             Wh_Log(L"[dock10] frame 0x%08X", (unsigned)e.code().value);
             g->moving = false;
+            if (++g->badFrames >= 3) StartOver(L"it can't draw");
         }
         if (FAILED(DwmFlush())) Sleep(8);
         if (dock::g_previewFrames) dock::PreviewTick();
@@ -36140,7 +36163,7 @@ void Loop() {
 
 struct QueueOptions { DWORD size; int thread, apartment; };
 
-DWORD WINAPI Thread(void*) {
+DWORD Life() {
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     // Explorer may still be starting: the Dock comes when there is a taskbar to put away.
     for (int i = 0; i < 600 && !g_stop && !FindWindowW(L"Shell_TrayWnd", nullptr); i++) Sleep(100);
@@ -36262,9 +36285,13 @@ DWORD WINAPI Thread(void*) {
     for (HWND w : g->edges) DestroyWindow(w);
     try { DropLens(); } catch (...) {}
     try { DropSheet(); } catch (...) {}
-    for (auto& target : {g->target, g->glassTarget}) if (target) target.Root(nullptr), target.Close();
+    try {
+        for (auto& target : {g->target, g->glassTarget}) if (target) target.Root(nullptr), target.Close();
+    } catch (winrt::hresult_error const&) {}
     if (g->view) RemovePropW(g->view, kLensProp), RemovePropW(g->view, suite::kOwnDockIcons), RemovePropW(g->view, suite::kOwnDockRoom);
-    if (g->compositor) g->compositor.Close();
+    try {
+        if (g->compositor) g->compositor.Close();
+    } catch (winrt::hresult_error const&) {}
     dock::DestroyPreview();
     dock::g_pointerOver = false;
     if (g->glass) RemovePropW(g->glass, kLensWhyProp);
@@ -36274,6 +36301,63 @@ DWORD WINAPI Thread(void*) {
     for (PCWSTR cls : {kOwnDockClass, kOwnDockPlate, kOwnDockInput, kEdgeClass, kMenuClass, dock::kWindowClass}) UnregisterClassW(cls, module);
     if (queue) queue->Release();
     winrt::uninit_apartment();
+    return 0;
+}
+
+// For the report, where it is on: a thread with windows that doesn't answer, and where it is.
+void NoteStuck(PCWSTR who, HWND w) {
+#ifdef _WIN64
+    DWORD_PTR answer;
+    SetLastError(0);
+    if (!w || !IsWindow(w) || SendMessageTimeoutW(w, WM_NULL, 0, 0, SMTO_NORMAL, 3000, &answer)) return;
+    if (const DWORD why = GetLastError(); why && why != ERROR_TIMEOUT) return;
+    HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT, FALSE, GetWindowThreadProcessId(w, nullptr));
+    if (!thread) return;
+    // While it is stopped it may hold any lock: nothing is asked of Windows then but this.
+    static DWORD64 stack[2048];
+    size_t count = 0;
+    alignas(16) CONTEXT at{};
+    at.ContextFlags = CONTEXT_CONTROL;
+    if (SuspendThread(thread) != (DWORD)-1) {
+        if (GetThreadContext(thread, &at)) {
+            SIZE_T got = 0;
+            ReadProcessMemory(GetCurrentProcess(), (void*)at.Rsp, stack, sizeof(stack), &got);  // (less, near its end)
+            if (!got) ReadProcessMemory(GetCurrentProcess(), (void*)at.Rsp, stack, 4096 - (at.Rsp & 4095), &got);
+            count = got / 8;
+        }
+        ResumeThread(thread);
+    }
+    CloseHandle(thread);
+    std::wstring line;
+    int found = 0;
+    for (size_t i = 0; i <= count && found < 28; i++) {
+        const DWORD64 code = i ? stack[i - 1] : at.Rip;
+        MEMORY_BASIC_INFORMATION info{};
+        if (code < 65536 || !VirtualQuery((void*)code, &info, sizeof(info)) || !(info.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) || info.Type != MEM_IMAGE) continue;
+        WCHAR path[MAX_PATH]{}, one[120];
+        if (!GetModuleFileNameW((HMODULE)info.AllocationBase, path, MAX_PATH)) continue;
+        PCWSTR name = wcsrchr(path, L'\\');
+        _snwprintf_s(one, _TRUNCATE, L" %.40ls+%llX", name ? name + 1 : path, code - (DWORD64)info.AllocationBase);
+        line += one, found++;
+    }
+    Wh_Log(L"[stuck] %s doesn't answer:%s", who, line.c_str());
+#endif
+}
+
+HANDLE g_watchThread = nullptr, g_watchStop = nullptr;
+DWORD WINAPI WatchThread(void*) {
+    while (WaitForSingleObject(g_watchStop, 5000) == WAIT_TIMEOUT) {
+        NoteStuck(L"the Dock", g_input);
+        NoteStuck(L"the Launchpad", launchpad::g_wnd);
+    }
+    return 0;
+}
+
+DWORD WINAPI Thread(void*) {
+    do {
+        g_again = false;
+        Life();
+    } while (g_again && !g_stop);
     return 0;
 }
 
@@ -36288,6 +36372,10 @@ void AfterInit() {
     g_stop = false;
     g_thread = CreateThread(nullptr, 0, Thread, nullptr, 0, (DWORD*)nullptr);
     g_threadId = g_thread ? GetThreadId(g_thread) : 0;
+    if (Wh_GetIntSetting(L"suite.report")) {
+        g_watchStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        g_watchThread = CreateThread(nullptr, 0, WatchThread, nullptr, 0, nullptr);
+    }
 }
 
 bool BringIfOpen(std::wstring const& id) {
@@ -36318,6 +36406,13 @@ void SettingsChanged() {
 
 void BeforeUninit() {
     g_stop = true;
+    if (g_watchThread) {
+        SetEvent(g_watchStop);
+        suite::JoinThread(g_watchThread, 9000);
+        CloseHandle(g_watchThread);
+        CloseHandle(g_watchStop);
+        g_watchThread = g_watchStop = nullptr;
+    }
     if (!g_thread) return;
     genie::StoreWatchStop();
     dock::StopSharingIconPositions();
@@ -36669,6 +36764,16 @@ dock::Material PaneMaterial(int style, int amount, int blur, bool light) {
     return m;
 }
 
+// The one of the volume and the brightness has a large sign and no words: it needs little colour
+// of its own, only enough for the sign to stand out, and what is behind can be seen well blurred.
+dock::Material SignMaterial(int style, int amount, int blur, bool light) {
+    const float soft = std::clamp(blur, 0, 100) / 50.0f, much = std::clamp(amount, 0, 100) / 100.0f;
+    dock::Material m = light ? dock::Material{5 + 9 * soft, 1.9f, 0.62f, 0.34f, 0.14f, 252, 252, 255} : dock::Material{5 + 9 * soft, 1.9f, 0.68f, 0.03f, 0.10f, 24, 24, 30};
+    if (style == 1) m.blur = 6 + 8 * soft, m.tint = light ? 0.16f : 0.08f;
+    if (style == 3) m.blur = 0, m.saturation = 1.1f, m.tint = 0.36f + 0.30f * much;
+    return m;
+}
+
 LRESULT CALLBACK PaneProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     auto it = std::find_if(g_panes.begin(), g_panes.end(), [&](auto const& p) { return p->window == w; });
     if (s && it != g_panes.end()) {
@@ -36772,12 +36877,12 @@ void Follow() {
 }
 
 // `pieces`: those it is in, in dips; none, if it is all one.
-bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std::vector<D2D1_RECT_F> pieces, float corner) {
+bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std::vector<D2D1_RECT_F> pieces, float corner, bool words) {
     if (!style || !GlassAllowed()) return false;
     try {
         if (!Open()) return false;
         auto p = std::make_unique<Pane>();
-        p->over = over, p->scale = dpi / 96.0f, p->bends = style == 1, p->light = light, p->material = PaneMaterial(style, amount, blur, light);
+        p->over = over, p->scale = dpi / 96.0f, p->bends = style == 1, p->light = light, p->material = words ? PaneMaterial(style, amount, blur, light) : SignMaterial(style, amount, blur, light);
         p->corner = corner > 0 ? corner : pieces.empty() ? (p->bends ? 16.0f : 8.0f) : 20.0f, p->pieces = std::move(pieces);
         p->window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP, kPaneClass, L"",
                                     WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, dock::ModuleInstance(), nullptr);
@@ -36907,11 +37012,20 @@ struct State {
     wuc::ContainerVisual root{nullptr};
     wuc::SpriteVisual back{nullptr}, front{nullptr};
     RECT area{};
-    bool failed = false;
+    bool failed = false, broken = false;
 };
 [[clang::no_destroy]] State s;
 
+// Something of it no longer answers, as when Windows' compositor starts again: the next time
+// it is all made anew. Until then the Launchpad comes without this.
+void Broken(PCWSTR what, winrt::hresult_error const& e) {
+    Wh_Log(L"[launchpad] %s: 0x%08X %s", what, (unsigned)e.code().value, e.message().c_str());
+    s.broken = true;
+}
+
+void Shut();
 bool Open(ID3D11Device* device, RECT const& area) {
+    if (s.broken) Shut();
     if (s.failed || !device) return false;
     try {
         if (!s.compositor) {
@@ -36977,7 +37091,7 @@ bool Layer(bool front, ID3D11DeviceContext* context, ID3D11Texture2D* from, int 
         (front ? s.front : s.back).Brush(brush);
         return true;
     } catch (winrt::hresult_error const& e) {
-        Wh_Log(L"[launchpad] no layer: 0x%08X %s", (unsigned)e.code().value, e.message().c_str());
+        Broken(L"no layer", e);
         return false;
     }
 }
@@ -36986,15 +37100,17 @@ float ScaleAt(float shown) { return 1.10f - 0.10f * shown; }  // as on macOS, th
 
 void Show(HWND under, float at) {
     const int w = s.area.right - s.area.left, h = s.area.bottom - s.area.top;
-    s.root.StopAnimation(L"Opacity");
-    s.front.StopAnimation(L"Scale");
-    s.root.Opacity(at);
-    s.front.CenterPoint({w / 2.0f, h / 2.0f, 0});
-    s.front.Scale({ScaleAt(at), ScaleAt(at), 1});
+    try {
+        s.root.StopAnimation(L"Opacity");
+        s.front.StopAnimation(L"Scale");
+        s.root.Opacity(at);
+        s.front.CenterPoint({w / 2.0f, h / 2.0f, 0});
+        s.front.Scale({ScaleAt(at), ScaleAt(at), 1});
+    } catch (winrt::hresult_error const& e) { Broken(L"not shown", e); }
     SetWindowPos(s.window, under ? under : HWND_TOPMOST, s.area.left, s.area.top, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
-void Run(std::vector<float> const& path, float seconds) {
+void Run(std::vector<float> const& path, float seconds) try {
     auto opacity = s.compositor.CreateScalarKeyFrameAnimation();
     auto scale = s.compositor.CreateVector3KeyFrameAnimation();
     auto straight = s.compositor.CreateLinearEasingFunction();
@@ -37008,17 +37124,23 @@ void Run(std::vector<float> const& path, float seconds) {
     }
     s.root.StartAnimation(L"Opacity", opacity);
     s.front.StartAnimation(L"Scale", scale);
+} catch (winrt::hresult_error const& e) {
+    Broken(L"not moved", e);
 }
 
 void Hide() {
     if (!s.window || !IsWindowVisible(s.window)) return;
     ShowWindow(s.window, SW_HIDE);
-    for (auto const& v : {s.back, s.front}) v.Brush(nullptr);  // a screenful each
+    try {
+        for (auto const& v : {s.back, s.front}) v.Brush(nullptr);  // a screenful each
+    } catch (winrt::hresult_error const& e) { Broken(L"not let go", e); }
 }
 
 void Shut() {
-    if (s.target) s.target.Root(nullptr), s.target.Close();
-    if (s.compositor) s.compositor.Close();
+    try {
+        if (s.target) s.target.Root(nullptr), s.target.Close();
+        if (s.compositor) s.compositor.Close();
+    } catch (winrt::hresult_error const&) {}
     if (s.window) DestroyWindow(s.window), UnregisterClassW(kClass, dock::ModuleInstance());
     if (s.queue) s.queue->Release();
     s = {};
