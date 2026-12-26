@@ -39,6 +39,27 @@ cambiar(motor / "engine.vcxproj", "<TargetName>windhawk</TargetName>", f"<Target
 cambiar(motor / "dll_inject.cpp", 'L"windhawk.dll"', f'L"{NOMBRE}.dll"')
 cambiar(raiz / "shared" / "session_metadata.h", r"SOFTWARE\\WindhawkSessions", r"SOFTWARE\\MacSuiteSessions")
 
+# Los navegadores abren una docena de procesos auxiliares, sin ventanas, y cada uno espera a que
+# el motor entre: con la suite, Edge tardaba en abrir. Los dos inyectores preguntan aquí.
+cambiar(motor / "functions.cpp", "bool IsProcessBlockingNonMicrosoftBinaries(HANDLE hProcess) {\n", '''static bool IsHelperProcess(HANDLE hProcess) {
+    using NtQueryInformationProcess_t = NTSTATUS(NTAPI*)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+    static const auto query = reinterpret_cast<NtQueryInformationProcess_t>(
+        GetProcAddress(GetModuleHandle(L"ntdll.dll"), "NtQueryInformationProcess"));
+    if (!query) return false;
+    ULONG size = 0;
+    query(hProcess, 60 /* ProcessCommandLineInformation */, nullptr, 0, &size);
+    if (size < sizeof(UNICODE_STRING) || size > 0x20000) return false;
+    std::vector<BYTE> data(size);
+    if (query(hProcess, 60, data.data(), size, &size) < 0) return false;
+    const auto* text = reinterpret_cast<const UNICODE_STRING*>(data.data());
+    const std::wstring_view line(text->Buffer, text->Length / sizeof(WCHAR));
+    return line.find(L" --type=") != line.npos || line.find(L" -contentproc ") != line.npos;
+}
+
+bool IsProcessBlockingNonMicrosoftBinaries(HANDLE hProcess) {
+    if (IsHelperProcess(hProcess)) return true;
+''')
+
 vs = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
 msbuild = subprocess.run([str(vs), "-latest", "-products", "*", "-requires", "Microsoft.Component.MSBuild", "-find",
                           r"MSBuild\**\Bin\amd64\MSBuild.exe"], capture_output=True, text=True).stdout.splitlines()[0]
