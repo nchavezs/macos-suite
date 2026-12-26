@@ -53,9 +53,20 @@ namespace MacSuite
         public bool Cumple(string si, Func<string, object> valor) => string.IsNullOrEmpty(si) || si.Split('&').All(c =>
         {
             int i = c.IndexOf('='); bool no = c[i - 1] == '!';
-            var x = valor(c.Substring(0, no ? i - 1 : i)); var v = x is bool b ? (b ? "true" : "false") : x.ToString();
+            var clave = c.Substring(0, no ? i - 1 : i);
+            var x = clave == "@windows" ? Windows : DeTodos(clave, valor) ?? valor(clave); var v = x is bool b ? (b ? "true" : "false") : x.ToString();
             return c.Substring(i + 1).Split('|').Contains(v) != no;
         });
+        // El estilo elegido en Inicio manda sobre el de cada parte, salvo que sea «Personalizado».
+        static readonly HashSet<string> Estilos = new HashSet<string> { "dock.color", "topbar.style", "launchpad.searchStyle", "notify.style" };
+        static object DeTodos(string clave, Func<string, object> valor) => Estilos.Contains(clave) && valor("general.style") is string e && e != "custom" ? e : null;
+        // "10" u "11": hay ajustes que solo existen en uno.
+        static readonly string Windows = Compilacion() < 22000 ? "10" : "11";
+        static int Compilacion()
+        {
+            using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) return int.TryParse(k?.GetValue("CurrentBuildNumber") as string, out int n) ? n : 0;
+        }
+        public bool DeEsteWindows(string si) => string.IsNullOrEmpty(si) || si.Split('&').Where(c => c.StartsWith("@")).All(c => Cumple(c, null));
         // De qué ajuste depende, para decirlo.
         public Ajuste Depende(string si) => this[si.Split('=')[0].TrimEnd('!')];
     }

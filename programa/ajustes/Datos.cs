@@ -95,6 +95,12 @@ namespace MacSuite
                 return string.Join(Environment.NewLine, lineas);
             }
             var x = Leer(mod?.id ?? DeQuien(a), a.clave) ?? a.defecto;
+            // Hasta la 1.3.23 había «claro» y «oscuro» en cada parte: ahora es el tema quien lo decide.
+            if (a.opciones != null && x is string t && a.opciones.All(o => o.valor != t))
+            {
+                var ahora = t.StartsWith("macos_") ? "macos_card" : t == "light" || t == "dark" ? "solid" : null;
+                if (a.opciones.Any(o => o.valor == ahora)) x = ahora;
+            }
             try
             {
                 if (a.tipo == "si") return Convert.ToInt32(x) != 0;
@@ -130,7 +136,7 @@ namespace MacSuite
             }
             using (var k = Clave(mod.id, true))
             {
-                if (k == null) throw new IOException(Tema.T("macOS Suite no está instalado.", "macOS Suite isn't installed."));
+                if (k == null) throw new IOException(Tema.T("Glasello no está instalado.", "Glasello isn't installed."));
                 foreach (var c in cambios)
                     if (c.Value == null) k.DeleteValue(c.Key, false);
                     else k.SetValue(c.Key, c.Value, c.Value is int ? RegistryValueKind.DWord : RegistryValueKind.String);
@@ -145,6 +151,15 @@ namespace MacSuite
             if (_prueba) return true;
             try { using (var s = new ServiceController(Servicio)) return s.Status == ServiceControllerStatus.Running || s.Status == ServiceControllerStatus.StartPending; }
             catch (InvalidOperationException) { return null; }
+        }
+
+        // La versión de prueba apunta lo que hace, para guardarlo en un informe.
+        public bool Informe => Leer(Lista[0].id, "suite.report") is int n && n != 0;
+        public Dictionary<string, object> Valores()
+        {
+            var d = new Dictionary<string, object>();
+            using (var k = Clave(Lista[0].id, false)) foreach (var n in k?.GetValueNames() ?? new string[0]) d[n] = k.GetValue(n);
+            return d;
         }
 
         // Con Windhawk abierto, los mods van en su motor (lo decide el servicio).

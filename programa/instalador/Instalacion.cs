@@ -21,13 +21,16 @@ namespace MacSuite
     // Lo que hace el instalador, sin la ventana.
     static class Instalacion
     {
+        public const string Marca = "Glasello";  // el nombre que se ve
+        // El de carpetas, servicio y registro no cambia: así quien ya lo tenía se actualiza sin perder nada.
         public const string Nombre = "macOS Suite", Servicio = "macOSSuite", Tarea = "macOS Suite - Actualizaciones";
         public static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         const string Raiz = @"SOFTWARE\macOS Suite", Quitar = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\macOS Suite";
         const string ModsWindhawk = @"SOFTWARE\Windhawk\Engine\Mods\";
         public static readonly string Carpeta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Nombre);
         static readonly string Datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Nombre);
-        static readonly string Acceso = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), Nombre + ".lnk");
+        static readonly string Acceso = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), Marca + ".lnk");
+        static readonly string AccesoDeAntes = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), Nombre + ".lnk");
         static readonly string Desinstalador = Path.Combine(Carpeta, "Desinstalar.exe");
         static RegistryKey LM => RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
         static T Json<T>(string recurso)
@@ -38,11 +41,14 @@ namespace MacSuite
 
         public static bool Instalado { get { using (var lm = LM) using (var k = lm.OpenSubKey(Raiz)) return k?.GetValue("InstallPath") is string; } }
 
-        // Windows 11 de 64 bits (no ARM: el Dock solo va en x64).
+        static int Compilacion { get { using (var lm = LM) using (var k = lm.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) return int.TryParse(k?.GetValue("CurrentBuildNumber") as string, out int n) ? n : 0; } }
+        // 17763 es Windows 10 1809: antes no están las piezas con las que se dibujan el Dock y la isla.
+        const int Minima = 17763;
+
+        // Windows 10 u 11 de 64 bits (no ARM: el Dock solo va en x64).
         public static string Impedimento()
         {
-            using (var lm = LM) using (var k = lm.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
-                if (!int.TryParse(k?.GetValue("CurrentBuildNumber") as string, out int n) || n < 22000) return Tema.T("Hace falta Windows 11.", "Windows 11 is required.");
+            if (Compilacion < Minima) return Tema.T($"Hace falta Windows 10 versión 1809 o posterior. Este equipo tiene la compilación {Compilacion}.", $"Windows 10 version 1809 or later is required. This PC has build {Compilacion}.");
             if (Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432") == "ARM64" || Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") == "ARM64")
                 return Tema.T("No funciona en Windows para ARM.", "It doesn't work on Windows on ARM.");
             return null;
@@ -72,6 +78,7 @@ namespace MacSuite
         {
             var mods = Json<List<ModNuevo>>("mods.json");
             paso(Tema.T("Preparando…", "Getting ready…"), 0.05);
+            bool abiertos = CerrarAjustes();  // los de la versión de antes no conocen las opciones nuevas
             PararServicio();
             Protegida(Carpeta); Protegida(Datos);
             paso(Tema.T("Copiando archivos…", "Copying files…"), 0.2);
@@ -105,6 +112,8 @@ namespace MacSuite
                     using (var k = lm.CreateSubKey($@"{Raiz}\Engine\Mods\{m.id}\Settings"))
                     {
                         PorDefecto(m.id, k, traerAjustes ? AjustesDeWindhawk(lm, m) : null);
+                        EstilosDeAntes(k);
+                        if (Compilacion < 22000) k.SetValue("suite.report", 1);  // mientras Windows 10 esté en pruebas
                         // Lo único que puede cambiar quien no es administrador: los ajustes. Nunca qué archivo se carga.
                         var permisos = k.GetAccessControl();
                         permisos.AddAccessRule(new RegistryAccessRule(new SecurityIdentifier(WellKnownSidType.InteractiveSid, null),
@@ -127,7 +136,7 @@ namespace MacSuite
                 }
                 using (var k = lm.CreateSubKey(Quitar))
                 {
-                    k.SetValue("DisplayName", Nombre); k.SetValue("DisplayVersion", Version); k.SetValue("Publisher", "nchavezs");
+                    k.SetValue("DisplayName", Marca); k.SetValue("DisplayVersion", Version); k.SetValue("Publisher", "nchavezs");
                     k.SetValue("DisplayIcon", Path.Combine(Carpeta, Nombre + ".exe")); k.SetValue("InstallLocation", Carpeta);
                     k.SetValue("UninstallString", $"\"{Desinstalador}\" --desinstalar"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1);
                     k.SetValue("EstimatedSize", (int)(new DirectoryInfo(Carpeta).GetFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) / 1024), RegistryValueKind.DWord);
@@ -140,13 +149,24 @@ namespace MacSuite
             EsperarAWindhawk(mods);
             CrearServicio();
             using (var s = new ServiceController(Servicio)) { s.Start(); s.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(40)); }
+            if (abiertos) AbrirAjustes();
             paso(Tema.T("Listo", "Done"), 1);
+        }
+
+        // Si estaban abiertos.
+        static bool CerrarAjustes()
+        {
+            bool alguno = false;
+            foreach (var p in Process.GetProcessesByName(Nombre)) using (p)
+                try { alguno = true; p.CloseMainWindow(); if (!p.WaitForExit(2000)) p.Kill(); }
+                catch (Exception e) when (e is Win32Exception || e is InvalidOperationException) { }  // ya se había cerrado
+            return alguno;
         }
 
         public static void Desinstalar(bool borrarAjustes, Action<string, double> paso)
         {
-            paso(Tema.T("Cerrando macOS Suite…", "Closing macOS Suite…"), 0.15);
-            foreach (var p in Process.GetProcessesByName(Nombre)) using (p) { p.CloseMainWindow(); if (!p.WaitForExit(2000)) p.Kill(); }
+            paso(Tema.T("Cerrando Glasello…", "Closing Glasello…"), 0.15);
+            CerrarAjustes();
             PararServicio();
             BorrarServicio();
             paso(Tema.T("Quitando archivos…", "Removing files…"), 0.6);
@@ -165,7 +185,7 @@ namespace MacSuite
                 lm.DeleteSubKeyTree(Quitar, false);
             }
             QuitarTarea();
-            File.Delete(Acceso);
+            File.Delete(Acceso); File.Delete(AccesoDeAntes);
             Borrar(Datos); Borrar(Carpeta);
             if (borrarAjustes) Borrar(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MacSuite"));
             paso(Tema.T("Listo", "Done"), 1);
@@ -204,6 +224,22 @@ namespace MacSuite
                     if (traidos != null && traidos.TryGetValue(clave, out var t2) && t2.GetType() == v.GetType()) k.SetValue(clave, t2);
                     else if (k.GetValue(clave) == null) k.SetValue(clave, v);
                 }
+        }
+
+        // Estilos del Dock que ya no están: el que más se le parece.
+        static void EstilosDeAntes(RegistryKey k)
+        {
+            void Propio(string color, int cantidad) { k.SetValue("dock.color", "custom"); k.SetValue("dock.customColor", color); k.SetValue("dock.amount", cantidad); }
+            switch (k.GetValue("dock.color") as string)
+            {
+                case "auto":
+                    using (var t = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                        k.SetValue("dock.color", Convert.ToInt32(t?.GetValue("SystemUsesLightTheme") ?? 0) != 0 ? "light" : "dark");
+                    break;
+                case "oled": Propio("#000000", 85); break;
+                case "sonoma": Propio("#804822", 50); break;
+                case "accent": k.SetValue("dock.color", "blur"); break;
+            }
         }
 
         static Dictionary<string, object> AjustesDeWindhawk(RegistryKey lm, ModNuevo m)
@@ -276,9 +312,10 @@ namespace MacSuite
         static void CrearAcceso()
         {
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+            File.Delete(AccesoDeAntes);
             var l = shell.CreateShortcut(Acceso);
             l.TargetPath = Path.Combine(Carpeta, Nombre + ".exe"); l.WorkingDirectory = Carpeta;
-            l.Description = Tema.T("Ajustes de macOS Suite", "macOS Suite Settings"); l.Save();
+            l.Description = Tema.T("Ajustes de Glasello", "Glasello Settings"); l.Save();
         }
 
         // La 1.1.0 dejaba una tarea que buscaba actualizaciones cada día. Ahora solo se buscan cuando se piden.
@@ -330,12 +367,12 @@ namespace MacSuite
             try
             {
                 var s = OpenServiceW(m, Servicio, 0xF01FF);
-                if (s == IntPtr.Zero) s = CreateServiceW(m, Servicio, Nombre, 0xF01FF, 0x10, 2, 1, ruta, null, IntPtr.Zero, null, null, null);
-                else if (!ChangeServiceConfigW(s, 0x10, 2, 1, ruta, null, IntPtr.Zero, null, null, null, Nombre)) throw new Win32Exception();
+                if (s == IntPtr.Zero) s = CreateServiceW(m, Servicio, Marca, 0xF01FF, 0x10, 2, 1, ruta, null, IntPtr.Zero, null, null, null);
+                else if (!ChangeServiceConfigW(s, 0x10, 2, 1, ruta, null, IntPtr.Zero, null, null, null, Marca)) throw new Win32Exception();
                 if (s == IntPtr.Zero) throw new Win32Exception();
                 try
                 {
-                    var d = Tema.T("Carga macOS Suite. Si se para, Windows vuelve a su aspecto normal.", "Loads macOS Suite. If stopped, Windows goes back to its usual look.");
+                    var d = Tema.T("Carga Glasello. Si se para, Windows vuelve a su aspecto normal.", "Loads Glasello. If stopped, Windows goes back to its usual look.");
                     ChangeServiceConfig2W(s, 1, ref d);
                     // Como cualquier servicio, y además quien usa el equipo puede abrirlo y cerrarlo sin ser administrador.
                     var sd = new RawSecurityDescriptor("D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)");

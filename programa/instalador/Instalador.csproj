@@ -3,6 +3,9 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
+    <Product>Glasello</Product>
+    <AssemblyTitle>Glasello</AssemblyTitle>
+    <Company>nchavezs</Company>
     <UseWPF>true</UseWPF>
     <AssemblyName>macOS-Suite-Instalar</AssemblyName>
     <RootNamespace>MacSuite</RootNamespace>

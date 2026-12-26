@@ -22,7 +22,7 @@ namespace MacSuite
             if (args.Contains("--salir"))
             {
                 try { Datos.Poner(false); return 0; }
-                catch (Exception e) { MessageBox.Show((e.InnerException ?? e).Message, "macOS Suite", MessageBoxButton.OK, MessageBoxImage.Warning); return 1; }
+                catch (Exception e) { MessageBox.Show((e.InnerException ?? e).Message, "Glasello", MessageBoxButton.OK, MessageBoxImage.Warning); return 1; }
             }
             var prueba = args.Contains("--prueba");
             int f = Array.IndexOf(args, "--fuente");
@@ -33,7 +33,7 @@ namespace MacSuite
                 var datos = new Datos(prueba);
                 if (!primera)
                 {
-                    var h = FindWindowW(null, Tema.T("Ajustes de macOS Suite", "macOS Suite Settings"));
+                    var h = FindWindowW(null, Tema.T("Ajustes de Glasello", "Glasello Settings"));
                     if (h != IntPtr.Zero) { ShowWindow(h, 9); SetForegroundWindow(h); }
                     return 0;
                 }

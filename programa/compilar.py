@@ -23,6 +23,7 @@ VERSION = (aqui / "version.txt").read_text().strip()
 raiz = aqui.parent
 salida = aqui / "salida"
 sys.path.insert(0, str(raiz / "herramientas"))
+sys.path.insert(0, str(aqui))
 from ajustes_en import EN  # noqa: E402
 
 # Lo que hace falta de Python va en un entorno aparte.
@@ -34,7 +35,7 @@ if Path(sys.executable).resolve() != python.resolve():
         subprocess.run([str(python), "-m", "pip", "-q", "--disable-pip-version-check", "install", "pyyaml", "pillow"], check=True)
     sys.exit(subprocess.run([str(python), __file__, *sys.argv[1:]]).returncode)
 import yaml  # noqa: E402
-from PIL import Image, ImageChops, ImageDraw, ImageFilter  # noqa: E402
+import icono  # noqa: E402
 
 windhawk = Path(os.environ["ProgramFiles"]) / "Windhawk"
 MODS = json.loads((aqui / "mods.json").read_text(encoding="utf-8"))
@@ -51,32 +52,6 @@ def correr(orden, **k):
 
 def cabecera(codigo, dato):
     return [m.strip() for m in re.findall(rf"(?m)^// @{dato}[ \t]+(.+?)[ \t]*$", codigo)]
-
-
-def icono():
-    n = 1024
-    fondo = Image.new("RGB", (n, n))
-    d = ImageDraw.Draw(fondo)
-    for y in range(n):
-        t = y / n
-        d.line([(0, y), (n, y)], fill=(int(94 - 84 * t), int(160 - 58 * t), int(255 - 25 * t)))
-    capa = Image.new("RGBA", (n, n))
-    d = ImageDraw.Draw(capa)
-    d.rounded_rectangle([170, 190, 854, 250], 30, fill=(255, 255, 255, 150))       # la barra
-    d.rounded_rectangle([362, 300, 662, 392], 46, fill=(20, 22, 30, 235))           # la isla
-    d.rounded_rectangle([170, 640, 854, 840], 66, fill=(255, 255, 255, 110))        # el Dock
-    for i, c in enumerate([(255, 95, 87), (254, 188, 46), (40, 200, 64), (255, 255, 255)]):
-        x = 214 + i * 156
-        d.rounded_rectangle([x, 678, x + 124, 802], 34, fill=c + (255,))
-    fondo = Image.alpha_composite(fondo.convert("RGBA"), capa)
-    forma = Image.new("L", (n, n))
-    ImageDraw.Draw(forma).rounded_rectangle([60, 60, n - 60, n - 60], 205, fill=255)
-    fondo.putalpha(forma)
-    sombra = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    sombra.putalpha(ImageChops.offset(forma, 0, 14).filter(ImageFilter.GaussianBlur(20)).point(lambda v: v * 70 // 255))
-    todo = Image.alpha_composite(sombra, fondo)
-    todo.resize((256, 256), Image.LANCZOS).save(salida / "icono.png")
-    todo.save(salida / "icono.ico", sizes=[(s, s) for s in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
 
 
 def esquema(codigo, mod):
@@ -178,6 +153,7 @@ def instalador():
     dotnet(aqui / "instalador/Instalador.csproj", salida / "instalador")
     final = salida / "macOS-Suite-Instalar.exe"
     shutil.copy2(salida / "instalador/macOS-Suite-Instalar.exe", final)
+    shutil.copy2(final, salida / "Glasello-Instalar.exe")  # el que se da a la gente; el otro nombre es el que buscan las versiones de antes para actualizarse
     print(f"Instalador: {final} ({final.stat().st_size / 1e6:.1f} MB)")
 
 
@@ -185,7 +161,7 @@ salida.mkdir(exist_ok=True)
 if sys.argv[1:] == ["instalador"]:
     sys.exit(instalador())
 if sys.argv[1:] != ["mods"]:
-    icono()
+    icono.guardar(salida)
 codigos = {m["id"]: (raiz / m["archivo"]).read_text(encoding="utf-8").replace("\r\n", "\n") for m in MODS}
 (salida / "esquema.json").write_text(json.dumps([esquema(codigos[m["id"]], m) for m in MODS], ensure_ascii=False, indent=1), encoding="utf-8")
 if sys.argv[1:] == ["mods"]:
@@ -226,7 +202,7 @@ print("Servicio: listo")
 shutil.copy2(salida / "ajustes/macOS Suite.exe", app)
 shutil.copy2(motor / "LICENCIA-Windhawk-GPL3.txt", app / "LICENCIA.txt")
 (app / "LEEME.txt").write_text(
-    f"macOS Suite {VERSION}\n\nPrograma libre, con licencia GPL-3.0 (LICENCIA.txt). El código de los mods está en Codigo.\n"
+    f"Glasello {VERSION}\n\nPrograma libre, con licencia GPL-3.0 (LICENCIA.txt). El código de los mods está en Codigo.\n"
     "Usa el motor de Windhawk 2.0.0-beta.1, de Michael Maltsev (https://github.com/ramensoftware/windhawk), con otros\n"
     "nombres de archivo; los cambios están en programa/motor/compilar_motor.py. No es un producto de Windhawk ni de Apple.\n"
     "Los créditos de cada parte están al principio del código del mod.\n", encoding="utf-8")
