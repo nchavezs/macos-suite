@@ -31,13 +31,14 @@ namespace MacSuite
                 Oscuro = k?.GetValue("AppsUseLightTheme") is int claro && claro == 0;
             Oscuro = Forzado ?? Elegido ?? Oscuro;
             void C(string n, string oscuro, string claro) => r[n] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Oscuro ? oscuro : claro));
-            C("Fondo", vidrio ? "#00000000" : "#1E1E1E", vidrio ? "#00FFFFFF" : "#F5F5F7"); C("Lateral", vidrio ? "#66262629" : "#2A2A2C", vidrio ? "#A6F0F0F4" : "#E8E8EB");
-            C("Hoja", vidrio ? "#CC1C1C1F" : "#1E1E1E", vidrio ? "#D9F6F6F9" : "#F5F5F7"); C("Tarjeta", vidrio ? "#12FFFFFF" : "#2A2A2C", vidrio ? "#D9FFFFFF" : "#FFFFFF");
-            C("Elegido", "#636368", "#FFFFFF");
-            C("Texto", "#F2F2F4", "#1D1D1F"); C("Tenue", "#ACACB2", "#5F5F65"); C("Borde", "#26FFFFFF", "#1F000000");
-            C("Campo", "#1A1A1C", "#FFFFFF"); C("BotonFondo", "#3A3A3D", "#FFFFFF"); C("Menu", "#323234", "#FFFFFF");
-            C("Apagado", "#55555A", "#C7C7CC"); C("Encima", "#14FFFFFF", "#0F000000"); C("Acento", "#0A84FF", "#0071E3");
-            C("Foco", "#66B5FF", "#0071E3"); C("Linea", "#14FFFFFF", "#14000000");
+            // Los del icono: el verde del canto del vidrio. Son también los del instalador.
+            C("Fondo", vidrio ? "#00000000" : "#161A1A", vidrio ? "#00FFFFFF" : "#FAFBFB");
+            C("Hoja", vidrio ? "#DB131817" : "#161A1A", vidrio ? "#E8F8FAF9" : "#FAFBFB"); C("Tarjeta", vidrio ? "#14FFFFFF" : "#1F2525", vidrio ? "#D9FFFFFF" : "#F0F4F3");
+            C("Elegido", "#3B4846", "#FFFFFF"); C("Muelle", vidrio ? "#17FFFFFF" : "#222928", "#FFFFFF");
+            C("Texto", "#F1F5F4", "#141A19"); C("Tenue", "#A9B5B2", "#53605D"); C("Borde", "#26FFFFFF", "#24102A24");
+            C("Campo", "#0F1312", "#FFFFFF"); C("BotonFondo", "#262D2D", "#FFFFFF"); C("Menu", "#232A29", "#FFFFFF");
+            C("Apagado", "#4A5553", "#B4C0BD"); C("Encima", "#14FFFFFF", "#0F0B2A23"); C("Acento", "#8FDDC3", "#136B57"); C("SobreAcento", "#0C1714", "#FFFFFF");
+            C("Foco", "#C9F3E5", "#0B4A3C"); C("Linea", "#17FFFFFF", "#1A0B2A23");
         }
 
         static bool Vidrio
@@ -63,6 +64,7 @@ namespace MacSuite
         public static void Marco(Window w, bool vidrio = false)
         {
             w.FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
+            w.FontSize = 13; w.SetResourceReference(Control.ForegroundProperty, "Texto");
             w.SetResourceReference(Control.BackgroundProperty, "Fondo");
             System.Windows.Shell.WindowChrome.SetWindowChrome(w, new System.Windows.Shell.WindowChrome
             { CaptionHeight = 0, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(-1), ResizeBorderThickness = new Thickness(w.ResizeMode == ResizeMode.CanResize ? 6 : 0), UseAeroCaptionButtons = false });

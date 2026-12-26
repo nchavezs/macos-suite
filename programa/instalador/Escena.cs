@@ -7,11 +7,12 @@ using System.Windows.Shapes;
 
 namespace MacSuite
 {
-    // El escritorio en miniatura del instalador: enseña lo que va a pasar y, mientras se instala, por dónde va.
+    // El escritorio en miniatura del instalador y del Inicio de los ajustes: enseña lo que va a pasar y, mientras se instala, por dónde va.
     // De 0 (la barra de Windows) a 1 (la barra de arriba y el Dock). El Dock se amplía de verdad con el ratón.
     class Escena : Grid
     {
-        const double Alto = 256, Lado = 34, Hueco = 9, Borde = 11, Suelo = 14;
+        const double Lado = 34, Hueco = 9, Borde = 11, Suelo = 14;
+        readonly double Alto;
         readonly Canvas _lienzo = new Canvas { ClipToBounds = true };
         readonly Border _barra, _dock, _windows, _isla;
         readonly TextBlock _aviso;
@@ -25,8 +26,10 @@ namespace MacSuite
         static Brush B(string s) { var b = new SolidColorBrush(C(s)); b.Freeze(); return b; }
         static Brush Luz(double fuerte, double floja) => new LinearGradientBrush(Color.FromArgb((byte)(fuerte * 255), 255, 255, 255), Color.FromArgb((byte)(floja * 255), 255, 255, 255), 60);
 
-        public Escena(double ancho)
+        public Escena(double ancho, double sitio = 106, double redondo = 0, double alto = 256)
         {
+            Alto = alto;
+            if (redondo > 0) _lienzo.Clip = new RectangleGeometry(new Rect(0, 0, ancho, Alto), redondo, redondo);
             Width = ancho; Height = Alto; Children.Add(_lienzo);
             _lienzo.Background = new LinearGradientBrush(C("#1F4A42"), C("#0B1614"), 65);
             // El fondo: hojas de vidrio, una sobre otra, con la luz en el canto.
@@ -48,7 +51,7 @@ namespace MacSuite
             var izquierda = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 0, 0, 0) };
             izquierda.Children.Add(new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 10, 0), Background = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
             foreach (var w in new[] { 34.0, 20, 24 }) izquierda.Children.Add(Raya(w, izquierda.Children.Count == 1 ? .95 : .55));
-            var derecha = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 106, 0) };  // el sitio de los botones de la ventana
+            var derecha = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, sitio, 0) };  // el sitio de los botones de la ventana
             foreach (var w in new[] { 10.0, 10, 38 }) derecha.Children.Add(Raya(w, .7));
             var dentro = new Grid(); dentro.Children.Add(izquierda); dentro.Children.Add(derecha);
             _barra = new Border { Width = ancho, Height = 32, Background = B("#24FFFFFF"), BorderBrush = B("#1FFFFFFF"), BorderThickness = new Thickness(0, 0, 0, 1), Child = dentro };
@@ -88,6 +91,18 @@ namespace MacSuite
             Deslizar(_barra, arriba ? 0 : -36, ms);
             Deslizar(_dock, abajo ? 0 : 92, ms);
             for (int i = 0; i < _fichas.Length; i++) Deslizar(_fichas[i], abajo ? 0 : 92, ms == 0 ? 0 : ms + i * 45);  // en cascada
+        }
+
+        // En los ajustes: cada parte, según esté encendida.
+        public void Partes(bool barra, bool dock, bool avisos, string aviso, int ms)
+        {
+            bool nuevo = avisos && _isla.Opacity < .5;
+            _fase = dock ? 1 : 0; if (!dock) _raton = double.NaN;
+            Deslizar(_windows, dock ? 28 : 0, ms); Deslizar(_barra, barra ? 0 : -36, ms); Deslizar(_dock, dock ? 0 : 92, ms);
+            for (int i = 0; i < _fichas.Length; i++) Deslizar(_fichas[i], dock ? 0 : 92, ms == 0 ? 0 : ms + i * 30);
+            _aviso.Text = aviso;
+            if (nuevo && ms > 0) { _isla.RenderTransform = new ScaleTransform(.9, .9); foreach (var p in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) Tema.Animar(_isla.RenderTransform, p, 1, 300); }
+            Tema.Animar(_isla, OpacityProperty, avisos ? 1 : 0, ms == 0 ? 0 : 180);
         }
 
         // Ha terminado: el aviso, y una ola por el Dock.

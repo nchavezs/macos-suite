@@ -1,4 +1,4 @@
-"""Publica una versión de macOS Suite en GitHub, para que el programa se actualice solo.
+"""Publica una versión de Glasello en GitHub, para que el programa se actualice solo.
 
   python programa/publicar.py 1.0.1 "Qué cambia" "What's new"            lo prepara y enseña, sin subir nada
   python programa/publicar.py 1.0.1 "Qué cambia" "What's new" --subir    además lo sube
@@ -19,7 +19,7 @@ from pathlib import Path
 REPO = "nchavezs/macos-suite"
 CORREO = "nchavezs@users.noreply.github.com"
 VAN = [".gitattributes", "mods/macos-style-dock.wh.cpp", "herramientas/ajustes_en.py", "herramientas/compilar.ps1", "docs/previews", "programa"]
-NOMBRE = "macOS-Suite-Instalar.exe"
+NOMBRE, VISIBLE = "macOS-Suite-Instalar.exe", "Glasello-Instalar.exe"  # el mismo: el primero lo piden las versiones instaladas
 aqui = Path(__file__).resolve().parent
 raiz, salida = aqui.parent, aqui / "salida"
 clave = Path.home() / ".macos-suite/firma.pem"
@@ -63,6 +63,7 @@ listo = salida / "publicar"
 shutil.rmtree(listo, ignore_errors=True)
 listo.mkdir()
 shutil.copy2(salida / NOMBRE, listo)
+shutil.copy2(salida / NOMBRE, listo / VISIBLE)
 exe = (listo / NOMBRE).read_bytes()
 ficha = listo / "actualizacion.json"
 ficha.write_bytes(json.dumps({"version": version, "sha256": hashlib.sha256(exe).hexdigest(), "tamano": len(exe), "notas": notas, "notasEn": notas_en},
@@ -103,21 +104,21 @@ malas += revisar(NOMBRE, exe) + revisar(ficha.name, ficha.read_bytes())
 if malas:
     sys.exit("No se publica, hay datos personales:\n" + "\n".join(malas))
 correr("git", "add", "-A", cwd=copia)
-print(f"macOS Suite {version}: {len(exe) / 1e6:.1f} MB, firmado. Sin datos personales en {len(publicos)} archivos.")
+print(f"Glasello {version}: {len(exe) / 1e6:.1f} MB, firmado. Sin datos personales en {len(publicos)} archivos.")
 print("\n".join(f"  {f.relative_to(copia).as_posix()} ({f.stat().st_size // 1024} KB)" for f in publicos))
 if "--subir" not in sys.argv:
     print("Preparado en " + str(copia) + " y " + str(listo) + ". No se ha subido nada (falta --subir).")
     sys.exit()
 
 if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=copia).returncode:
-    correr("git", "-c", "user.name=nchavezs", "-c", f"user.email={CORREO}", "commit", "-qm", f"macOS Suite {version}\n\n{notas_en}", cwd=copia)
+    correr("git", "-c", "user.name=nchavezs", "-c", f"user.email={CORREO}", "commit", "-qm", f"Glasello {version}\n\n{notas_en}", cwd=copia)
 if subprocess.run(["gh", "repo", "view", REPO], capture_output=True).returncode:
-    correr("gh", "repo", "create", REPO, "--public", "--description", "macOS look for Windows 11: menu bar, Dock, Launchpad, Genie and island notifications")
+    correr("gh", "repo", "create", REPO, "--public", "--description", "Glasello: a macOS look for Windows 10 and 11. Menu bar, Dock, Launchpad, Genie and island notifications")
 if "origin" not in correr("git", "remote", cwd=copia).split():
     correr("git", "remote", "add", "origin", f"https://github.com/{REPO}.git", cwd=copia)
 correr("git", "push", "-q", "-u", "origin", "main", cwd=copia)
 # En borrador hasta que esté todo: el programa solo mira la última publicada.
-correr("gh", "release", "create", f"v{version}", listo / NOMBRE, ficha, listo / "actualizacion.json.firma", "--repo", REPO, "--draft", "--target", "main",
-       "--title", f"macOS Suite {version}", "--notes", f"{notas_en}\n\n{notas}")
+correr("gh", "release", "create", f"v{version}", listo / NOMBRE, listo / VISIBLE, ficha, listo / "actualizacion.json.firma", "--repo", REPO, "--draft", "--target", "main",
+       "--title", f"Glasello {version}", "--notes", f"{notas_en}\n\n{notas}")
 correr("gh", "release", "edit", f"v{version}", "--repo", REPO, "--draft=false", "--latest")
 print(f"Publicado: https://github.com/{REPO}/releases/tag/v{version}")

@@ -1,6 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Los colores (Fondo, Lateral, Tarjeta...) los pone Tema.cs según Windows. -->
-  <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Texto}"/><Setter Property="FontSize" Value="13"/></Style>
+  <!-- Los colores (Fondo, Hoja, Tarjeta...) los pone Tema.cs según Windows. -->
   <Style x:Key="Interruptor" TargetType="CheckBox">
     <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
@@ -11,7 +10,7 @@
       </Border>
       <ControlTemplate.Triggers>
         <Trigger Property="IsChecked" Value="True">
-          <Setter TargetName="v" Property="Background" Value="{DynamicResource Acento}"/>
+          <Setter TargetName="v" Property="Background" Value="{DynamicResource Acento}"/><Setter TargetName="b" Property="Fill" Value="{DynamicResource SobreAcento}"/>
           <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="t" Storyboard.TargetProperty="X" To="16" Duration="0:0:0.16"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
           <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="t" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.16"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
         </Trigger>
@@ -106,12 +105,12 @@
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
-  <Style x:Key="Principal" TargetType="Button" BasedOn="{StaticResource Boton}"><Setter Property="Background" Value="{DynamicResource Acento}"/><Setter Property="Foreground" Value="White"/></Style>
+  <Style x:Key="Principal" TargetType="Button" BasedOn="{StaticResource Boton}"><Setter Property="Background" Value="{DynamicResource Acento}"/><Setter Property="Foreground" Value="{DynamicResource SobreAcento}"/></Style>
   <Style TargetType="ComboBoxItem">
     <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
       <Border x:Name="b" CornerRadius="5" Padding="9,5" Background="Transparent"><ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/></Border>
-      <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Acento}"/><Setter Property="Foreground" Value="White"/></Trigger></ControlTemplate.Triggers>
+      <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Acento}"/><Setter Property="Foreground" Value="{DynamicResource SobreAcento}"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style TargetType="ComboBox">
@@ -158,14 +157,33 @@
       <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Margin="0,4,3,4" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
     </Grid>
   </ControlTemplate>
-  <Style x:Key="Seccion" TargetType="RadioButton">
-    <Setter Property="Foreground" Value="{DynamicResource Texto}"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Margin" Value="0,1"/>
+  <!-- La navegación: un Dock. El punto dice que esa parte está encendida. -->
+  <Style x:Key="Ficha" TargetType="RadioButton">
+    <Setter Property="Foreground" Value="{DynamicResource Tenue}"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Margin" Value="1,0"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
-      <Border x:Name="b" CornerRadius="7" Padding="7,5" BorderThickness="1" BorderBrush="Transparent" Background="Transparent"><ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/></Border>
+      <Border x:Name="b" CornerRadius="13" Padding="11,8,11,5" MinWidth="74" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" RenderTransformOrigin="0.5,0.5">
+        <Border.RenderTransform><ScaleTransform x:Name="e"/></Border.RenderTransform>
+        <ContentPresenter HorizontalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+      </Border>
       <ControlTemplate.Triggers>
-        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Encima}"/></Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Encima}"/><Setter Property="Foreground" Value="{DynamicResource Texto}"/></Trigger>
+        <Trigger Property="IsPressed" Value="True">
+          <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="e" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.1"/><DoubleAnimation Storyboard.TargetName="e" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.1"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+          <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="e" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.16"/><DoubleAnimation Storyboard.TargetName="e" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+        </Trigger>
+        <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Encima}"/><Setter Property="Foreground" Value="{DynamicResource Acento}"/></Trigger>
         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Foco}"/></Trigger>
-        <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Acento}"/><Setter Property="Foreground" Value="White"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <!-- Una dirección que se abre en el navegador. -->
+  <Style x:Key="Enlace" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource Acento}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <Border x:Name="b" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="Transparent"><ContentPresenter/></Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Acento}"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Foco}"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>

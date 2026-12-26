@@ -19,28 +19,32 @@ namespace MacSuite
 {
     class Ventana : Window
     {
-        const string Donar = "https://buymeacoffee.com/nchavezs", Casa = "https://github.com/nchavezs/macos-suite", PaginaArke = "https://github.com/Koimsurai/Arke";
+        const string Donar = "https://buymeacoffee.com/nchavezs", Autor = "nchavezs", Perfil = "https://github.com/nchavezs", Casa = Perfil + "/macos-suite", PaginaArke = "https://github.com/Koimsurai/Arke";
         static readonly Pagina Inicio = new Pagina { clave = "inicio", es = "Inicio", en = "Home", glifo = "E80F", color = "#34C759", resumenEs = "Enciende solo lo que quieras usar. Los cambios se aplican al momento.", resumenEn = "Turn on only what you want to use. Changes apply right away." };
-        static readonly Pagina Apps = new Pagina { clave = "apps", es = "Apps recomendadas", en = "Recommended apps", glifo = "E71D", color = "#30B0C7", resumenEs = "Programas de otros proyectos que combinan bien con macOS Suite.", resumenEn = "Programs from other projects that go well with macOS Suite." };
+        static readonly Pagina Apps = new Pagina { clave = "apps", es = "Apps", en = "Apps", glifo = "E71D", color = "#30B0C7", resumenEs = "Recomendadas: programas de otros proyectos que combinan bien con Glasello.", resumenEn = "Recommended: programs from other projects that go well with Glasello." };
         static readonly Pagina Acerca = new Pagina { clave = "acerca", es = "Acerca de", en = "About", glifo = "E946", color = "#8E8E93" };
+
+        static readonly Pagina Buscador = new Pagina { clave = "buscar", es = "Buscar", en = "Search", glifo = "E721" };
 
         // Un ajuste a la vista: se despliega o se pliega según otros.
         class Renglon { public string clave; public FrameworkElement caja, linea; public Border tarjeta; public FrameworkElement grupo; public bool visto = true; }
 
         readonly Datos _datos;
         readonly Paginas _paginas;
-        readonly StackPanel _lista = new StackPanel(), _contenido = new StackPanel { Margin = new Thickness(28, 4, 28, 28), MaxWidth = 720 };
-        readonly TextBlock _titulo = Tema.Texto("", 22, fuerte: true), _resumen = Tema.Texto("", 12.5, "Tenue"), _aviso = Tema.Texto("", 12.5);
+        const double Lado = 48, Ancho = 804, Titulos = 172;  // los márgenes, el contenido y la columna de los títulos
+        readonly StackPanel _lista = new StackPanel { Orientation = Orientation.Horizontal }, _contenido = new StackPanel { Margin = new Thickness(Lado, 4, Lado, 24), MaxWidth = Ancho };
+        readonly TextBlock _titulo = Tema.Texto("", 24, fuerte: true), _resumen = Tema.Texto("", 12.5, "Tenue"), _aviso = Tema.Texto("", 12.5);
         readonly Button _deshacer = new Button { Content = Tema.T("Deshacer", "Undo") }, _restablecer = new Button { Content = Tema.T("Restablecer", "Reset"), VerticalAlignment = VerticalAlignment.Center };
         readonly CheckBox _parte = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
-        readonly TextBox _buscar = new TextBox { Height = 30 };
+        readonly TextBox _buscar = new TextBox { Height = 42, FontSize = 16 };
         readonly ScrollViewer _zona = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
         readonly Dictionary<string, DispatcherTimer> _esperas = new Dictionary<string, DispatcherTimer>();
         readonly Dictionary<string, Action> _pendientes = new Dictionary<string, Action>();
         readonly Border _novedad = Caja(), _barraAviso = Caja();
         readonly List<Renglon> _renglones = new List<Renglon>();
         readonly HashSet<string> _abiertas = new HashSet<string>();  // páginas con lo avanzado desplegado
-        readonly Dictionary<string, FrameworkElement> _iconos = new Dictionary<string, FrameworkElement>();
+        readonly Dictionary<string, FrameworkElement> _puntos = new Dictionary<string, FrameworkElement>();
+        DockPanel _cabeza; StackPanel _letrero; Grid _campo; Border _arriba; Panel _controles; Escena _escena; bool _parada;
         readonly List<FrameworkElement> _conParte = new List<FrameworkElement>();  // se apagan con la parte de su página
         TextBlock _estado; Button _marcha, _version; Border _parado; string _textoVersion = Tema.T("Buscar ahora", "Check now");
         Action _alDeshacer;
@@ -51,38 +55,36 @@ namespace MacSuite
             _datos = datos; _paginas = new Paginas(datos.Lista); TomarTema();
             Title = Tema.T("Ajustes de Glasello", "Glasello Settings");
             // Siempre del mismo tamaño, salvo que la pantalla sea más pequeña: ahí, lo que quepa.
-            Width = Math.Min(900, SystemParameters.WorkArea.Width); Height = Math.Min(680, SystemParameters.WorkArea.Height);
+            Width = Math.Min(900, SystemParameters.WorkArea.Width); Height = Math.Min(720, SystemParameters.WorkArea.Height);
             ResizeMode = ResizeMode.CanMinimize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Icon = BitmapFrame.Create(new Uri("pack://application:,,,/icono.png"));
             Tema.Marco(this, true);
 
-            var raiz = new Grid();
-            raiz.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(232) });
-            raiz.ColumnDefinitions.Add(new ColumnDefinition());
-            var lateral = new DockPanel { Margin = new Thickness(12) };
-            var arriba = new StackPanel();
-            var campo = new Grid { Margin = new Thickness(0, 4, 0, 12) };
-            var pista = Tema.Texto(Tema.T("Buscar un ajuste", "Search settings"), 13, "Tenue"); pista.Margin = new Thickness(11, 6, 0, 0); pista.IsHitTestVisible = false;
-            AutomationProperties.SetName(_buscar, pista.Text);
-            _buscar.TextChanged += (s, e) => { pista.Visibility = _buscar.Text == "" ? Visibility.Visible : Visibility.Hidden; Mostrar(); };
-            campo.Children.Add(_buscar); campo.Children.Add(pista); arriba.Children.Add(campo);
-            DockPanel.SetDock(arriba, Dock.Top); lateral.Children.Add(arriba);
-            lateral.Children.Add(new ScrollViewer { Content = _lista, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
-            var fondo = new Border { Child = lateral }; fondo.SetResourceReference(Border.BackgroundProperty, "Lateral"); Tema.Arrastrable(fondo, this);
-            raiz.Children.Add(fondo);
+            // La página, desde el borde de arriba, y abajo un Dock para moverse.
+            var todo = new DockPanel();
+            _campo = new Grid(); var lupa = Signo(Buscador, 15); lupa.HorizontalAlignment = HorizontalAlignment.Left; lupa.Margin = new Thickness(14, 0, 0, 0); lupa.IsHitTestVisible = false; lupa.SetResourceReference(TextBlock.ForegroundProperty, "Tenue");
+            var pista = Tema.Texto(Tema.T("Buscar un ajuste", "Search settings"), 16, "Tenue"); pista.Margin = new Thickness(43, 0, 0, 1); pista.VerticalAlignment = VerticalAlignment.Center; pista.IsHitTestVisible = false;
+            AutomationProperties.SetName(_buscar, pista.Text); _buscar.Padding = new Thickness(33, 0, 0, 0);
+            _buscar.TextChanged += (s, e) => { pista.Visibility = _buscar.Text == "" ? Visibility.Visible : Visibility.Hidden; if (_pagina == Buscador) Mostrar(); };
+            _campo.Children.Add(_buscar); _campo.Children.Add(lupa); _campo.Children.Add(pista);
 
-            var derecha = new DockPanel();
-            var cabeza = new DockPanel { MaxWidth = 720, Margin = new Thickness(28, 38, 28, 14), Background = Brushes.Transparent };  // por debajo de los controles
+            var muelle = new Border { Child = _lista, CornerRadius = new CornerRadius(19), Padding = new Thickness(5), Margin = new Thickness(0, 10, 0, 16), HorizontalAlignment = HorizontalAlignment.Center, BorderThickness = new Thickness(1) };
+            muelle.SetResourceReference(Border.BackgroundProperty, "Muelle"); muelle.SetResourceReference(Border.BorderBrushProperty, "Borde");
+            KeyboardNavigation.SetTabNavigation(_lista, KeyboardNavigationMode.Once); KeyboardNavigation.SetDirectionalNavigation(_lista, KeyboardNavigationMode.Cycle);
+            DockPanel.SetDock(muelle, Dock.Bottom); todo.Children.Add(muelle);
+
+            var derecha = new DockPanel(); todo.Children.Add(derecha);
+            _cabeza = new DockPanel { MaxWidth = Ancho, Margin = new Thickness(Lado, 38, Lado, 20) };  // por debajo de los controles
             _parte.SetResourceReference(StyleProperty, "Interruptor"); AlCambiar(_parte, v => Guardar(_pagina.mod, _paginas[_pagina.parte], v));
-            DockPanel.SetDock(_parte, Dock.Right); cabeza.Children.Add(_parte);
+            DockPanel.SetDock(_parte, Dock.Right); _cabeza.Children.Add(_parte);
             _restablecer.SetResourceReference(StyleProperty, "Boton"); _restablecer.Click += (s, e) => Restablecer();
-            DockPanel.SetDock(_restablecer, Dock.Right); cabeza.Children.Add(_restablecer);
-            var letrero = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) }; _resumen.Margin = new Thickness(0, 2, 0, 0);
-            letrero.Children.Add(_titulo); letrero.Children.Add(_resumen); cabeza.Children.Add(letrero);
-           
-            var tira = new Border { Child = cabeza, Background = Brushes.Transparent }; Tema.Arrastrable(tira, this);
-            DockPanel.SetDock(tira, Dock.Top); derecha.Children.Add(tira);
+            DockPanel.SetDock(_restablecer, Dock.Right); _cabeza.Children.Add(_restablecer);
+            _letrero = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) }; _resumen.Margin = new Thickness(0, 3, 0, 0);
+            _letrero.Children.Add(_titulo); _letrero.Children.Add(_resumen);
+            var centro = new Grid(); centro.Children.Add(_letrero); centro.Children.Add(_campo); _cabeza.Children.Add(centro);
+            _arriba = new Border { Background = Brushes.Transparent }; Tema.Arrastrable(_arriba, this);
+            DockPanel.SetDock(_arriba, Dock.Top); derecha.Children.Add(_arriba);
 
             var linea = new DockPanel { Margin = new Thickness(16, 9, 10, 9) };
             _deshacer.SetResourceReference(StyleProperty, "Boton"); _deshacer.Click += (s, e) => { var d = _alDeshacer; Callar(); d?.Invoke(); };
@@ -90,23 +92,25 @@ namespace MacSuite
             _barraAviso.Child = linea;
             AutomationProperties.SetLiveSetting(_aviso, AutomationLiveSetting.Polite);
             _novedad.SetResourceReference(Border.BorderBrushProperty, "Acento");
-            foreach (var b in new[] { _barraAviso, _novedad }) { b.Margin = new Thickness(28, 0, 28, 14); b.MaxWidth = 720; b.Visibility = Visibility.Collapsed; DockPanel.SetDock(b, Dock.Top); derecha.Children.Add(b); }
-            _zona.SetResourceReference(TemplateProperty, "Zona"); _zona.Content = _contenido; derecha.Children.Add(_zona);
-            var hoja = new Border { Child = derecha }; hoja.SetResourceReference(Border.BackgroundProperty, "Hoja");
-            Grid.SetColumn(hoja, 1); raiz.Children.Add(hoja);
-            var controles = Tema.Controles(this); Grid.SetColumn(controles, 1); raiz.Children.Add(controles);
+            foreach (var b in new[] { _barraAviso, _novedad }) { b.Margin = new Thickness(Lado, 0, Lado, 14); b.MaxWidth = Ancho; b.Visibility = Visibility.Collapsed; DockPanel.SetDock(b, Dock.Top); derecha.Children.Add(b); }
+            _zona.SetResourceReference(TemplateProperty, "Zona"); _zona.Content = _contenido;
+            _zona.SizeChanged += (s, e) => _zona.OpacityMask = new LinearGradientBrush(new GradientStopCollection { new GradientStop(Colors.Black, 1 - Math.Min(1, 22 / Math.Max(1, _zona.ActualHeight))), new GradientStop(Colors.Transparent, 1) }, 90);  // se apaga al llegar al Dock
+            derecha.Children.Add(_zona);
+            var hoja = new Border { Child = todo }; hoja.SetResourceReference(Border.BackgroundProperty, "Hoja");
+            var raiz = new Grid(); raiz.Children.Add(hoja); raiz.Children.Add(_controles = Tema.Controles(this));
             Content = raiz;
 
             _lista.Children.Add(Boton(Inicio));
             foreach (var p in _paginas.Lista) _lista.Children.Add(Boton(p));
-            var otras = Boton(Apps); otras.Margin = new Thickness(0, 15, 0, 1); _lista.Children.Add(otras);
+            var corte = new Border { Width = 1, Margin = new Thickness(5, 12, 5, 12) }; corte.SetResourceReference(Border.BackgroundProperty, "Borde"); _lista.Children.Add(corte);
+            _lista.Children.Add(Boton(Buscador)); _lista.Children.Add(Boton(Apps));
             _lista.Children.Add(Boton(Acerca));
-            Ir(_paginas.Lista.Concat(new[] { Apps, Acerca }).FirstOrDefault(p => p.clave == pagina) ?? Inicio);
+            Ir(_paginas.Lista.Concat(new[] { Buscador, Apps, Acerca }).FirstOrDefault(p => p.clave == pagina) ?? Inicio);
             Refrescar(false);
             var reloj = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; reloj.Tick += (s, e) => Estado(); reloj.Start();
             KeyDown += (s, e) =>
             {
-                if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) _buscar.Focus();
+                if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { Ir(Buscador); _buscar.Focus(); _buscar.SelectAll(); }
                 else if (e.Key == Key.W && Keyboard.Modifiers == ModifierKeys.Control) Close();
                 else if (e.Key == Key.Escape && _buscar.Text != "") _buscar.Text = "";
             };
@@ -164,18 +168,24 @@ namespace MacSuite
             return p;
         }
 
-        static Border Icono(Pagina p, double lado) => new Border
+        // Un grupo: el título a la izquierda y lo suyo a la derecha, sin tarjetas.
+        static Grid Grupo(string titulo, UIElement dentro, double arriba = 12)
         {
-            Width = lado, Height = lado, CornerRadius = new CornerRadius(lado * 0.24), Background = (Brush)new BrushConverter().ConvertFromString(p.color), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = p.Glifo, FontFamily = Tema.Signos, FontSize = lado * 0.57, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
-        };
+            var g = new Grid { Margin = new Thickness(0, 0, 0, 22) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Titulos) }); g.ColumnDefinitions.Add(new ColumnDefinition());
+            var raya = Linea(0); raya.VerticalAlignment = VerticalAlignment.Top; Grid.SetColumnSpan(raya, 2); g.Children.Add(raya);
+            if (!string.IsNullOrEmpty(titulo)) { var t = Tema.Texto(titulo, 13, fuerte: true); t.Margin = new Thickness(0, arriba, 20, 0); g.Children.Add(t); }
+            Grid.SetColumn(dentro, 1); g.Children.Add(dentro); return g;
+        }
 
-        static FrameworkElement Linea(double izquierda = 16) { var l = new Border { Height = 1, Margin = new Thickness(izquierda, 0, 0, 0) }; l.SetResourceReference(Border.BackgroundProperty, "Linea"); return l; }
+        static TextBlock Signo(Pagina p, double tam) => new TextBlock { Text = p.Glifo, FontFamily = Tema.Signos, FontSize = tam, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+
+        static FrameworkElement Linea(double izquierda = 0) { var l = new Border { Height = 1, Margin = new Thickness(izquierda, 0, 0, 0) }; l.SetResourceReference(Border.BackgroundProperty, "Linea"); return l; }
 
         // Un renglón con botón a la derecha.
         Border Accion(string nombre, string ayuda, FrameworkElement izquierda, params Button[] botones)
         {
-            var g = new DockPanel { Margin = new Thickness(16, 12, 14, 12) };
+            var g = new DockPanel { Margin = new Thickness(0, 12, 0, 12) };
             foreach (var b in botones.Reverse()) { b.VerticalAlignment = VerticalAlignment.Center; b.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(b, Dock.Right); g.Children.Add(b); }
             if (izquierda != null) { DockPanel.SetDock(izquierda, Dock.Left); g.Children.Add(izquierda); }
             var t = Textos(nombre, ayuda); t.Margin = new Thickness(0, 0, 12, 0); g.Children.Add(t);
@@ -194,15 +204,15 @@ namespace MacSuite
 
         RadioButton Boton(Pagina p)
         {
-            var fila = new StackPanel { Orientation = Orientation.Horizontal };
-            var icono = Icono(p, 22); icono.Margin = new Thickness(0, 0, 9, 0); fila.Children.Add(icono); _iconos[p.clave] = icono;
-            var texto = new TextBlock { Text = p.Titulo, VerticalAlignment = VerticalAlignment.Center, FontSize = 13 };
+            var fila = new StackPanel();
             var b = new RadioButton { Content = fila, GroupName = "paginas", Tag = p };
-            texto.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding("Foreground") { Source = b });
-            fila.Children.Add(texto);
-            b.SetResourceReference(StyleProperty, "Seccion"); AutomationProperties.SetName(b, p.Titulo);
-            b.Checked += (o, e) => { _pagina = p; if (_buscar.Text != "") _buscar.Text = ""; else Mostrar(); };
-            b.Click += (o, e) => { if (_buscar.Text != "") _buscar.Text = ""; };  // ya estaba elegida: sale de la búsqueda
+            fila.Children.Add(Signo(p, 19));
+            fila.Children.Add(new TextBlock { Text = p.Titulo, FontSize = 11.5, Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+            var punto = new System.Windows.Shapes.Ellipse { Width = 4, Height = 4, Margin = new Thickness(0, 3, 0, 0), Opacity = 0, HorizontalAlignment = HorizontalAlignment.Center };
+            punto.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Acento"); fila.Children.Add(punto); _puntos[p.clave] = punto;
+            b.SetResourceReference(StyleProperty, "Ficha"); AutomationProperties.SetName(b, p.Titulo);
+            b.Checked += (o, e) => { _pagina = p; _buscar.Text = ""; Mostrar(); };
+            b.Click += (o, e) => { if (p == Buscador) _buscar.Focus(); };
             return b;
         }
         void Ir(Pagina p) => _lista.Children.OfType<RadioButton>().First(b => b.Tag == p).IsChecked = true;
@@ -213,17 +223,24 @@ namespace MacSuite
         {
             if (_pagina == null) return;
             var busca = Plano(_buscar.Text.Trim());
-            _contenido.Children.Clear(); _renglones.Clear(); _conParte.Clear(); _estado = null; _marcha = _version = null; _parado = null;
+            _contenido.Children.Clear(); _renglones.Clear(); _conParte.Clear(); _estado = null; _marcha = _version = null; _parado = null; _escena = null;
             _zona.ScrollToTop();
-            bool deMod = busca == "" && _pagina.mod != null;
-            _titulo.Text = busca == "" ? _pagina.Titulo : Tema.T("Resultados", "Results");
-            _resumen.Text = busca == "" ? _pagina.Resumen ?? "" : ""; _resumen.Visibility = _resumen.Text == "" ? Visibility.Collapsed : Visibility.Visible;
+            bool deMod = _pagina.mod != null, inicio = _pagina == Inicio;
+            // En Inicio, la vista previa hace de cabecera, de borde a borde; los botones de la ventana van encima.
+            _arriba.Child = inicio ? _escena = new Escena(Width, 112, 0, 206) : (UIElement)_cabeza;
+            if (inicio) AutomationProperties.SetName(_escena, Tema.T("Vista previa de tu escritorio", "Preview of your desktop"));
+            foreach (Button c in _controles.Children) if (inicio) c.Foreground = Brushes.White; else c.SetResourceReference(ForegroundProperty, "Texto");
+            _contenido.Margin = new Thickness(Lado, inicio ? 22 : 4, Lado, 24);
+            _campo.Visibility = _pagina == Buscador ? Visibility.Visible : Visibility.Collapsed; _letrero.Visibility = _pagina == Buscador || _pagina == Acerca ? Visibility.Collapsed : Visibility.Visible;
+            _titulo.Text = _pagina.Titulo;
+            _resumen.Text = _pagina.Resumen ?? ""; _resumen.Visibility = _resumen.Text == "" ? Visibility.Collapsed : Visibility.Visible;
             _restablecer.Visibility = deMod ? Visibility.Visible : Visibility.Collapsed;
             _parte.Visibility = deMod && _pagina.parte != null ? Visibility.Visible : Visibility.Collapsed;
             if (_parte.IsVisible || deMod) AutomationProperties.SetName(_parte, _pagina.Titulo);
             if (busca != "") Resultados(busca);
+            else if (_pagina == Buscador) _contenido.Children.Add(Tema.Texto(Tema.T("Escribe lo que quieras cambiar. Por ejemplo: reloj, desenfoque o iconos.", "Type what you want to change. For example: clock, blur or icons."), 13, "Tenue"));
             else if (_pagina == Inicio) PonerInicio();
-            else if (_pagina == Apps) _contenido.Children.Add(Arke());
+            else if (_pagina == Apps) _contenido.Children.Add(Grupo(Tema.T("Archivos", "Files"), Arke()));
             else if (_pagina == Acerca) PonerAcerca();
             else PonerPagina(_pagina);
             Refrescar(false); Estado();
@@ -232,35 +249,38 @@ namespace MacSuite
 
         void PonerInicio()
         {
-            _parado = Caja(); _parado.Margin = new Thickness(0, 0, 0, 14); _parado.Visibility = Visibility.Collapsed;
+            _parado = Caja(); _parado.Padding = new Thickness(16, 0, 14, 0); _parado.Margin = new Thickness(0, 0, 0, 14); _parado.Visibility = Visibility.Collapsed;
             _parado.Child = Accion(Tema.T("Glasello está cerrado", "Glasello is closed"), Tema.T("Windows tiene ahora su aspecto normal.", "Windows has its usual look now."), null, _marcha = Pulsar("", async () => await CambiarMarcha(), true));
             _contenido.Children.Add(_parado);
-            _contenido.Children.Add(Seccion(_paginas.Lista.First(x => x.mod != null).mod, Tema.T("Aspecto de todo", "Look of everything"), new List<string> { "general.theme", "general.style" }));
-            var partes = Tema.Texto(Tema.T("Partes", "Parts"), 13, fuerte: true); partes.Margin = new Thickness(4, 0, 0, 7); _contenido.Children.Add(partes);
             var filas = new StackPanel();
             foreach (var p in _paginas.Lista.Where(x => x.parte != null))
             {
-                if (filas.Children.Count > 0) filas.Children.Add(Linea(62));
+                if (filas.Children.Count > 0) filas.Children.Add(Linea());
                 var a = _paginas[p.parte];
-                var g = new DockPanel { Margin = new Thickness(16, 13, 14, 13) };
-                var flecha = new TextBlock { Text = "\uE76C", FontFamily = Tema.Signos, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) }; flecha.SetResourceReference(TextBlock.ForegroundProperty, "Tenue");
+                var g = new DockPanel { Margin = new Thickness(12, 8, 0, 8) };
+                var c = (CheckBox)Control(p.mod, a); c.VerticalAlignment = VerticalAlignment.Center; c.HorizontalAlignment = HorizontalAlignment.Right; AutomationProperties.SetName(c, p.Titulo);
+                var flecha = new TextBlock { Text = "\uE76C", FontFamily = Tema.Signos, FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 56, 0) }; flecha.SetResourceReference(TextBlock.ForegroundProperty, "Tenue");
                 DockPanel.SetDock(flecha, Dock.Right); g.Children.Add(flecha);
-                var c = (CheckBox)Control(p.mod, a); c.VerticalAlignment = VerticalAlignment.Center; AutomationProperties.SetName(c, p.Titulo); DockPanel.SetDock(c, Dock.Right); g.Children.Add(c);
-                var i = Icono(p, 32); i.Margin = new Thickness(0, 0, 14, 0); g.Children.Add(i);
+                var i = Signo(p, 18); i.Width = 22; i.Margin = new Thickness(0, 0, 14, 0); i.SetResourceReference(TextBlock.ForegroundProperty, "Acento"); g.Children.Add(i);
                 var t = Textos(p.Titulo, p.Resumen, true); t.Margin = new Thickness(0, 0, 12, 0); g.Children.Add(t);
-                var b = new Button { Content = g, HorizontalContentAlignment = HorizontalAlignment.Stretch }; b.SetResourceReference(StyleProperty, "Fila"); b.Click += (s, e) => Ir(p);
+                var b = new Button { Content = g, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(-12, 2, 0, 2) }; b.SetResourceReference(StyleProperty, "Fila"); b.Click += (s, e) => Ir(p);
                 AutomationProperties.SetName(b, Tema.T("Opciones de ", "Options for ") + p.Titulo);
-                filas.Children.Add(b);
+                var fila = new Grid(); fila.Children.Add(b); fila.Children.Add(c); filas.Children.Add(fila);  // fuera del botón: dentro, un lector de pantalla no lo ve
             }
-            var caja = Caja(); caja.Child = filas; _contenido.Children.Add(caja);
+            _contenido.Children.Add(Grupo(Tema.T("Partes", "Parts"), filas));
+            _contenido.Children.Add(Seccion(_paginas.Lista.First(x => x.mod != null).mod, Tema.T("Aspecto de todo", "Look of everything"), new List<string> { "general.theme", "general.style" }));
         }
 
         void PonerAcerca()
         {
-            var cabeza = new StackPanel { Margin = new Thickness(0, 4, 0, 20) };
-            cabeza.Children.Add(new Image { Source = Icon, Width = 84, Height = 84 });
-            var n = Tema.Texto("Glasello", 18, fuerte: true); n.TextAlignment = TextAlignment.Center; n.Margin = new Thickness(0, 6, 0, 2); cabeza.Children.Add(n);
-            _estado = Tema.Texto("", 12.5, "Tenue"); _estado.TextAlignment = TextAlignment.Center; cabeza.Children.Add(_estado);
+            var cabeza = new DockPanel { Margin = new Thickness(0, 0, 0, 30) };
+            var icono = new Image { Source = Icon, Width = 92, Height = 92, Margin = new Thickness(0, 0, 22, 0) }; cabeza.Children.Add(icono);
+            var datos = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; cabeza.Children.Add(datos);
+            datos.Children.Add(Tema.Texto("Glasello", 24, fuerte: true));
+            _estado = Tema.Texto("", 12.5, "Tenue"); _estado.Margin = new Thickness(0, 2, 0, 8); datos.Children.Add(_estado);
+            var quien = new StackPanel { Orientation = Orientation.Horizontal }; quien.Children.Add(Tema.Texto(Tema.T("Creado por ", "Made by ")));
+            var perfil = new Button { Content = Autor, ToolTip = Perfil }; perfil.SetResourceReference(StyleProperty, "Enlace"); perfil.Click += (s, e) => Abrir(Perfil);
+            AutomationProperties.SetName(perfil, Autor + Tema.T(" en GitHub", " on GitHub")); quien.Children.Add(perfil); datos.Children.Add(quien);
             _contenido.Children.Add(cabeza);
             var filas = new StackPanel();
             _version = new Button { Content = _textoVersion, MinWidth = 104, IsEnabled = _textoVersion != Tema.T("Buscando…", "Checking…") }; _version.SetResourceReference(StyleProperty, "Boton"); _version.Click += async (s, e) => await Buscar();
@@ -280,11 +300,11 @@ namespace MacSuite
                 }, true);
                 filas.Children.Add(Accion(Tema.T("Informe de prueba", "Test report"), Tema.T("Un archivo en el escritorio con una foto de la pantalla, la versión de Windows y lo que falló. Cierra antes lo que no quieras que salga.", "A file on the desktop with a picture of the screen, the Windows version and what failed. Close first anything you don't want in it."), null, b));
             }
-            var caja = Caja(); caja.Child = filas; caja.Margin = new Thickness(0, 0, 0, 14); _contenido.Children.Add(caja);
+            _contenido.Children.Add(Grupo(Tema.T("Programa", "Program"), filas));
             filas = new StackPanel();
             filas.Children.Add(Accion(Tema.T("Código y novedades", "Code and news"), Tema.T("Es libre y gratis, con licencia GPL-3.0.", "Free and open source, under the GPL-3.0 license."), null, Pulsar(Tema.T("Ver en GitHub", "View on GitHub"), () => Abrir(Casa)))); filas.Children.Add(Linea());
             filas.Children.Add(Accion(Tema.T("Apoyar el proyecto", "Support the project"), null, null, Pulsar(Tema.T("Invítame un café", "Buy me a coffee"), () => Abrir(Donar))));
-            caja = Caja(); caja.Child = filas; _contenido.Children.Add(caja);
+            _contenido.Children.Add(Grupo(Tema.T("Proyecto", "Project"), filas));
         }
 
         // No va en el instalador: es de otro proyecto, que publica sus propias versiones.
@@ -299,7 +319,7 @@ namespace MacSuite
                                 donde = System.IO.Path.Combine(c, "arke.exe");
             var boton = Pulsar(donde != null ? Tema.T("Abrir", "Open") : Tema.T("Descargar", "Download"), () => Abrir(donde ?? PaginaArke), donde == null);
             AutomationProperties.SetName(boton, boton.Content + " Arke");
-            var b = Caja();
+            var b = new Border();
             b.Child = Accion("Arke", Tema.T("Explorador de archivos rápido, con pestañas y vistas previas. Es gratis y de código abierto. Se descarga desde su página de GitHub.",
                 "Fast file explorer with tabs and previews. Free and open source. You get it from its GitHub page."), null, boton);
             return b;
@@ -316,7 +336,7 @@ namespace MacSuite
             var flecha = new TextBlock { Text = "\uE76C", FontFamily = Tema.Signos, FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 9, 0), RenderTransform = giro, RenderTransformOrigin = new Point(.5, .5) }; flecha.SetResourceReference(TextBlock.ForegroundProperty, "Tenue");
             var texto = Tema.Texto("", 13);
             fila.Children.Add(flecha); fila.Children.Add(texto);
-            var b = new Button { Content = fila, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 10) }; b.SetResourceReference(StyleProperty, "Desplegar");
+            var b = new Button { Content = fila, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(Titulos - 9, -6, 0, 14) }; b.SetResourceReference(StyleProperty, "Desplegar");
             void Nombre() { texto.Text = Tema.T("Opciones avanzadas", "Advanced options"); AutomationProperties.SetName(b, texto.Text); AutomationProperties.SetItemStatus(b, _abiertas.Contains(p.clave) ? Tema.T("Desplegadas", "Expanded") : Tema.T("Plegadas", "Collapsed")); }
             Nombre();
             b.Click += (s, e) =>
@@ -342,12 +362,10 @@ namespace MacSuite
             if (!hay) _contenido.Children.Add(Tema.Texto(Tema.T("Ningún ajuste coincide. Prueba con otra palabra.", "No setting matches. Try another word."), 13, "Tenue"));
         }
 
-        // Un grupo: su título y una tarjeta con los ajustes.
+        // Un grupo con sus ajustes.
         FrameworkElement Seccion(Mod mod, string titulo, List<string> claves, bool busqueda = false)
         {
-            var todo = new StackPanel { Margin = new Thickness(0, 0, 0, 18) };
-            if (!string.IsNullOrEmpty(titulo)) { var t = Tema.Texto(titulo, 13, fuerte: true); t.Margin = new Thickness(4, 0, 0, 7); todo.Children.Add(t); }
-            var filas = new StackPanel(); var tarjeta = Caja(); tarjeta.Child = filas; todo.Children.Add(tarjeta);
+            var filas = new StackPanel(); var tarjeta = new Border { Child = filas }; var uno = _paginas[claves[0]]; var todo = Grupo(titulo, tarjeta, string.IsNullOrEmpty(uno?.Ayuda) || uno.Largo ? 16 : 11);  // a la altura del primero
             foreach (var a in claves.Select(k => _paginas[k]).Where(a => a != null))
             {
                 var linea = Linea(); var caja = new StackPanel { ClipToBounds = true }; caja.Children.Add(linea); caja.Children.Add(Fila(mod, a, busqueda)); filas.Children.Add(caja);
@@ -360,7 +378,12 @@ namespace MacSuite
         void Refrescar(bool animar = true)
         {
             object Valor(string k) => _datos.Leer(null, _paginas[k]);
-            foreach (var p in _paginas.Lista.Where(x => x.parte != null)) _iconos[p.clave].Opacity = (bool)Valor(p.parte) ? 1 : 0.4;
+            foreach (var p in _paginas.Lista.Where(x => x.parte != null)) _puntos[p.clave].Opacity = (bool)Valor(p.parte) ? 1 : 0;
+            if (_escena != null)
+            {
+                bool Va(string k) => !_parada && (bool)Valor(k);
+                _escena.Partes(Va("general.topbar"), Va("general.dock"), Va("general.notify"), Tema.T("Mensaje nuevo", "New message"), animar ? 420 : 0);
+            }
             foreach (var g in _renglones.GroupBy(r => r.tarjeta))
             {
                 bool primero = true, alguno = false;
@@ -384,7 +407,7 @@ namespace MacSuite
 
         FrameworkElement Fila(Mod mod, Ajuste a, bool busqueda)
         {
-            var g = new Grid { Margin = new Thickness(16, 11, 14, 11), MinHeight = 28 };
+            var g = new Grid { Margin = new Thickness(0, 11, 0, 11), MinHeight = 28 };
             var ayuda = a.Ayuda; bool vale = !busqueda || _paginas.Cumple(a.Si, k => _datos.Leer(null, _paginas[k]));
             if (!vale) ayuda = Tema.T("Ahora no se usa: depende de «", "Not in use now: it depends on “") + _paginas.Depende(a.Si).Nombre + Tema.T("».", "”.");
             var textos = Textos(a.Nombre, ayuda); textos.Margin = new Thickness(0, 0, 18, 0);
@@ -575,6 +598,7 @@ namespace MacSuite
         {
             var m = _datos.EnMarcha();
             if (_estado != null) _estado.Text = Tema.T("Versión ", "Version ") + Actualizar.Texto + " · " + (m == null ? Tema.T("No instalado", "Not installed") : m == true ? Tema.T("En marcha", "Running") + (_datos.ConWindhawk() ? Tema.T(", junto a Windhawk", ", alongside Windhawk") : "") : Tema.T("Cerrado", "Closed"));
+            if (_parada != (m == false)) { _parada = m == false; Refrescar(); }
             if (_parado != null) _parado.Visibility = m == false ? Visibility.Visible : Visibility.Collapsed;
             if (_marcha == null) return;
             _marcha.Content = m == true ? Tema.T("Apagar", "Turn off") : Tema.T("Encender", "Turn on");
