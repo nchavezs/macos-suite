@@ -95,6 +95,12 @@ namespace MacSuite
                 return string.Join(Environment.NewLine, lineas);
             }
             var x = Leer(mod?.id ?? DeQuien(a), a.clave) ?? a.defecto;
+            // Hasta la 1.3.23 había «claro» y «oscuro» en cada parte: ahora es el tema quien lo decide.
+            if (a.opciones != null && x is string t && a.opciones.All(o => o.valor != t))
+            {
+                var ahora = t.StartsWith("macos_") ? "macos_card" : t == "light" || t == "dark" ? "solid" : null;
+                if (a.opciones.Any(o => o.valor == ahora)) x = ahora;
+            }
             try
             {
                 if (a.tipo == "si") return Convert.ToInt32(x) != 0;

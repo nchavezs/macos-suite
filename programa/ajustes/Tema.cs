@@ -19,6 +19,7 @@ namespace MacSuite
         public static string T(string es, string en) => Es ? es : en;
         public static bool Oscuro { get; private set; }
         public static bool? Forzado;  // --prueba --claro / --oscuro
+        public static bool? Elegido;  // el tema de Inicio; null: el de Windows
 
         public static readonly FontFamily Signos = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
 
@@ -28,7 +29,7 @@ namespace MacSuite
             vidrio &= Vidrio;
             using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
                 Oscuro = k?.GetValue("AppsUseLightTheme") is int claro && claro == 0;
-            Oscuro = Forzado ?? Oscuro;
+            Oscuro = Forzado ?? Elegido ?? Oscuro;
             void C(string n, string oscuro, string claro) => r[n] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Oscuro ? oscuro : claro));
             C("Fondo", vidrio ? "#00000000" : "#1E1E1E", vidrio ? "#00FFFFFF" : "#F5F5F7"); C("Lateral", vidrio ? "#66262629" : "#2A2A2C", vidrio ? "#A6F0F0F4" : "#E8E8EB");
             C("Hoja", vidrio ? "#CC1C1C1F" : "#1E1E1E", vidrio ? "#D9F6F6F9" : "#F5F5F7"); C("Tarjeta", vidrio ? "#12FFFFFF" : "#2A2A2C", vidrio ? "#D9FFFFFF" : "#FFFFFF");
@@ -48,6 +49,12 @@ namespace MacSuite
             }
         }
 
+        public static void Repintar(Window w)
+        {
+            bool antes = Oscuro; Aplicar(Application.Current.Resources, true); if (antes == Oscuro) return;
+            var h = new WindowInteropHelper(w).Handle; int v = Oscuro ? 1 : 0; if (h != IntPtr.Zero) DwmSetWindowAttribute(h, 20, ref v, 4);
+        }
+
         [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
         [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
@@ -58,7 +65,7 @@ namespace MacSuite
             w.FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
             w.SetResourceReference(Control.BackgroundProperty, "Fondo");
             System.Windows.Shell.WindowChrome.SetWindowChrome(w, new System.Windows.Shell.WindowChrome
-            { CaptionHeight = 0, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(-1), ResizeBorderThickness = new Thickness(w.ResizeMode == ResizeMode.NoResize ? 0 : 6), UseAeroCaptionButtons = false });
+            { CaptionHeight = 0, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(-1), ResizeBorderThickness = new Thickness(w.ResizeMode == ResizeMode.CanResize ? 6 : 0), UseAeroCaptionButtons = false });
             w.SourceInitialized += (s, e) =>
             {
                 var h = new WindowInteropHelper(w).Handle;
@@ -71,14 +78,27 @@ namespace MacSuite
                 // Windows cambió entre claro y oscuro.
                 UserPreferenceChangedEventHandler cambio = (o, x) =>
                 {
-                    if (x.Category == UserPreferenceCategory.General) w.Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        bool antes = Oscuro; Aplicar(Application.Current.Resources, true); if (antes == Oscuro) return;
-                        int v = Oscuro ? 1 : 0; DwmSetWindowAttribute(h, 20, ref v, 4);
-                    }));
+                    if (x.Category == UserPreferenceCategory.General) w.Dispatcher.BeginInvoke(new Action(() => Repintar(w)));
                 };
                 SystemEvents.UserPreferenceChanged += cambio; w.Closed += (o, x) => SystemEvents.UserPreferenceChanged -= cambio;
             };
+        }
+
+        // Minimizar y cerrar, como los de Windows. Van arriba a la derecha, pegados a la esquina.
+        public static Panel Controles(Window w)
+        {
+            var p = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+            void Control(string estilo, string signo, string nombre, Action hacer)
+            {
+                var b = new Button { Content = signo, ToolTip = nombre };
+                b.SetResourceReference(FrameworkElement.StyleProperty, estilo);
+                System.Windows.Automation.AutomationProperties.SetName(b, nombre);
+                b.Click += (s, e) => hacer();
+                p.Children.Add(b);
+            }
+            Control("Control", "\uE921", T("Minimizar", "Minimize"), () => w.WindowState = WindowState.Minimized);
+            Control("ControlCerrar", "\uE8BB", T("Cerrar", "Close"), w.Close);
+            return p;
         }
 
         // Los tres botones de macOS.

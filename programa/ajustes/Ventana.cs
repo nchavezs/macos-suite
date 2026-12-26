@@ -48,9 +48,11 @@ namespace MacSuite
 
         public Ventana(Datos datos, string pagina)
         {
-            _datos = datos; _paginas = new Paginas(datos.Lista);
+            _datos = datos; _paginas = new Paginas(datos.Lista); TomarTema();
             Title = Tema.T("Ajustes de macOS Suite", "macOS Suite Settings");
-            Width = 900; Height = 680; MinWidth = 740; MinHeight = 460;
+            // Siempre del mismo tamaño, salvo que la pantalla sea más pequeña: ahí, lo que quepa.
+            Width = Math.Min(900, SystemParameters.WorkArea.Width); Height = Math.Min(680, SystemParameters.WorkArea.Height);
+            ResizeMode = ResizeMode.CanMinimize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Icon = BitmapFrame.Create(new Uri("pack://application:,,,/icono.png"));
             Tema.Marco(this, true);
@@ -60,8 +62,7 @@ namespace MacSuite
             raiz.ColumnDefinitions.Add(new ColumnDefinition());
             var lateral = new DockPanel { Margin = new Thickness(12) };
             var arriba = new StackPanel();
-            arriba.Children.Add(Tema.Semaforo(this));
-            var campo = new Grid { Margin = new Thickness(0, 16, 0, 12) };
+            var campo = new Grid { Margin = new Thickness(0, 4, 0, 12) };
             var pista = Tema.Texto(Tema.T("Buscar un ajuste", "Search settings"), 13, "Tenue"); pista.Margin = new Thickness(11, 6, 0, 0); pista.IsHitTestVisible = false;
             AutomationProperties.SetName(_buscar, pista.Text);
             _buscar.TextChanged += (s, e) => { pista.Visibility = _buscar.Text == "" ? Visibility.Visible : Visibility.Hidden; Mostrar(); };
@@ -72,7 +73,7 @@ namespace MacSuite
             raiz.Children.Add(fondo);
 
             var derecha = new DockPanel();
-            var cabeza = new DockPanel { MaxWidth = 720, Margin = new Thickness(28, 22, 28, 14), Background = Brushes.Transparent };
+            var cabeza = new DockPanel { MaxWidth = 720, Margin = new Thickness(28, 38, 28, 14), Background = Brushes.Transparent };  // por debajo de los controles
             _parte.SetResourceReference(StyleProperty, "Interruptor"); AlCambiar(_parte, v => Guardar(_pagina.mod, _paginas[_pagina.parte], v));
             DockPanel.SetDock(_parte, Dock.Right); cabeza.Children.Add(_parte);
             _restablecer.SetResourceReference(StyleProperty, "Boton"); _restablecer.Click += (s, e) => Restablecer();
@@ -93,6 +94,7 @@ namespace MacSuite
             _zona.SetResourceReference(TemplateProperty, "Zona"); _zona.Content = _contenido; derecha.Children.Add(_zona);
             var hoja = new Border { Child = derecha }; hoja.SetResourceReference(Border.BackgroundProperty, "Hoja");
             Grid.SetColumn(hoja, 1); raiz.Children.Add(hoja);
+            var controles = Tema.Controles(this); Grid.SetColumn(controles, 1); raiz.Children.Add(controles);
             Content = raiz;
 
             _lista.Children.Add(Boton(Inicio));
@@ -233,6 +235,8 @@ namespace MacSuite
             _parado = Caja(); _parado.Margin = new Thickness(0, 0, 0, 14); _parado.Visibility = Visibility.Collapsed;
             _parado.Child = Accion(Tema.T("macOS Suite está cerrado", "macOS Suite is closed"), Tema.T("Windows tiene ahora su aspecto normal.", "Windows has its usual look now."), null, _marcha = Pulsar("", async () => await CambiarMarcha(), true));
             _contenido.Children.Add(_parado);
+            _contenido.Children.Add(Seccion(_paginas.Lista.First(x => x.mod != null).mod, Tema.T("Aspecto de todo", "Look of everything"), new List<string> { "general.theme", "general.style" }));
+            var partes = Tema.Texto(Tema.T("Partes", "Parts"), 13, fuerte: true); partes.Margin = new Thickness(4, 0, 0, 7); _contenido.Children.Add(partes);
             var filas = new StackPanel();
             foreach (var p in _paginas.Lista.Where(x => x.parte != null))
             {
@@ -327,6 +331,8 @@ namespace MacSuite
         void Resultados(string busca)
         {
             bool hay = false;
+            var todo = new[] { "general.theme", "general.style" }.Where(k => busca.Split(' ').All(x => Plano(_paginas[k].Buscable + " " + Inicio.Titulo).Contains(x))).ToList();
+            if (todo.Count > 0) { hay = true; _contenido.Children.Add(Seccion(_paginas.Lista.First(x => x.mod != null).mod, Inicio.Titulo, todo, true)); }
             foreach (var p in _paginas.Lista)
             {
                 var ok = p.Todos.Where(k => _paginas.DeEsteWindows(_paginas[k].Si) && busca.Split(' ').All(x => Plano(_paginas[k].Buscable + " " + p.Titulo).Contains(x))).ToList();
@@ -529,9 +535,16 @@ namespace MacSuite
         bool Guardar(Mod mod, Ajuste a, object valor)
         {
             if (Equals(_datos.Leer(mod, a), valor)) return true;  // sin cambios: nada que aplicar
-            try { _datos.Guardar(mod, a, valor); Callar(); Refrescar(); return true; }
+            try { _datos.Guardar(mod, a, valor); if (a.clave == "general.theme") TomarTema(); Callar(); Refrescar(); return true; }
             catch (Exception e) when (e is UnauthorizedAccessException || e is System.Security.SecurityException || e is System.IO.IOException)
             { Avisar(Tema.T("No se pudo guardar: ", "Couldn't save: ") + e.Message); return false; }
+        }
+
+        // El tema de Inicio es también el de esta ventana.
+        void TomarTema()
+        {
+            var t = _datos.Leer(null, _paginas["general.theme"]) as string;
+            Tema.Elegido = t == "dark" ? true : t == "light" ? false : (bool?)null; Tema.Repintar(this);
         }
 
         void Avisar(string t, Action deshacer = null)

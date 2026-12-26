@@ -75,6 +75,7 @@ namespace MacSuite
         {
             var mods = Json<List<ModNuevo>>("mods.json");
             paso(Tema.T("Preparando…", "Getting ready…"), 0.05);
+            bool abiertos = CerrarAjustes();  // los de la versión de antes no conocen las opciones nuevas
             PararServicio();
             Protegida(Carpeta); Protegida(Datos);
             paso(Tema.T("Copiando archivos…", "Copying files…"), 0.2);
@@ -108,6 +109,7 @@ namespace MacSuite
                     using (var k = lm.CreateSubKey($@"{Raiz}\Engine\Mods\{m.id}\Settings"))
                     {
                         PorDefecto(m.id, k, traerAjustes ? AjustesDeWindhawk(lm, m) : null);
+                        EstilosDeAntes(k);
                         if (Compilacion < 22000) k.SetValue("suite.report", 1);  // mientras Windows 10 esté en pruebas
                         // Lo único que puede cambiar quien no es administrador: los ajustes. Nunca qué archivo se carga.
                         var permisos = k.GetAccessControl();
@@ -144,13 +146,24 @@ namespace MacSuite
             EsperarAWindhawk(mods);
             CrearServicio();
             using (var s = new ServiceController(Servicio)) { s.Start(); s.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(40)); }
+            if (abiertos) AbrirAjustes();
             paso(Tema.T("Listo", "Done"), 1);
+        }
+
+        // Si estaban abiertos.
+        static bool CerrarAjustes()
+        {
+            bool alguno = false;
+            foreach (var p in Process.GetProcessesByName(Nombre)) using (p)
+                try { alguno = true; p.CloseMainWindow(); if (!p.WaitForExit(2000)) p.Kill(); }
+                catch (Exception e) when (e is Win32Exception || e is InvalidOperationException) { }  // ya se había cerrado
+            return alguno;
         }
 
         public static void Desinstalar(bool borrarAjustes, Action<string, double> paso)
         {
             paso(Tema.T("Cerrando macOS Suite…", "Closing macOS Suite…"), 0.15);
-            foreach (var p in Process.GetProcessesByName(Nombre)) using (p) { p.CloseMainWindow(); if (!p.WaitForExit(2000)) p.Kill(); }
+            CerrarAjustes();
             PararServicio();
             BorrarServicio();
             paso(Tema.T("Quitando archivos…", "Removing files…"), 0.6);
@@ -208,6 +221,22 @@ namespace MacSuite
                     if (traidos != null && traidos.TryGetValue(clave, out var t2) && t2.GetType() == v.GetType()) k.SetValue(clave, t2);
                     else if (k.GetValue(clave) == null) k.SetValue(clave, v);
                 }
+        }
+
+        // Estilos del Dock que ya no están: el que más se le parece.
+        static void EstilosDeAntes(RegistryKey k)
+        {
+            void Propio(string color, int cantidad) { k.SetValue("dock.color", "custom"); k.SetValue("dock.customColor", color); k.SetValue("dock.amount", cantidad); }
+            switch (k.GetValue("dock.color") as string)
+            {
+                case "auto":
+                    using (var t = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                        k.SetValue("dock.color", Convert.ToInt32(t?.GetValue("SystemUsesLightTheme") ?? 0) != 0 ? "light" : "dark");
+                    break;
+                case "oled": Propio("#000000", 85); break;
+                case "sonoma": Propio("#804822", 50); break;
+                case "accent": k.SetValue("dock.color", "blur"); break;
+            }
         }
 
         static Dictionary<string, object> AjustesDeWindhawk(RegistryKey lm, ModNuevo m)

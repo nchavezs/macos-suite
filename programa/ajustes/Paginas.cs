@@ -54,9 +54,12 @@ namespace MacSuite
         {
             int i = c.IndexOf('='); bool no = c[i - 1] == '!';
             var clave = c.Substring(0, no ? i - 1 : i);
-            var x = clave == "@windows" ? Windows : valor(clave); var v = x is bool b ? (b ? "true" : "false") : x.ToString();
+            var x = clave == "@windows" ? Windows : DeTodos(clave, valor) ?? valor(clave); var v = x is bool b ? (b ? "true" : "false") : x.ToString();
             return c.Substring(i + 1).Split('|').Contains(v) != no;
         });
+        // El estilo elegido en Inicio manda sobre el de cada parte, salvo que sea «Personalizado».
+        static readonly HashSet<string> Estilos = new HashSet<string> { "dock.color", "topbar.style", "launchpad.searchStyle", "notify.style" };
+        static object DeTodos(string clave, Func<string, object> valor) => Estilos.Contains(clave) && valor("general.style") is string e && e != "custom" ? e : null;
         // "10" u "11": hay ajustes que solo existen en uno.
         static readonly string Windows = Compilacion() < 22000 ? "10" : "11";
         static int Compilacion()

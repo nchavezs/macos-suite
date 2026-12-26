@@ -162,7 +162,23 @@ trabajo de:
   - minimize: true
     $name: "Animación Genie al minimizar"
     $description: "Animación de minimizar y restaurar estilo macOS. Opciones en la sección 9."
-  $name: "1 · Activar o desactivar"
+  - theme: auto
+    $name: "Tema"
+    $description: "Claro u oscuro, para todo macOS Suite."
+    $options:
+    - auto: Automático (como Windows)
+    - light: Claro
+    - dark: Oscuro
+  - style: custom
+    $name: "Estilo"
+    $description: "El fondo de la barra, el Dock, el buscador del Launchpad y las notificaciones. Personalizado: cada parte el suyo."
+    $options:
+    - glass: Liquid Glass
+    - blur: Blur
+    - semi: Semitransparente
+    - solid: Sólido
+    - custom: Personalizado
+  $name: "1 · General"
 - topbar:
   - height: 24
     $name: "Alto (20-48 px)"
@@ -170,15 +186,13 @@ trabajo de:
     $name: "Fondo de la barra"
     $options:
     - clear: Transparente (macOS Tahoe)
-    - glass: Franja translúcida
+    - glass: Liquid Glass
+    - blur: Blur
+    - semi: Franja translúcida
   - opacity: 35
     $name: "Intensidad del fondo (0-100)"
-  - theme: auto
-    $name: "Color"
-    $options:
-    - auto: Seguir a Windows
-    - dark: Oscuro
-    - light: Claro
+  - blurAmount: 50
+    $name: "Desenfoque del fondo (0-100)"
   - adaptive: true
     $name: "Tomar el color de la ventana maximizada"
     $description: "La barra se pinta del color de la parte de arriba de la ventana, como MyDockFinder."
@@ -218,16 +232,15 @@ trabajo de:
     $name: Tamaño (0-100)
     $description: "Tamaño base de los iconos y la barra Dock."
   - color: glass
-    $name: Estilo de Color y Cristal
+    $name: Estilo
     $description: "Tonalidad y material de cristal del Dock."
     $options:
-    - auto: Seguir tema de Windows (Auto)
-    - dark: Modo Oscuro Clásico (Dark Glass)
-    - light: Modo Claro Clásico (Light Glass)
-    - oled: Medianoche OLED (Negro Profundo Puro)
-    - sonoma: Sonoma / Sequoia (Ámbar Cálido macOS)
-    - custom: Color Personalizado (Hex / RGBA)
-    - glass: Cristal transparente (casi sin color, con filo de luz)
+    - glass: Liquid Glass (nítido, con filo de luz)
+    - blur: Desenfoque (lo de atrás, muy borroso)
+    - semi: Semitransparente (sin desenfoque)
+    - solid: Sólido (claro u oscuro, según el tema)
+    - custom: Color propio
+    - clear: Sin fondo (solo los iconos)
   - customColor: "#000000"
     $name: Color Personalizado del Dock (Hex)
     $description: "Código de color hexadecimal (ej. #202025, #1E1E2E, #181825) cuando se selecciona Color Personalizado."
@@ -243,12 +256,12 @@ trabajo de:
   - sidePadding: 10
     $name: Relleno Lateral / Padding del Dock (0-40 px)
     $description: "Espacio entre los extremos del Dock y el primer y último icono. 0 los deja casi pegados al borde."
-  - tint: 20
-    $name: Opacidad de Tinte (0-100)
-    $description: "Nivel de tinte sobre el cristal."
-  - blur: 20
-    $name: Desenfoque / Blur (0-100)
-    $description: "Intensidad del desenfoque traslúcido tras el Dock."
+  - amount: 50
+    $name: Cantidad de color (0-100)
+    $description: "50 es lo propio de cada estilo; 100, un color liso."
+  - blurAmount: 50
+    $name: Desenfoque (0-100)
+    $description: "50 es lo propio de cada estilo; 0, nada; 100, lo más borroso."
   $name: "3 · Dock — Apariencia"
 - magnification:
   - amount: 70
@@ -271,9 +284,8 @@ trabajo de:
     $options:
     - adaptive: "Adaptable (igual que el Launchpad)"
     - none: "Original (solo el icono)"
-    - macos_dark: "Tarjeta grafito oscuro"
     - macos_glass: "Tarjeta de cristal"
-    - macos_light: "Tarjeta clara"
+    - macos_card: "Tarjeta clara u oscura, según el tema"
   - iconMask: true
     $name: "Esquinas redondeadas"
     $description: "Recorta los iconos con las esquinas curvas de macOS. Recomendado con cualquier fondo."
@@ -340,12 +352,19 @@ trabajo de:
   - springSpeed: 150
     $name: "Velocidad / Duración de apertura Spring (ms)"
     $description: "Tiempo en milisegúndos de la animación de apertura (100 a 800 ms). Menor valor = más rápido."
+  - searchStyle: glass
+    $name: "Estilo del buscador"
+    $options:
+    - glass: "Liquid Glass"
+    - capsule: "Cápsula (una sola pieza)"
+    - solid: "Sólido (claro u oscuro, según el tema)"
+    - minimal: "Minimalista"
   - blurMode: blur
     $name: "Tipo de desenfoque"
     $options:
     - custom: "Ajustable (usa la intensidad y la opacidad de abajo)"
     - acrylic: "Acrílico (desenfoque medio, más claro y con grano)"
-    - blur: "Cristal ligero (poco desenfoque, se ve lo de atrás)"
+    - blur: "Blur ligero (poco desenfoque, se ve lo de atrás)"
     - none: "Sin desenfoque (solo el color con su opacidad)"
   - blurAmount: 10
     $name: "Intensidad de desenfoque (0 a 100)"
@@ -378,8 +397,7 @@ trabajo de:
     - adaptive: "Adaptable (el fondo sale del propio icono)"
     - none: "Original (sin máscara)"
     - macos_glass: "macOS Vidrio translúcido (Frosted Glass)"
-    - macos_dark: "macOS Vidrio oscuro"
-    - macos_light: "macOS Tarjeta clara"
+    - macos_card: "Tarjeta clara u oscura, según el tema"
   - iconMask: true
     $name: "Máscara Squircle de macOS"
     $description: "Aplica curvatura continua de Apple para redondear los iconos que no tienen borde o son cuadrados"
@@ -488,6 +506,13 @@ trabajo de:
   - longMessages: false
     $name: "Mostrar completos los mensajes largos"
     $description: "La isla crece hacia abajo para que quepa el texto. Desactivado: una sola línea."
+  - style: glass
+    $name: "Fondo de las notificaciones"
+    $options:
+    - glass: Liquid Glass
+    - blur: Blur
+    - semi: Semitransparente
+    - solid: Sólido
   $name: "10 · Notificaciones"
 */
 // ==/WindhawkModSettings==
@@ -564,9 +589,25 @@ inline void Note(PCWSTR format, ...) {
 // Windows 10 has no Taskbar.View, no Fluent icons and no round windows.
 inline DWORD WindowsBuild() { return *(DWORD const volatile*)0x7FFE0260 & 0xFFFF; }  // KUSER_SHARED_DATA.NtBuildNumber
 inline bool IsWindows10() { return WindowsBuild() < 22000; }
+// The colour and the look of all the parts, from the first page of Settings.
+inline std::atomic<int> g_themeWanted{0};  // 0 as Windows, 1 dark, 2 light
+inline std::atomic<int> g_lookWanted{0};   // 0 each part has its own; 1 Liquid Glass, 2 blur, 3 see-through, 4 solid
+inline bool LoadLook() {  // has it changed?
+    auto one = [](PCWSTR name, std::initializer_list<PCWSTR> values) {
+        PCWSTR now = Wh_GetStringSetting(name);
+        int found = 0, i = 0;
+        for (PCWSTR v : values) if (++i; !wcscmp(now, v)) found = i;
+        Wh_FreeStringSetting(now);
+        return found;
+    };
+    const int theme = one(L"general.theme", {L"dark", L"light"}), look = one(L"general.style", {L"glass", L"blur", L"semi", L"solid"});
+    const bool recoloured = g_themeWanted.exchange(theme) != theme;
+    return g_lookWanted.exchange(look) != look || recoloured;
+}
 // Is Windows' own part (taskbar, Start) in light? Before 1903 it has no colour of its own and
 // what that value says means nothing: the one of the programs is what the user chose.
 inline bool SystemIsLight() {
+    if (const int chosen = g_themeWanted) return chosen == 2;
     DWORD light = 0, size = sizeof(light);
     RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
                  WindowsBuild() < 18362 ? L"AppsUseLightTheme" : L"SystemUsesLightTheme", RRF_RT_REG_DWORD, nullptr, &light, &size);
@@ -589,7 +630,22 @@ inline bool OwnDock() {
 constexpr WCHAR kOwnDockClass[] = L"MacSuite.Dock10", kOwnDockPlate[] = L"MacSuite.Dock10Plate", kOwnDockInput[] = L"MacSuite.Dock10Input";
 // On the first: how far from the edge of the screen its icons' middle is, and (x 65536) how wide they are.
 constexpr WCHAR kOwnDockIcons[] = L"MacSuite.Dock10Icons";
+// Also on it: how much of the screen it takes when it is out, whether it keeps that place or not.
+constexpr WCHAR kOwnDockRoom[] = L"MacSuite.Dock10Room";
 constexpr WCHAR kDockManagedProp[] = L"MacSuite.DockAlwaysShown";
+// To the last one: what is behind the glass is about to change in every frame, for so many ms.
+constexpr UINT kDockFollow = WM_APP + 10;
+
+// The own Dock over everything, all of it at once and from the top down: with the glass first,
+// for a frame it was over the icons, and blurred them. (Without `glass`: it stays where it is.)
+inline void RaiseOwnDock(HWND input, HWND icons, HWND glass) {
+    constexpr UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+    HDWP all = BeginDeferWindowPos(3);
+    if (all) all = DeferWindowPos(all, input, HWND_TOPMOST, 0, 0, 0, 0, flags);
+    if (all) all = DeferWindowPos(all, icons, input, 0, 0, 0, 0, flags);
+    if (all && glass) all = DeferWindowPos(all, glass, icons, 0, 0, 0, 0, flags);
+    if (all) EndDeferWindowPos(all);
+}
 
 // Splits the rows of a picture among a few of the processor's cores. The caller
 // works too, and only waits for those that did start: in a program whose thread
@@ -697,6 +753,8 @@ static bool JoinThread(HANDLE thread, DWORD ms = 4000) {
 }
 // Set by the Dock on each app window: its icon's screen x, plus 0x10000.
 constexpr WCHAR kIconXProp[] = L"MacSuite.IconX";
+// The same, but where it is seen right now: the icons move aside as the pointer magnifies them.
+constexpr WCHAR kIconNowProp[] = L"MacSuite.IconNow";
 // Sent to the Dock by a genie that starts, from whatever program it is in: a hidden Dock
 // comes out for as many ms as wParam says, so that the window has an icon to go to.
 constexpr UINT kRevealDock = WM_APP + 0x3D2;
@@ -1179,7 +1237,9 @@ static HWND GenieAnchor(HWND ghost, HWND anchor) {
     return lowest ? lowest : anchor;
 }
 
-static void PlaceGenieFrame(HWND ghost, const DockLocation& dock, bool firstFrame) {
+// `behind`: under the glass of the own Dock too, where the window itself was. As wide as it
+// is, over the glass it would hide it.
+static void PlaceGenieFrame(HWND ghost, const DockLocation& dock, bool firstFrame, bool behind = false) {
     HWND material = dock.window ? (HWND)GetPropW(dock.window, L"WinMac.Dock.GenieMaterial.v3") : nullptr;
     DWORD artworkPid = 0, materialPid = 0;
     HWND anchor = nullptr;
@@ -1192,7 +1252,8 @@ static void PlaceGenieFrame(HWND ghost, const DockLocation& dock, bool firstFram
         // Just below the taskbar, so the window pours into the Dock instead of
         // covering it. A taskbar that isn't topmost would drag the ghost down
         // behind other windows.
-        HWND tray = FindWindowW(suite::kOwnDockClass, nullptr);
+        HWND tray = behind ? FindWindowW(suite::kOwnDockPlate, nullptr) : nullptr;
+        if (!tray || !IsWindowVisible(tray)) behind = false, tray = FindWindowW(suite::kOwnDockClass, nullptr);
         if (!tray || !IsWindowVisible(tray)) tray = FindTaskbarForMonitor(MonitorFromWindow(ghost, MONITOR_DEFAULTTONEAREST));
         if (tray && IsWindowVisible(tray) &&
             (GetWindowLongPtrW(tray, GWL_EXSTYLE) & WS_EX_TOPMOST))
@@ -1205,9 +1266,14 @@ static void PlaceGenieFrame(HWND ghost, const DockLocation& dock, bool firstFram
                              SWP_NOACTIVATE | SWP_NOOWNERZORDER | (firstFrame ? SWP_SHOWWINDOW : 0));
     }
     if (firstFrame && !below) ShowWindow(ghost, SW_SHOWNOACTIVATE);
+    // (Windows tells it too, but some frames later.)
+    if (firstFrame) if (HWND dockInput = FindWindowW(suite::kOwnDockInput, nullptr)) PostMessageW(dockInput, suite::kDockFollow, 400, 0);
     // The glass of the own Dock goes under it: the top bars, which it also has to be under, may
-    // have left it below that.
-    if (HWND glass = below ? FindWindowW(suite::kOwnDockPlate, nullptr) : nullptr) {
+    // have left it below that. (Not for one that is only getting ready, cloaked: a click on the
+    // Dock makes one, and the glass went down with it, under the Launchpad.)
+    DWORD cloaked = 0;
+    DwmGetWindowAttribute(ghost, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+    if (HWND glass = below && !behind && !cloaked ? FindWindowW(suite::kOwnDockPlate, nullptr) : nullptr) {
         HWND w = ghost;
         for (int i = 0; w && w != glass && i < 40; i++) w = GetWindow(w, GW_HWNDNEXT);
         if (w != glass) SetWindowPos(glass, ghost, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
@@ -3019,6 +3085,7 @@ struct MacGeniePacer {
             period = (LONGLONG)info.qpcRefreshPeriod;
         }
         if (period < perSecond / 500 || period > perSecond / 30) period = perSecond / 60;
+        took = perSecond / 400;  // until one is measured: the first are the biggest
     }
     ~MacGeniePacer() {
         if (timer) CloseHandle(timer);
@@ -3029,6 +3096,34 @@ struct MacGeniePacer {
         LONGLONG left = period - ((now.QuadPart - beat) % period + period) % period;
         // Right on a beat: this frame is already in time for it.
         if (left < perSecond / 2000) left += period;
+        Rest(left);
+    }
+    // For a frame that is ready: until Windows can be given it. It reads the window's picture
+    // on each beat: written meanwhile, half of it was one frame and half the next, and the
+    // funnel was seen torn. So well after the beat (at 1.3 ms, 4 of each 1000 still were; at 2.6, none), only once in each, and never so late
+    // that the next would find it half written.
+    void BeforeShowing() {
+        LARGE_INTEGER now;
+        QueryPerformanceCounter(&now);
+        const LONGLONG soon = std::min(perSecond * 26 / 10000, period * 43 / 100), late = std::max(soon + perSecond / 5000, period - perSecond / 1000 - took * 3 / 2);
+        LONGLONG turn = (now.QuadPart - beat) / period, at = (now.QuadPart - beat) % period;
+        if (turn == shown || at > late) turn++, at -= period;
+        if (at < soon) Rest(soon - at);
+        shown = turn;
+        QueryPerformanceCounter(&now);
+        given = now.QuadPart;
+    }
+    void Shown() {  // and how long giving it took, which goes with its size
+        LARGE_INTEGER now;
+        QueryPerformanceCounter(&now);
+        if (given) took = now.QuadPart - given;
+    }
+
+private:
+    LONGLONG shown = 0;  // the beat of the last one
+    LONGLONG given = 0, took = 0;
+
+    void Rest(LONGLONG left) {
         LARGE_INTEGER due;
         due.QuadPart = -(left * 10000000 / perSecond);
         if (timer && SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) {
@@ -3167,6 +3262,14 @@ static void MacGenieWarp(MacGenieShape const& s, float tt, float shift, const DW
     }
 }
 
+// Is it still wide where it meets the Dock? (The same arithmetic.)
+static bool MacGenieWide(MacGenieShape const& s, float tt) {
+    const float bend = MacGenieSmooth(tt / 0.45f), farFrom = s.dockAbove ? s.bottom : s.top;
+    const float span = s.dockY - farFrom, wide = s.right - s.left;
+    const float along = span != 0.0f ? 1.0f - s.neck / fabsf(span) : 1.0f;  // at the glass' edge
+    return wide + (s.neck - wide) * bend * MacGenieSmooth(along) > 2.2f * s.neck;
+}
+
 // The part of the canvas MacGenieWarp may draw on (the same arithmetic): the
 // funnel's sides run from its width at one end to its width at the other.
 static RECT MacGenieWarpBox(MacGenieShape const& s, float tt, float shift, int canvasW, int canvasH,
@@ -3285,8 +3388,10 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
     int boundRight  = ((origLeft + W) > dockX ? (origLeft + W) : dockX) + 2;
     // Span from the dock edge up/down to the window so a top taskbar (dock above
     // the window) is inside the canvas instead of below the box.
-    boundLeft = std::min(boundLeft, (int)floorf(dockX - neckW * 0.5f));
-    boundRight = std::max(boundRight, (int)ceilf(dockX + neckW * 0.5f));
+    // (And as far as its icon may move aside meanwhile, see `iconNow`.)
+    const float aside = ownIcons ? (ownIcons >> 16) * 2.5f : 0;
+    boundLeft = std::min(boundLeft, (int)floorf(dockX - neckW * 0.5f - aside));
+    boundRight = std::max(boundRight, (int)ceilf(dockX + neckW * 0.5f + aside));
     int boundTop    = std::min<int>(origTop, (int)dockY);
     int boundBottom = std::max<int>(origTop + H, (int)dockY);
     // The Dock endpoint offset moves every row by up to dockOffsetY.
@@ -3351,6 +3456,14 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
     }
     const double totalMs = (double)data->durationMs;
 
+    // Its icon moves aside while the pointer goes over the Dock, and the funnel with it. The
+    // last known place, when the window that says it has gone.
+    float iconNow = dockXf;
+    auto followIcon = [&] {
+        const INT_PTR now = ownIcons ? (INT_PTR)GetPropW(data->hRealWnd, suite::kIconNowProp) : 0;
+        if (now) iconNow = std::clamp((float)(now - 0x10000), dockXf - aside, dockXf + aside);
+        return iconNow;
+    };
 
     // Time-based progress; frames paced at 2x refresh below (no per-frame
     // DwmFlush, same as the modern engine, so the classic warp hits the same
@@ -3400,7 +3513,7 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
 
             const MacGenieShape shape{(float)origLeft,        (float)origTop,
                                       (float)(origLeft + W),  (float)(origTop + H),
-                                      dockXf,                 dockY,
+                                      followIcon(),           dockY,
                                       neckW,                  dockAbove};
             const float shift = dockOffsetY * MacGenieSmooth(tt);
             if (gpu) {
@@ -3443,12 +3556,14 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
                 const bool part = !firstFrame && bf.SourceConstantAlpha == shownAlpha && !IsRectEmpty(&changed);
                 info.prcDirty = part ? &changed : nullptr;
                 shownAlpha = bf.SourceConstantAlpha;
+                if (!firstFrame) pacer.BeforeShowing();
                 if (!UpdateLayeredWindowIndirect(hGhost, &info)) {
                     UpdateLayeredWindow(hGhost, hScreenDC, &ptDst, &sz, hCanvasDC, &ptSrc, 0, &bf, ULW_ALPHA);
                 }
+                pacer.Shown();
             }
 
-            PlaceGenieFrame(hGhost, data->dock, firstFrame);
+            PlaceGenieFrame(hGhost, data->dock, firstFrame, MacGenieWide(shape, tt));
 
             if (lastFrame && data->game && !data->deferredMinimize && !landed.Over(data)) {
                 if (data->hFirstFrameShown) SetEvent(data->hFirstFrameShown);
@@ -3483,10 +3598,9 @@ DWORD WINAPI MacGenieAnimThreadClassic(LPVOID lpParam) {
                 if (data->hFirstFrameShown) SetEvent(data->hFirstFrameShown);
             }
 
-            // One frame for each refresh of the screen, evenly spaced: sleep to
-            // the screen's next beat. (Waiting for composition, DwmFlush, often
-            // takes two.)
-            pacer.Wait();
+            // One frame for each refresh of the screen: the next is drawn at once, and waits,
+            // ready, for its turn (see MacGeniePacer). (Waiting for composition, DwmFlush,
+            // often takes two.)
         }
     }
 
@@ -3970,6 +4084,11 @@ struct MacGenieGiven {
     bool bare;  // see MacGenieAnimData
 };
 static thread_local MacGenieGiven const* g_given = nullptr;
+#ifdef _WIN64
+static std::shared_ptr<MacGenieGpu> MacGenieCard(bool prepare);
+#else
+static std::shared_ptr<MacGenieGpu> MacGenieCard(bool) { return nullptr; }
+#endif
 
 // Nothing at all in it: one single colour everywhere. A dark window with a few
 // things on it (Camera, a terminal) is a picture like any other.
@@ -4267,7 +4386,11 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
         RECT trayRect{};
         HWND clickTray = FindTaskbarForMonitor(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST));
         bool onTaskbar = clickTray && GetWindowRect(clickTray, &trayRect) && PtInRect(&trayRect, pt);
-        if (onTaskbar || (!suite::g_dockEnabled && !PtInRect(&workArea, pt))) {
+        // The Dock says where each icon is: the pointer is only needed without it. (It was asked
+        // first, and the genie went to the pointer, wherever on the Dock it was.)
+        INT_PTR published = g_given ? g_given->iconX : (INT_PTR)GetPropW(hWnd, suite::kIconNowProp);
+        if (!published) published = (INT_PTR)GetPropW(hWnd, suite::kIconXProp);
+        if (!published && (onTaskbar || (!suite::g_dockEnabled && !PtInRect(&workArea, pt)))) {
             learnedTargetX = pt.x;                        // steal the click X
             std::lock_guard<std::mutex> lock(g_CacheMutex);
             g_IconPositions[hWnd] = learnedTargetX;       // remember it for this window
@@ -4279,7 +4402,6 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
             //    GetTaskbarButtonX still falls back to the per-window / per-process cache
             //    (including a position learned from an earlier taskbar click) internally
             //    if UIA can't match, so nothing is lost.
-            INT_PTR published = g_given ? g_given->iconX : (INT_PTR)GetPropW(hWnd, suite::kIconXProp);
             if (published) {
                 learnedTargetX = (int)(published - 0x10000);
             } else if (suite::g_dockEnabled) {
@@ -4301,7 +4423,7 @@ bool StartMacGenieAnim(HWND hWnd, BOOL rising, LONG_PTR originalExStyle,
     data->height = h;
     data->isRising = rising;
     data->game = g_given && !isClosing;
-    if (g_given) data->gpu = g_given->gpu;
+    data->gpu = g_given ? g_given->gpu : MacGenieCard(!isClosing);
     if (g_given) data->veil = g_given->veil;
     data->bare = g_given && g_given->bare;
     data->targetDockX = learnedTargetX;
@@ -4805,7 +4927,7 @@ static HWND StoreAppCover(MacGenieGiven const& shot, HWND hWnd) {
     }
     MacGenieSetDwmTransitions(cover, FALSE);
     MacGenieSetCloak(cover, TRUE);
-    PlaceGenieFrame(cover, DockLocation{}, TRUE);  // under the taskbar, like the genie
+    PlaceGenieFrame(cover, DockLocation{}, TRUE, true);  // under the taskbar, like the genie
     return cover;
 }
 
@@ -5371,6 +5493,9 @@ float4 PS(float4 at : SV_Position) : SV_Target {
             return false;
         }
         ID3D11DeviceContext* c = m_context.get();
+        // Another genie of this program may be drawing: all of one, and then the other.
+        auto many = m_context.try_as<ID3D10Multithread>();
+        if (many) many->Enter();
         c->UpdateSubresource(m_now.get(), 0, nullptr, now, 0, 0);
         const float clear[4]{};
         c->ClearRenderTargetView(target.get(), clear);
@@ -5389,6 +5514,7 @@ float4 PS(float4 at : SV_Position) : SV_Target {
         c->PSSetShaderResources(0, 1, views);
         c->PSSetSamplers(0, 1, samplers);
         c->Draw(3, 0);
+        if (many) many->Leave();
         return SUCCEEDED(m_chain->Present(1, 0));
     }
 
@@ -5447,6 +5573,74 @@ private:
     RECT m_area{};
     int m_w = 0, m_h = 0;
 };
+
+// ---- The same, for every program ----
+// Drawn by hand, a frame can reach Windows while it is taking the one before, and is seen
+// torn: a few in a thousand. The card's are given whole. But it has to be got ready, which
+// takes a moment and some memory in each program. So the first genie of each goes as it
+// always did; the card is made ready after it, out of its way, and let go when no other
+// has come for a minute.
+struct Card {
+    winrt::com_ptr<ID3D11Device> device;
+    GameGpu::Programs programs;
+};
+[[clang::no_destroy]] static std::mutex g_cardLock;
+static Card* g_card = nullptr;       // under g_cardLock, like the rest
+static bool g_cardComing = false;    // its thread is there
+static bool g_cardRefused = false;   // it can't be had here
+static ULONGLONG g_cardUsed = 0;
+
+static DWORD WINAPI CardThread(void*) {
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    auto over = [] { return g_unloading.load(std::memory_order_relaxed); };
+    for (int i = 0; i < 6 && !over(); i++) Sleep(200);  // the genie that asked is still flying
+    Card* made = nullptr;
+    if (!over()) {
+        try {
+            HMODULE d3d = LoadLibraryExW(L"d3d11.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+            auto create = d3d ? (PFN_D3D11_CREATE_DEVICE)GetProcAddress(d3d, "D3D11CreateDevice") : nullptr;
+            auto card = std::make_unique<Card>();
+            if (create && SUCCEEDED(create(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0,
+                                           D3D11_SDK_VERSION, card->device.put(), nullptr, nullptr))) {
+                if (auto shared = card->device.try_as<ID3D10Multithread>()) shared->SetMultithreadProtected(TRUE);
+                if (GameGpu::Compile(card->device.get(), card->programs)) made = card.release();
+            }
+        } catch (...) {
+        }
+    }
+    {
+        std::lock_guard hold(g_cardLock);
+        g_card = made;
+        g_cardRefused = !made && !over();
+        g_cardUsed = GetTickCount64();
+        if (!made) return g_cardComing = false, 0;
+    }
+    for (;;) {
+        Sleep(500);
+        std::lock_guard hold(g_cardLock);
+        if (!over() && GetTickCount64() - g_cardUsed < 60000 && SUCCEEDED(g_card->device->GetDeviceRemovedReason())) continue;
+        delete std::exchange(g_card, nullptr);  // (a genie still flying keeps what it uses)
+        g_cardComing = false;
+        return 0;
+    }
+}
+
+// (`prepare`: there may be another. Not when the window closes.)
+static std::shared_ptr<MacGenieGpu> MacGenieCard(bool prepare) {
+    std::lock_guard hold(g_cardLock);
+    g_cardUsed = GetTickCount64();
+    if (g_card) {
+        try {
+            auto painter = std::make_shared<GameGpu>(g_card->device);
+            painter->programs = g_card->programs;
+            return painter;
+        } catch (...) {
+            return nullptr;
+        }
+    }
+    if (prepare && !g_cardComing && !g_cardRefused) g_cardComing = MacGenieSpawnWorker(CardThread, nullptr);
+    return nullptr;
+}
 
 // Follows one window. The game thread's only; nothing of it outlives that thread.
 class GameEye {
@@ -6592,6 +6786,7 @@ public:
         }
         m_window = w;
         MacGenieSetCloak(m_veil, FALSE);
+        PlaceGenieFrame(m_veil, DockLocation{}, FALSE);  // now over the glass
         m_up = true;
         if (!IsGameWindow(w) || !Frame(m_frame)) {
             Drop();
@@ -8223,6 +8418,23 @@ void Uninit() {
 // ===========================================================================
 // Launchpad
 // ===========================================================================
+// The Launchpad's way in and out, played by the compositor: see its Motion.
+namespace lpmotion {
+bool Open(ID3D11Device* device, RECT const& area);
+bool Layer(bool front, ID3D11DeviceContext* context, ID3D11Texture2D* from, int width, int height);
+void Show(HWND under, float at);
+void Run(std::vector<float> const& path, float seconds);
+void Hide();
+void Shut();
+}
+namespace dock10 {  // the Dock
+bool BringIfOpen(std::wstring const& id);
+void FollowBehind(UINT ms);
+// Under a window of the Dock's: a bubble of its glass, as clear as `alpha`. False: there is none to be had.
+bool PlaceSheet(HWND over, RECT const& body, float tail, BYTE alpha);
+void HideSheet();
+}
+namespace barplate { void FollowBehind(UINT ms); }  // the top bar
 namespace launchpad {
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 
@@ -8330,6 +8542,8 @@ enum class CategoryFilter { Apps = 0, Games = 1, Frequent = 2, Files = 3 };
 
 struct Settings {
     BlurMode blurMode = BlurMode::Custom;
+    int searchStyle = 0;  // see LookOfBar
+    bool searchLight = false;
     int blurAmount = 60;
     float opacity = 0.3f;
     D2D1_COLOR_F tint{0, 0, 0, 1};
@@ -8392,6 +8606,12 @@ void LoadSettings() {
     g_pageCacheDirty = true;
     g_bgDirty = true;
     Settings s;
+    std::wstring look = GetStringSetting(L"launchpad.searchStyle");
+    const bool light = suite::SystemIsLight();
+    s.searchStyle = look == L"capsule" ? 1 : look == L"solid" || look == L"light" || look == L"dark" ? 2 : look == L"minimal" ? 5 : 0;
+    if (const int all = suite::g_lookWanted) s.searchStyle = all == 1 ? 0 : all == 2 ? 6 : all == 3 ? 7 : 2;
+    // The clear ones only go light if that was asked for: what they are over is mostly dark.
+    s.searchLight = s.searchStyle == 2 || s.searchStyle == 7 ? light : suite::g_themeWanted == 2;
     std::wstring mode = GetStringSetting(L"launchpad.blurMode");
     s.blurMode = mode == L"acrylic" ? BlurMode::Acrylic
                  : mode == L"blur"  ? BlurMode::Blur
@@ -8412,10 +8632,8 @@ void LoadSettings() {
         s.iconStyle = IconStyle::Adaptive;
     } else if (styleStr == L"none") {
         s.iconStyle = IconStyle::None;
-    } else if (styleStr == L"macos_dark") {
-        s.iconStyle = IconStyle::MacosDark;
-    } else if (styleStr == L"macos_light") {
-        s.iconStyle = IconStyle::MacosLight;
+    } else if (styleStr == L"macos_card" || styleStr == L"macos_dark" || styleStr == L"macos_light") {
+        s.iconStyle = light ? IconStyle::MacosLight : IconStyle::MacosDark;
     } else {
         s.iconStyle = IconStyle::MacosGlass;
     }
@@ -8675,6 +8893,7 @@ int g_appsIconPixels;
 HANDLE g_worker;
 std::atomic<bool> g_workerStop;
 std::atomic<HWND> g_wnd;
+std::atomic<int> g_opacity{0};  // that it has been given, of 255: Windows doesn't tell it to the Dock's glass
 
 bool CheckIfGame(const std::wstring& name, const std::wstring& target) {
     std::wstring lowerTarget = ToLower(target);
@@ -9528,7 +9747,11 @@ static void StartFileSearchThread();
 static void ClearFileCaches();
 // Full screen with tabs: search, tabs and the menu button share one capsule.
 bool g_capsuleMode = false;
-D2D1_RECT_F g_capsule{};
+D2D1_RECT_F g_capsule{};                       // from the first of its pieces to the last
+D2D1_RECT_F g_tabsGlass{}, g_clearButton{};    // the piece with the tabs; the cross that empties the search
+bool g_hoverClear = false;
+// The mark of the chosen tab, on its way from the one before.
+struct { bool sliding = false; float left = 0, right = 0; } g_tabMark;
 // The Files tab: a list that scrolls continuously and vertically (the apps stay in pages).
 // Apps with something typed also looks for files...
 static bool FilesAlongside() {
@@ -9788,6 +10011,11 @@ RECT AvailableArea(HMONITOR monitor) {
         (LPARAM)&search);
 
     RECT& a = search.area;
+    // The own Dock comes out over the Launchpad even if it hides or floats the rest of the time.
+    HWND own = FindWindowW(suite::kOwnDockClass, nullptr);
+    if (own && MonitorFromWindow(own, MONITOR_DEFAULTTONULL) == monitor) {
+        a.bottom = std::min<LONG>(a.bottom, mi.rcMonitor.bottom - (int)(INT_PTR)GetPropW(own, suite::kOwnDockRoom));
+    }
     if (a.right - a.left < 200 || a.bottom - a.top < 200) {
         a = mi.rcWork;
     }
@@ -9796,7 +10024,7 @@ RECT AvailableArea(HMONITOR monitor) {
 
 void RaiseDockWindows() {
     std::vector<HWND> windows;
-    for (PCWSTR className : {kDockPlateClass, kDockClass, L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", suite::kOwnDockPlate, suite::kOwnDockClass, suite::kOwnDockInput}) {
+    for (PCWSTR className : {kDockPlateClass, kDockClass, L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd"}) {
         HWND hwnd = nullptr;
         while ((hwnd = FindWindowExW(nullptr, hwnd, className, nullptr))) {
             if (IsWindowVisible(hwnd)) {
@@ -9808,6 +10036,15 @@ void RaiseDockWindows() {
         SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
     }
+    HWND input = FindWindowW(suite::kOwnDockInput, nullptr), icons = FindWindowW(suite::kOwnDockClass, nullptr), glass = FindWindowW(suite::kOwnDockPlate, nullptr);
+    if (input && icons && glass && IsWindowVisible(icons)) suite::RaiseOwnDock(input, icons, glass);
+}
+
+// The lowest window of the own Dock, if it is there: the Launchpad never goes over it, not
+// even for the frame it took to bring the Dock back up.
+HWND OwnDockBottom() {
+    HWND plate = FindWindowW(suite::kOwnDockPlate, nullptr);
+    return plate && IsWindowVisible(plate) && (GetWindowLongPtrW(plate, GWL_EXSTYLE) & WS_EX_TOPMOST) ? plate : nullptr;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -10552,6 +10789,18 @@ float MaxScroll() {
 }
 
 // The macOS layouts: a paged Launchpad full screen, and the "Apps" window.
+PCWSTR TabTitle(int p) {
+    const bool es = IsSpanishLanguage();
+    return p == 0 ? L"Apps" : p == 1 ? (es ? L"Juegos" : L"Games") : p == 2 ? (es ? L"M\u00e1s usadas" : L"Most used") : es ? L"Archivos" : L"Files";
+}
+
+float TabWidth(PCWSTR title, float s) {
+    ComPtr<IDWriteTextLayout> layout;
+    DWRITE_TEXT_METRICS m{};
+    if (g_dwrite && g_pillFormat && SUCCEEDED(g_dwrite->CreateTextLayout(title, (UINT32)wcslen(title), g_pillFormat.Get(), 1000, 40, &layout))) layout->GetMetrics(&m);
+    return std::round(std::max(m.width > 0 ? m.width + 32 * s : 88 * s, 64 * s));
+}
+
 void ComputeMacLayout() {
     Layout& L = g_layout;
     float s = L.scale;
@@ -10614,21 +10863,21 @@ void ComputeMacLayout() {
         float headerBottom = L.search.bottom;
         g_capsuleMode = g_settings.showTabs;
         if (g_capsuleMode) {
-            // One capsule on one line: search | tabs | menu button.
-            float capH = std::round(36 * s), inset = std::round(4 * s);
-            float pillW = std::round(88 * s), gap = std::round(4 * s);
-            float padL = std::round(16 * s), fieldW = std::round(190 * s);
-            float divider = std::round(10 * s), menuW = std::round(46 * s);
-            int tabCount = CapsuleTabs();
-            float tabsW = tabCount * pillW + (tabCount - 1) * gap;
-            float capW = padL + fieldW + divider + tabsW + menuW;
-            float capLeft = std::round((W - capW) / 2);
+            // Two pieces on one line: the search, with its button at the end, and the tabs.
+            // Each tab is as wide as its word: the same air at both sides of all of them.
+            const bool joined = g_settings.searchStyle == 1;  // all in one: closer
+            const float capH = std::round(40 * s), inset = std::round(4 * s), apart = std::round((joined ? 0 : g_settings.searchStyle == 5 ? 22 : 10) * s), fieldW = std::round(272 * s);
+            const int tabCount = CapsuleTabs();
+            float wide[4]{}, tabsW = 2 * inset;
+            for (int p = 0; p < tabCount; p++) tabsW += wide[p] = TabWidth(TabTitle(p), s);
+            const float capW = fieldW + apart + tabsW, capLeft = std::round((W - capW) / 2);
             g_capsule = D2D1::RectF(capLeft, searchTop, capLeft + capW, searchTop + capH);
             // The search field alone, so a click on a tab is not taken for it.
-            L.search = D2D1::RectF(capLeft, searchTop, capLeft + padL + fieldW, searchTop + capH);
-            float x = L.search.right + divider;
-            for (int p = 0; p < tabCount; p++, x += pillW + gap) {
-                g_pillRects[p] = D2D1::RectF(x, searchTop + inset, x + pillW, searchTop + capH - inset);
+            L.search = D2D1::RectF(capLeft, searchTop, capLeft + fieldW, searchTop + capH);
+            g_tabsGlass = D2D1::RectF(L.search.right + apart, searchTop, L.search.right + apart + tabsW, searchTop + capH);
+            float x = g_tabsGlass.left + inset;
+            for (int p = 0; p < tabCount; x += wide[p++]) {
+                g_pillRects[p] = D2D1::RectF(x, searchTop + inset, x + wide[p], searchTop + capH - inset);
             }
             headerBottom = g_capsule.bottom;
         }
@@ -10912,6 +11161,27 @@ float Ease(float t) {
     return 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
 }
 
+// How much of it is there, from `g_appear`, that goes evenly from 0 to 1 and back. It starts
+// gently and settles: what opens or closes at full speed from its first frame, jumps.
+float Settle(float x) {
+    constexpr float k = 7;
+    x = std::clamp(x, 0.0f, 1.0f);
+    static const float all = 1 - (1 + k) * std::exp(-k);
+    return x >= 1 ? 1 : (1 - (1 + k * x) * std::exp(-k * x)) / all;
+}
+float Shown() { return g_closing ? 1 - Settle(1 - g_appear) : Settle(g_appear); }
+
+// Closes, or opens again, from where it is.
+void Turn(bool closing) {
+    const float now = Shown();
+    g_closing = closing;
+    float low = 0, high = 1;
+    for (int i = 0; i < 14 && now > 0 && now < 1; i++) {
+        g_appear = (low + high) / 2;
+        (Shown() < now ? low : high) = g_appear;
+    }
+}
+
 void Close();
 void HideNow();
 void DrawRenameModal();
@@ -11030,6 +11300,67 @@ D2D1_COLOR_F Ink(float alpha) {
                                      : D2D1::ColorF(1, 1, 1, alpha);
 }
 
+static ID2D1StrokeStyle* RoundCaps() {
+    [[clang::no_destroy]] static ComPtr<ID2D1StrokeStyle> style;
+    if (!style && g_d2d) g_d2d->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND), nullptr, 0, &style);
+    return style.Get();
+}
+
+// How the search and the tabs of the full screen look: one of these, to choose in Settings.
+struct BarLook {
+    D2D1_COLOR_F ink, fill, mark;
+    float quiet = 0.82f, hint = 0.72f;       // how strong the words not chosen are, and "Search"
+    bool glass = false, joined = false, bare = false;  // light on its rim; all in one piece; with none: a line under
+};
+BarLook LookOfBar() {
+    using D2D1::ColorF;
+    const bool light = g_settings.searchLight;
+    const D2D1_COLOR_F white = ColorF(1, 1, 1), dark = ColorF(0.09f, 0.10f, 0.13f), none = ColorF(0, 0, 0, 0);
+    switch (g_settings.searchStyle) {
+        case 2:  // solid
+            if (light) return {dark, ColorF(0.965f, 0.968f, 0.978f, 0.96f), ColorF(0, 0, 0, 0.085f), 0.76f, 0.62f};
+            return {white, ColorF(0.110f, 0.115f, 0.135f, 0.94f), ColorF(1, 1, 1, 0.15f), 0.74f, 0.64f};
+        case 5: return {white, none, white, 0.76f, 0.80f, false, false, true};
+        case 6:  // blurred
+            if (light) return {dark, ColorF(1, 1, 1, 0.56f), ColorF(1, 1, 1, 0.72f), 0.84f, 0.70f};
+            return {white, suite::g_themeWanted == 1 ? ColorF(0.09f, 0.09f, 0.12f, 0.38f) : ColorF(1, 1, 1, 0.16f), ColorF(1, 1, 1, 0.20f), 0.84f, 0.78f};
+        case 7:  // see-through
+            if (light) return {dark, ColorF(1, 1, 1, 0.66f), ColorF(1, 1, 1, 0.80f), 0.82f, 0.68f};
+            return {white, ColorF(0.07f, 0.08f, 0.10f, 0.54f), ColorF(1, 1, 1, 0.17f), 0.78f, 0.72f};
+    }
+    const bool joined = g_settings.searchStyle == 1;
+    if (light) return {dark, ColorF(1, 1, 1, 0.50f), ColorF(1, 1, 1, 0.62f), 0.84f, 0.70f, true, joined};
+    return {white, ColorF(0.06f, 0.07f, 0.11f, 0.36f), ColorF(1, 1, 1, 0.19f), 0.84f, 0.76f, true, joined};
+}
+
+// The light on a piece of glass, as on the panels of the top bar: from its top left corner,
+// where it dies away along the edge, and a little back from the opposite one. Never the same
+// all around: that is a frame, not light. And no shadows.
+void BarLight(D2D1_RECT_F r, float s, float much) {
+    const float radius = (r.bottom - r.top) / 2, line = std::max(1.0f, 0.9f * s), reach = 3.2f * radius;
+    auto stroke = [&](D2D1_POINT_2F from, D2D1_POINT_2F to, float bright, float in, float wide) {
+        D2D1_GRADIENT_STOP stops[] = {{0, D2D1::ColorF(1, 1, 1, bright)}, {0.45f, D2D1::ColorF(1, 1, 1, bright * 0.36f)}, {1, D2D1::ColorF(1, 1, 1, 0)}};
+        ComPtr<ID2D1GradientStopCollection> all;
+        ComPtr<ID2D1LinearGradientBrush> brush;
+        if (FAILED(g_target->CreateGradientStopCollection(stops, 3, &all)) ||
+            FAILED(g_target->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(from, to), all.Get(), &brush))) return;
+        g_target->DrawRoundedRectangle(D2D1::RoundedRect({r.left + in, r.top + in, r.right - in, r.bottom - in}, radius - in, radius - in), brush.Get(), wide);
+    };
+    const D2D1_POINT_2F lamp{r.left, r.top}, away{r.left + reach, r.bottom}, back{r.right, r.bottom}, home{r.right - reach, r.top};
+    stroke(lamp, away, 0.10f * much, 2.6f * s, 5 * s);  // inside, where the glass is thick
+    stroke(back, home, 0.07f * much, 2.6f * s, 5 * s);
+    g_brush->SetColor(D2D1::ColorF(1, 1, 1, 0.07f * much));
+    g_target->DrawRoundedRectangle(D2D1::RoundedRect({r.left + line / 2, r.top + line / 2, r.right - line / 2, r.bottom - line / 2}, radius - line / 2, radius - line / 2), g_brush.Get(), line);
+    stroke(lamp, away, 0.62f * much, line / 2, line);
+    stroke(back, home, 0.40f * much, line / 2, line);
+}
+
+void BarPiece(D2D1_RECT_F r, float s) {
+    const BarLook look = LookOfBar();
+    if (look.fill.a > 0) Fill(r, look.fill, (r.bottom - r.top) / 2);
+    if (look.glass) BarLight(r, s, 1);
+}
+
 void DrawMacSearch() {
     const Layout& L = g_layout;
     float s = L.scale;
@@ -11065,42 +11396,104 @@ void DrawMacSearch() {
             g_target->DrawLine({caret, cy - 11 * s}, {caret, cy + 11 * s}, g_brush.Get(), 2 * s);
         }
     } else {
-        // In capsule mode the glass is the whole capsule, with a divider after the field.
-        D2D1_RECT_F glass = g_capsuleMode ? g_capsule : r;
-        float radius = (glass.bottom - glass.top) / 2;
-        Fill(glass, D2D1::ColorF(1, 1, 1, 0.16f), radius);
-        g_brush->SetColor(D2D1::ColorF(1, 1, 1, 0.24f));
-        g_target->DrawRoundedRectangle(D2D1::RoundedRect(glass, radius, radius), g_brush.Get(), 1);
-        if (g_capsuleMode) {
-            float dx = r.right + std::round(5 * s);
-            g_brush->SetColor(D2D1::ColorF(1, 1, 1, 0.28f));
-            g_target->DrawLine({dx, cy - 9 * s}, {dx, cy + 9 * s}, g_brush.Get(), 1);
+        const BarLook look = LookOfBar();
+        auto ink = [&](float a) { return D2D1::ColorF(look.ink.r, look.ink.g, look.ink.b, a); };
+        if (!look.bare) BarPiece(look.joined && g_capsuleMode ? g_capsule : r, s);
+        const float cx = r.left + 19 * s;
+        g_brush->SetColor(ink(0.9f));
+        g_target->DrawEllipse(D2D1::Ellipse({cx, cy - 1 * s}, 5.25f * s, 5.25f * s), g_brush.Get(), 1.6f * s);
+        g_target->DrawLine({cx + 3.8f * s, cy + 2.8f * s}, {cx + 7.6f * s, cy + 6.6f * s}, g_brush.Get(), 1.6f * s, RoundCaps());
+        g_clearButton = {};
+        const bool typed = !g_query.empty();
+        const float textLeft = r.left + 36 * s, textRight = r.right - 40 * s;
+        std::wstring value = typed ? g_query : std::wstring(i18n.searchPlaceholder);
+        ComPtr<IDWriteTextLayout> layout;
+        g_dwrite->CreateTextLayout(value.c_str(), (UINT32)value.size(), g_searchFormat.Get(), std::max(1.0f, textRight - textLeft), r.bottom - r.top, &layout);
+        if (layout) {
+            DWRITE_TEXT_METRICS m{};
+            layout->GetMetrics(&m);
+            // What is typed goes here from the first moment: the caret says so.
+            const float caret = std::round(typed ? std::min(textLeft + m.widthIncludingTrailingWhitespace + 1.5f * s, textRight) : textLeft - 1 * s);
+            g_brush->SetColor(ink(typed ? 1.0f : look.hint));
+            g_target->DrawTextLayout({textLeft + (typed ? 0 : 4 * s), r.top}, layout.Get(), g_brush.Get());
+            Fill({caret, cy - 8.5f * s, caret + std::max(1.0f, 1.5f * s), cy + 8.5f * s}, look.glass || look.fill.a > 0.5f ? D2D1::ColorF(0.25f, 0.62f, 1.0f) : ink(1), 0.75f * s);  // (blue is lost on the bare background)
         }
-        float cx = r.left + 17 * s;
-        g_brush->SetColor(D2D1::ColorF(1, 1, 1, 0.8f));
-        g_target->DrawEllipse(D2D1::Ellipse({cx, cy - 1 * s}, 5 * s, 5 * s), g_brush.Get(), 1.5f * s);
-        g_target->DrawLine({cx + 3.5f * s, cy + 2.5f * s}, {cx + 7.5f * s, cy + 6.5f * s},
-                           g_brush.Get(), 1.5f * s);
-        D2D1_RECT_F text{r.left + 30 * s, r.top, r.right - (g_capsuleMode ? 4 : 34) * s, r.bottom};
-        std::wstring value = g_query.empty() ? std::wstring(i18n.searchPlaceholder) : g_query;
-        g_brush->SetColor(D2D1::ColorF(1, 1, 1, g_query.empty() ? 0.6f : 0.97f));
-        g_target->DrawText(value.c_str(), (UINT32)value.size(), g_searchFormat.Get(), text,
-                           g_brush.Get());
+        if (typed && g_capsuleMode) {
+            const float x = r.right - 20 * s, k = 3.2f * s;
+            g_clearButton = D2D1::RectF(x - 14 * s, r.top, r.right, r.bottom);
+            g_brush->SetColor(ink(g_hoverClear ? 0.95f : 0.7f));
+            g_target->FillEllipse(D2D1::Ellipse({x, cy}, 8 * s, 8 * s), g_brush.Get());
+            g_brush->SetColor(look.ink.r > 0.5f ? D2D1::ColorF(0.2f, 0.22f, 0.27f) : D2D1::ColorF(1, 1, 1));
+            // (in the place of the three dots, that have nothing to say meanwhile)
+            g_target->DrawLine({x - k, cy - k}, {x + k, cy + k}, g_brush.Get(), 1.5f * s, RoundCaps());
+            g_target->DrawLine({x - k, cy + k}, {x + k, cy - k}, g_brush.Get(), 1.5f * s, RoundCaps());
+        }
     }
 
-    // Three dots: the Spotlight button.
-    float bx = MacWindow() ? r.right + 24 * s
-                           : (g_capsuleMode ? g_capsule.right - 24 * s : r.right - 18 * s);
-    g_spotlightBtnRect = D2D1::RectF(bx - 14 * s, cy - 11 * s, bx + 14 * s, cy + 11 * s);
-    if (g_hoverSpotlight) Fill(g_spotlightBtnRect, Ink(0.14f), 11 * s);
-    g_brush->SetColor(Ink(0.75f));
+    // Three dots: the Spotlight button, at the end of the search.
+    const BarLook look = LookOfBar();
+    const bool round_ = !MacWindow() && g_capsuleMode;
+    const float side = (r.bottom - r.top) / 2, bx = MacWindow() ? r.right + 24 * s : round_ ? r.right - side : r.right - 18 * s;
+    g_spotlightBtnRect = round_ ? D2D1::RectF(bx - side, r.top, bx + side, r.bottom) : D2D1::RectF(bx - 14 * s, cy - 11 * s, bx + 14 * s, cy + 11 * s);
+    if (round_ && !g_query.empty()) {
+        g_spotlightBtnRect = {};
+        return;
+    }
+    if (g_hoverSpotlight) Fill(round_ ? D2D1::RectF(bx - side + 5 * s, r.top + 5 * s, bx + side - 5 * s, r.bottom - 5 * s) : g_spotlightBtnRect, round_ ? D2D1::ColorF(look.ink.r, look.ink.g, look.ink.b, 0.14f) : Ink(0.14f), round_ ? side - 5 * s : 11 * s);
+    g_brush->SetColor(MacWindow() ? Ink(0.75f) : D2D1::ColorF(look.ink.r, look.ink.g, look.ink.b, g_hoverSpotlight ? 1.0f : 0.75f));
     for (int i = -1; i <= 1; i++) {
-        g_target->FillEllipse(D2D1::Ellipse({bx + i * 6 * s, cy}, 1.8f * s, 1.8f * s), g_brush.Get());
+        g_target->FillEllipse(D2D1::Ellipse({bx + i * (round_ ? 5 : 6) * s, cy}, (round_ ? 1.5f : 1.8f) * s, (round_ ? 1.5f : 1.8f) * s), g_brush.Get());
     }
 }
 
 void DrawSearchBox() {
     DrawMacSearch();
+}
+
+// The tabs of the full screen, and a mark on the chosen one: a clearer drop of the same glass.
+// The words are written twice, and the strong ones only show where the mark is: as it slides,
+// each letter lights up just when it goes by.
+void DrawTabs(float s) {
+    const int count = CapsuleTabs();
+    const BarLook look = LookOfBar();
+    if (!look.joined && !look.bare) BarPiece(g_tabsGlass, s);
+    D2D1_RECT_F mark = g_pillRects[std::clamp((int)g_categoryFilter, 0, count - 1)];
+    if (look.joined) Fill({g_tabsGlass.left - std::max(1.0f, std::round(s)), g_tabsGlass.top + 12 * s, g_tabsGlass.left, g_tabsGlass.bottom - 12 * s}, D2D1::ColorF(look.ink.r, look.ink.g, look.ink.b, 0.20f));
+    if (g_tabMark.sliding) {
+        const float at_rest = mark.right - mark.left;
+        mark.left = g_tabMark.left, mark.right = g_tabMark.right;
+        const float thinner = std::clamp((mark.right - mark.left - at_rest) * 0.06f, 0.0f, 3 * s);  // as it is pulled along
+        mark.top += thinner, mark.bottom -= thinner;
+    }
+    const float radius = (mark.bottom - mark.top) / 2;
+    auto words = [&](bool chosen) {
+        for (int p = 0; p < count; p++) {
+            g_brush->SetColor(chosen ? look.ink : D2D1::ColorF(look.ink.r, look.ink.g, look.ink.b, g_hoverPill == p ? 1.0f : look.quiet));
+            g_target->DrawText(TabTitle(p), (UINT32)wcslen(TabTitle(p)), g_pillFormat.Get(), g_pillRects[p], g_brush.Get());
+        }
+    };
+    if (g_hoverPill >= 0 && g_hoverPill < count && g_hoverPill != (int)g_categoryFilter && !look.bare) Fill(g_pillRects[g_hoverPill], D2D1::ColorF(look.ink.r, look.ink.g, look.ink.b, look.ink.r > 0.5f ? 0.12f : 0.07f), radius);
+    words(false);
+    if (look.bare) Fill({mark.left + 14 * s, mark.bottom - 1 * s, mark.right - 14 * s, mark.bottom + 1.5f * s}, look.mark, 1.25f * s);
+    else Fill(mark, look.mark, radius);
+    if (look.glass) BarLight(mark, s, 0.75f);
+    g_target->PushAxisAlignedClip(mark, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    words(true);
+    g_target->PopAxisAlignedClip();
+}
+
+// The mark goes to its tab: the side in front runs, the one behind follows, and it stretches
+// on the way, as a drop would. From wherever it is, if another was chosen meanwhile.
+bool SlideTabMark(float dt) {
+    if (!g_tabMark.sliding) return false;
+    dt = std::min(dt, 0.012f);  // choosing another list takes a moment: after it, all of the way is seen
+    const D2D1_RECT_F& to = g_pillRects[std::clamp((int)g_categoryFilter, 0, 3)];
+    const bool right = to.left + to.right > g_tabMark.left + g_tabMark.right;
+    auto go = [&](float& now, float end, bool ahead) { now += (end - now) * (1 - std::exp(-dt * (ahead ? 34.0f : 21.0f))); };
+    go(g_tabMark.left, to.left, !right);
+    go(g_tabMark.right, to.right, right);
+    if (std::fabs(g_tabMark.left - to.left) < 0.4f && std::fabs(g_tabMark.right - to.right) < 0.4f) g_tabMark.sliding = false;
+    return true;  // the last one too, in its place
 }
 
 void DrawCategoryTabs() {
@@ -11109,25 +11502,18 @@ void DrawCategoryTabs() {
     }
     {
         float s = g_layout.scale;
-        bool spanish = IsSpanishLanguage();
-        const PCWSTR titles[4] = {L"Apps", spanish ? L"Juegos" : L"Games",
-                                  spanish ? L"M\u00e1s usadas" : L"Most used",
-                                  spanish ? L"Archivos" : L"Files"};
+        if (g_capsuleMode) return DrawTabs(s);
         for (int p = 0; p < (g_capsuleMode ? CapsuleTabs() : 3); p++) {
             const D2D1_RECT_F& r = g_pillRects[p];
             bool selected = (int)g_categoryFilter == p;
             float a = selected ? (g_macLight ? 0.85f : 0.24f)
                                : (g_hoverPill == p ? (g_macLight ? 0.6f : 0.16f)
                                                    : (g_macLight ? 0.42f : 0.09f));
-            if (g_capsuleMode) {
-                // Inside the capsule only the chosen tab (and the hovered one) has a fill.
-                a = selected ? 0.26f : (g_hoverPill == p ? 0.12f : 0.0f);
-            }
             if (a > 0.0f) {
-                Fill(r, D2D1::ColorF(1, 1, 1, a), g_capsuleMode ? (r.bottom - r.top) / 2 : 7 * s);
+                Fill(r, D2D1::ColorF(1, 1, 1, a), 7 * s);
             }
             g_brush->SetColor(Ink(selected ? 0.95f : 0.72f));
-            g_target->DrawText(titles[p], (UINT32)wcslen(titles[p]), g_pillFormat.Get(), r,
+            g_target->DrawText(TabTitle(p), (UINT32)wcslen(TabTitle(p)), g_pillFormat.Get(), r,
                                g_brush.Get());
         }
     }
@@ -12798,10 +13184,96 @@ bool g_restoreOnly = false, g_restoreOk = false;
 
 static void NoteDrawn();
 
+void DrawFullBackground(float W, float H) {
+    if (g_settings.blurMode != BlurMode::None) {
+        if (ID2D1Bitmap* bitmap = GetBackdropBitmap()) {
+            g_target->DrawBitmap(
+                bitmap, D2D1::RectF(0, 0, W, H), 1,
+                D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
+                D2D1::RectF(0, 0, (float)g_backdropImage.width,
+                            (float)g_backdropImage.height));
+        }
+        Fill(D2D1::RectF(0, 0, W, H), Alpha(g_settings.tint, TintOpacity()));
+        FillGrain(D2D1::RectF(0, 0, W, H), 0);
+    } else {
+        Fill(D2D1::RectF(0, 0, W, H), Alpha(g_settings.tint, g_settings.opacity));
+    }
+}
+
+// ---- Motion: the way in and out of the full screen ----
+// Windows can't take a new picture of the whole screen for each of its frames: some of them
+// were seen late or not at all. So it is given two, once (the background, and what is on it),
+// and the compositor itself fades and scales them, over this window, that stays unseen.
+bool g_moving = false;
+int g_motionWait = 0;        // frames until they are surely on the screen, and this can go from under them
+double g_motionStart = 0;
+float g_motionFrom = 0, g_motionSeconds = 0;
+
+static bool MotionLayer(bool front) {
+    const Layout& L = g_layout;
+    if (!BeginOn(g_surface, RECT{0, 0, L.width, L.height})) return false;
+    g_target->BeginDraw();
+    g_target->SetTransform(D2D1::Matrix3x2F::Identity());
+    g_target->Clear(D2D1::ColorF(0, 0, 0, 0.0f));
+    if (front) {
+        DrawSearchBox();
+        DrawCategoryTabs();
+        DrawGrid();
+        DrawPageDots();
+        DrawIconBatch();
+    } else {
+        DrawFullBackground((float)L.width, (float)L.height);
+    }
+    return SUCCEEDED(g_target->EndDraw()) && lpmotion::Layer(front, g_gpu.context.Get(), g_gpu.canvas.Get(), L.width, L.height);
+}
+
+// From where it is to the end, whichever it goes to.
+static void PlayMotion() {
+    const float from = g_appear, to = g_closing ? 0.0f : 1.0f;
+    std::vector<float> path(33);
+    for (size_t i = 0; i < path.size(); i++) {
+        g_appear = from + (to - from) * i / (path.size() - 1);
+        path[i] = Shown();
+    }
+    g_appear = from;
+    g_motionFrom = from;
+    g_motionSeconds = std::fabs(to - from) * (g_closing ? 0.16f : std::max(0.05f, g_settings.springSpeed / 1000.0f));
+    g_motionStart = Now();
+    lpmotion::Run(path, std::max(0.001f, g_motionSeconds));
+}
+
+static bool StartMotion() {
+    if (g_moving) {
+        if (!g_motionWait) PlayMotion();
+        return true;
+    }
+    if (!MacFull() || !g_settings.springAnim || !g_appsLoaded || g_renameModal.open || g_contextMenu.open || g_hold.active || g_xf.active ||
+        !EnsureTarget() || g_dcTarget || !EnsureSurface(g_surface, g_layout.width, g_layout.height)) {
+        return false;
+    }
+    if (!lpmotion::Open(g_gpu.device.Get(), g_layout.area) || !MotionLayer(false) || !MotionLayer(true)) return false;
+    lpmotion::Show(OwnDockBottom(), Shown());
+    g_moving = true;
+    g_motionWait = g_closing ? 3 : 0;  // closing, this is still seen under them
+    if (!g_motionWait) PlayMotion();
+    return true;
+}
+
+// Without a new picture.
+static void OnlyOpacity(BYTE alpha) {
+    g_opacity = alpha;
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, alpha, AC_SRC_ALPHA};
+    UPDATELAYEREDWINDOWINFO info{};
+    info.cbSize = sizeof(info);
+    info.pblend = &blend;
+    info.dwFlags = ULW_ALPHA;
+    for (HWND w : {(HWND)g_wnd, g_strip}) if (w) UpdateLayeredWindowIndirect(w, &info);
+}
+
 void Render() {
     bool partial = g_partialRequest;
     g_partialRequest = false;
-    if (!g_shown || !EnsureTarget()) {
+    if (g_moving || !g_shown || !EnsureTarget()) {
         return;
     }
     const Layout& L = g_layout;
@@ -12874,7 +13346,7 @@ void Render() {
 
     if (MacWindow()) {
         // The window grows out of the Dock, background and all.
-        float zoom = !g_settings.springAnim ? 1.0f : 0.94f + 0.06f * Ease(g_appear);
+        float zoom = !g_settings.springAnim ? 1.0f : 0.94f + 0.06f * Shown();
         if (g_closing) zoom = g_settings.springAnim ? 0.96f + 0.04f * g_appear : 1.0f;
         g_target->SetTransform(
             D2D1::Matrix3x2F::Scale(zoom, zoom, D2D1::Point2F(W / 2, winRect.bottom)));
@@ -12912,20 +13384,7 @@ void Render() {
         g_brush->SetColor(D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.13f));
         g_target->DrawRoundedRectangle(D2D1::RoundedRect(winRect, winRadius, winRadius), g_brush.Get(), 1.25f);
     } else {
-        // Modo pantalla completa tradicional
-        if (g_settings.blurMode != BlurMode::None) {
-            if (ID2D1Bitmap* bitmap = GetBackdropBitmap()) {
-                g_target->DrawBitmap(
-                    bitmap, D2D1::RectF(0, 0, W, H), 1,
-                    D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
-                    D2D1::RectF(0, 0, (float)g_backdropImage.width,
-                                (float)g_backdropImage.height));
-            }
-            Fill(D2D1::RectF(0, 0, W, H), Alpha(g_settings.tint, TintOpacity()));
-            FillGrain(D2D1::RectF(0, 0, W, H), 0);
-        } else {
-            Fill(D2D1::RectF(0, 0, W, H), Alpha(g_settings.tint, g_settings.opacity));
-        }
+        DrawFullBackground(W, H);
     }
 
     }  // !skipBg
@@ -12951,13 +13410,13 @@ void Render() {
     } else if (MacFull()) {
         // As on macOS, the icons settle back from slightly larger.
         if (g_settings.springAnim) {
-            zoom = g_closing ? 1.08f - 0.08f * g_appear : 1.12f - 0.12f * Ease(g_appear);
+            zoom = 1.10f - 0.10f * Shown();
         }
     } else if (g_settings.springAnim && !g_closing) {
         float springProgress = SpringEase(g_appear);
         zoom = 0.95f + 0.05f * springProgress;
     } else if (g_closing) {
-        zoom = 1.00f - 0.05f * (1.0f - Ease(g_appear));
+        zoom = 1.00f - 0.05f * (1.0f - Shown());
     }
     if (zoom != 1.0f) {
         g_target->SetTransform(
@@ -12992,8 +13451,9 @@ void Render() {
     }
     POINT dst{L.area.left, L.area.top}, src{0, 0};
     SIZE size{L.width, L.height};
-    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(255 * Ease(g_appear)),
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(255 * Shown()),
                         AC_SRC_ALPHA};
+    g_opacity = blend.SourceConstantAlpha;
     UPDATELAYEREDWINDOWINFO info{};
     info.cbSize = sizeof(info);
     info.pptDst = &dst;
@@ -13153,7 +13613,8 @@ static bool RenderHover() {
 
     POINT dst{L.area.left, L.area.top}, src{0, 0};
     SIZE size{L.width, L.height};
-    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(255 * Ease(g_appear)), AC_SRC_ALPHA};
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(255 * Shown()), AC_SRC_ALPHA};
+    g_opacity = blend.SourceConstantAlpha;
     UPDATELAYEREDWINDOWINFO info{};
     info.cbSize = sizeof(info);
     info.pptDst = &dst;
@@ -13520,7 +13981,8 @@ bool RenderPageTurn() {
                std::min(L.height, (int)(L.viewBottom + 60 * L.scale))};
     POINT dst{L.area.left, L.area.top}, src{0, 0};
     SIZE size{L.width, L.height};
-    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(255 * Ease(g_appear)), AC_SRC_ALPHA};
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(255 * Shown()), AC_SRC_ALPHA};
+    g_opacity = blend.SourceConstantAlpha;
     UPDATELAYEREDWINDOWINFO info{};
     info.cbSize = sizeof(info);
     info.pptDst = &dst;
@@ -13613,7 +14075,8 @@ bool RenderListScroll() {
     RECT dirty{0, top, L.width, std::min(L.height, (int)(L.viewBottom + 60 * L.scale))};
     POINT dst{L.area.left, L.area.top}, src{0, 0};
     SIZE size{L.width, L.height};
-    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(255 * Ease(g_appear)), AC_SRC_ALPHA};
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(255 * Shown()), AC_SRC_ALPHA};
+    g_opacity = blend.SourceConstantAlpha;
     UPDATELAYEREDWINDOWINFO info{};
     info.cbSize = sizeof(info);
     info.pptDst = &dst;
@@ -13627,6 +14090,39 @@ bool RenderListScroll() {
         UpdateLayeredWindow(g_wnd, nullptr, &dst, &size, g_surface.dc, &src, 0, &blend, ULW_ALPHA);
     }
     return true;
+}
+
+// Only the search and the tabs again, with the background under them. False: Render() instead.
+static bool RenderHeader() {
+    const Layout& L = g_layout;
+    if (!g_shown || g_closing || g_moving || !MacFull() || !g_capsuleMode || g_appear < 1.0f || !g_fullRendered || g_renameModal.open || g_contextMenu.open ||
+        !g_target || g_dcTarget || !g_surface.bits || g_surface.width != L.width || g_surface.height != L.height) return false;
+    const int room = (int)std::ceil(14 * L.scale);
+    const RECT r{std::max(0, (int)g_capsule.left - room), std::max(0, (int)g_capsule.top - room), std::min(L.width, (int)g_capsule.right + room),
+                 std::min((int)L.viewTop, (int)g_capsule.bottom + room)};
+    if (r.right <= r.left || r.bottom <= r.top || !BeginOn(g_surface, r)) return false;
+    g_target->BeginDraw();
+    g_target->SetTransform(D2D1::Matrix3x2F::Translation(-(float)r.left, -(float)r.top));
+    g_target->Clear(D2D1::ColorF(0, 0, 0, 0.0f));
+    DrawFullBackground((float)L.width, (float)L.height);
+    DrawSearchBox();
+    DrawCategoryTabs();
+    g_target->SetTransform(D2D1::Matrix3x2F::Identity());
+    if (EndOn() == D2DERR_RECREATE_TARGET) {
+        ResetTarget();
+        g_fullRendered = false;
+        return false;
+    }
+    GdiFlush();
+    POINT dst{L.area.left, L.area.top}, src{0, 0};
+    SIZE size{L.width, L.height};
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(255 * Shown()), AC_SRC_ALPHA};
+    g_opacity = blend.SourceConstantAlpha;
+    UPDATELAYEREDWINDOWINFO info{};
+    info.cbSize = sizeof(info);
+    info.pptDst = &dst, info.psize = &size, info.hdcSrc = g_surface.dc, info.pptSrc = &src, info.pblend = &blend;
+    info.dwFlags = ULW_ALPHA, info.prcDirty = &r;
+    return UpdateLayeredWindowIndirect(g_wnd, &info);
 }
 
 // `pointer`: started by the pointer over the icons, nothing else changed. Anything
@@ -13656,6 +14152,9 @@ void HideNow() {
         ReleaseCapture();
     }
     ShowWindow(wnd, SW_HIDE);
+    g_moving = false;
+    g_motionWait = 0;
+    lpmotion::Hide();
     if (g_strip) ShowWindow(g_strip, SW_HIDE);
     if (g_backdrop) ShowWindow(g_backdrop, SW_HIDE);
     g_shown = false;
@@ -13715,15 +14214,25 @@ void OnFrame() {
                !g_xf.active && !g_hold.active && !g_filesSearching && g_searches.empty() && !BatchOnScreen() && g_appsLoaded &&
                g_appsArrivedAt <= 0 && !g_visible.empty();
     };
-    bool hoverOnly = !std::exchange(g_wholeFrame, false) && still();
+    const bool whole = std::exchange(g_wholeFrame, false);
+    bool hoverOnly = !whole && still();
 
     float target = g_closing ? 0.0f : 1.0f;
-    if (g_appear != target) {
+    if (g_moving) {
+        if (g_motionWait > 0) {
+            if (--g_motionWait == 0) OnlyOpacity(1), PlayMotion();  // (not 0: the clicks would go through)
+        } else {
+            const double gone = (now - g_motionStart) / std::max(0.001f, g_motionSeconds);
+            g_appear = gone >= 1 ? target : g_motionFrom + (target - g_motionFrom) * (float)std::max(0.0, gone);
+        }
+        animating = true;
+    } else if (g_appear != target) {
         float openSec = (float)g_settings.springSpeed / 1000.0f;
         if (openSec < 0.05f) openSec = 0.05f;
         float speed = g_closing ? (1.0f / 0.10f) : (g_settings.springAnim ? (1.0f / openSec) : (1.0f / 0.08f));
-        g_appear = g_closing ? std::max(0.0f, g_appear - dt * speed)
-                             : std::min(1.0f, g_appear + dt * speed);
+        const float step = std::min(dt, 0.02f) * speed;  // held up, it goes on from there: it doesn't skip what was missed
+        g_appear = g_closing ? std::max(0.0f, g_appear - step)
+                             : std::min(1.0f, g_appear + step);
         animating = g_appear != target;
     }
     static float s_scrollVel = 0.0f;
@@ -13884,9 +14393,20 @@ void OnFrame() {
         }
     }
 
+    const bool slid = SlideTabMark(dt);
     if (g_closing && g_appear <= 0) {
         HideNow();
         animating = false;
+    } else if (slid && !animating && !whole && !g_moving && RenderHeader()) {
+        // nothing else changes
+    } else if (g_moving) {
+        if (!g_closing && g_appear >= 1) {  // there: this takes over, and then they go
+            g_moving = false;
+            g_fullRendered = false;
+            Render();
+            DwmFlush();
+            lpmotion::Hide();
+        }
     } else {
         g_partialRequest = MacFull() && !g_closing && g_appear >= 1.0f && g_scroll != g_scrollTarget &&
                            !g_renameModal.open && !g_contextMenu.open && g_appsLoaded &&
@@ -13901,6 +14421,7 @@ void OnFrame() {
                 g_partialRequest = !TooltipLeavesStrip();
                 Render();
             }
+            if (slid) RenderHeader();
             static double prepared = 0;
             if (now - prepared > 0.06) {
                 prepared = now;
@@ -13910,9 +14431,12 @@ void OnFrame() {
             // The dissolve only changes the strip under the capsule: its frames redraw just that.
             g_partialRequest = wasPartial || (g_xf.active && MacFull() && !g_closing && g_appear >= 1.0f &&
                                               !g_renameModal.open && !g_contextMenu.open);
+            const bool part = g_partialRequest;
             Render();
+            if (slid && part) RenderHeader();
         }
     }
+    if (slid) animating = true;
     if (!animating) {
         KillTimer(g_wnd, kTimerFrame);
         g_frameTimer = false;
@@ -13945,6 +14469,7 @@ void ForceForeground(HWND hwnd) {
 }
 
 void PlaceWindows() {
+    if (OwnDockBottom()) RaiseDockWindows();
     SetWindowPos(g_wnd, HWND_TOPMOST, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     if (g_strip) {
@@ -13955,16 +14480,17 @@ void PlaceWindows() {
             ShowWindow(g_strip, SW_HIDE);
         }
     }
-    RaiseDockWindows();
+    if (!OwnDockBottom()) RaiseDockWindows();
     if (g_backdrop) ShowWindow(g_backdrop, SW_HIDE);
 }
 
 void Open() {
     if (g_shown) {
         if (g_closing) {
-            g_closing = false;
+            Turn(false);
             ForceForeground(g_wnd);
             PlaceWindows();
+            if (g_moving) StartMotion();
             StartFrames();
         }
         return;
@@ -14017,8 +14543,10 @@ void Open() {
             L.area = mi.rcMonitor;
             L.area.bottom -= 1;
             RECT tray{};
-            HWND taskbar = FindWindowW(suite::kOwnDockInput, nullptr);
-            if (!taskbar) taskbar = FindWindowW(L"Shell_TrayWnd", nullptr);
+            HWND own = FindWindowW(suite::kOwnDockClass, nullptr), taskbar = own ? nullptr : FindWindowW(L"Shell_TrayWnd", nullptr);
+            // (What it says of itself: the window that takes its clicks is a line at the edge
+            // while it hides, and taller than it is with the pointer on it.)
+            if (own && MonitorFromWindow(own, MONITOR_DEFAULTTONULL) == monitor) L.bottomInset = (float)(INT_PTR)GetPropW(own, suite::kOwnDockRoom);
             if (taskbar && IsWindowVisible(taskbar) && GetWindowRect(taskbar, &tray) &&
                 MonitorFromWindow(taskbar, MONITOR_DEFAULTTONULL) == monitor) {
                 L.bottomInset = (float)(tray.bottom - tray.top);
@@ -14032,6 +14560,7 @@ void Open() {
 
     g_query.clear();
     g_categoryFilter = CategoryFilter::Apps;
+    g_tabMark.sliding = g_hoverClear = false;
     ClearFileResults();
     ClearFileCaches();  // each time it opens, the files are looked for afresh
     g_hover = g_selected = g_pressed = -1;
@@ -14064,10 +14593,14 @@ void Open() {
     g_shown = true;
     g_closing = false;
     g_appear = g_settings.springAnim ? 0.0f : 1.0f;
+    dock10::FollowBehind(500);  // its glass, as this comes in under it
+    barplate::FollowBehind(500);
     Render();
+    if (OwnDockBottom()) RaiseDockWindows();
     ShowWindow(g_wnd, SW_SHOW);
     ForceForeground(g_wnd);
     PlaceWindows();
+    StartMotion();
     StartFrames();
 
     // Loaded again in the background when opening, so uninstalled apps leave and
@@ -14081,12 +14614,15 @@ void Close() {
     if (!g_shown || g_closing) {
         return;
     }
-    g_closing = true;
+    Turn(true);
+    dock10::FollowBehind(500);
+    barplate::FollowBehind(500);
     g_pressed = -1;
     g_draggingScrollbar = false;
     if (GetCapture() == g_wnd) {
         ReleaseCapture();
     }
+    StartMotion();
     StartFrames();
 }
 
@@ -14272,6 +14808,10 @@ void LaunchApp(int index) {
     UpdateWindow(g_wnd);
     if (g_backdrop) UpdateWindow(g_backdrop);
 
+    // As on a Mac, one that is open comes instead of opening again.
+    constexpr WCHAR kStore[] = L"shell:AppsFolder\\";
+    const size_t start = ARRAYSIZE(kStore) - 1;
+    if (!appCopy.isFile && !_wcsnicmp(appCopy.target.c_str(), kStore, start) && dock10::BringIfOpen(appCopy.target.substr(start))) return;
     LaunchAppAsync(appCopy, false);
 }
 
@@ -17040,6 +17580,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_MOUSEACTIVATE:
             return MA_ACTIVATE;
 
+        case WM_WINDOWPOSCHANGING:
+            if (auto at = (WINDOWPOS*)lParam; hwnd == g_wnd && !(at->flags & SWP_NOZORDER)) {
+                if (HWND dock = OwnDockBottom()) at->hwndInsertAfter = dock;
+            }
+            break;
+
         case WM_INPUT:
             OnTouchpadInput((HRAWINPUT)lParam);
             break;  // DefWindowProc frees it
@@ -17204,7 +17750,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             bool hoverSpotlight = InRect(g_spotlightBtnRect, (float)x, (float)y);
             if (hoverSpotlight != g_hoverSpotlight) {
                 g_hoverSpotlight = hoverSpotlight;
-                Render();
+                if (!RenderHeader()) Render();
+            }
+            const bool hoverClear = g_clearButton.right > g_clearButton.left && InRect(g_clearButton, (float)x, (float)y);
+            if (hoverClear != g_hoverClear) {
+                g_hoverClear = hoverClear;
+                if (!RenderHeader()) Render();
             }
 
             bool hoverFiles = g_filesButton.right > g_filesButton.left &&
@@ -17227,7 +17778,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             }
             if (hoverPill != g_hoverPill) {
                 g_hoverPill = hoverPill;
-                Render();
+                if (!RenderHeader()) Render();
             }
 
             int hover = ItemAt(x, y);
@@ -17302,6 +17853,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 return 0;
             }
 
+            if (g_clearButton.right > g_clearButton.left && InRect(g_clearButton, (float)x, (float)y)) {
+                g_query.clear();
+                QueryChanged();
+                return 0;
+            }
+
             // Clic en la barra de busqueda -> Enfoca el buscador para escribir dentro de Launchpad
             if (InRect(g_layout.search, (float)x, (float)y)) {
                 return 0;
@@ -17321,11 +17878,17 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 int numTabs = g_capsuleMode ? CapsuleTabs() : ((MacWindow() || GetFrequentAppsCount() > 0) ? 3 : 2);
                 for (int p = 0; p < numTabs; p++) {
                     if (InRect(g_pillRects[p], (float)x, (float)y)) {
+                        if (g_capsuleMode && p != (int)g_categoryFilter && MotionOk()) {
+                            const auto& from = g_pillRects[(int)g_categoryFilter];
+                            if (!g_tabMark.sliding) g_tabMark.left = from.left, g_tabMark.right = from.right;
+                            g_tabMark.sliding = true;
+                        }
                         g_categoryFilter = (CategoryFilter)p;
                         g_scroll = g_scrollTarget = 0;
                         UpdateFilter();
                         ComputeLayout();
                         Render();
+                        if (g_tabMark.sliding) StartFrames(true);
                         return 0;
                     }
                 }
@@ -17548,6 +18111,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             if (g_shown && (msg == WM_DISPLAYCHANGE || wParam == SPI_SETWORKAREA)) {
                 HideNow();
             }
+            if (msg == WM_SETTINGCHANGE && lParam && !wcscmp((PCWSTR)lParam, L"ImmersiveColorSet")) {
+                static int was = -1;  // its solid cards and search are of Windows' colour
+                const int light = suite::SystemIsLight();
+                if (std::exchange(was, light) != light) PostMessageW(hwnd, WM_APP_RELOAD, 0, 0);
+            }
             break;
 
         case WM_DESTROY:
@@ -17687,6 +18255,7 @@ DWORD WINAPI StartThread(void*) {
     g_searchFormat.Reset();
     g_pillFormat.Reset();
     g_badgeFormat.Reset();
+    lpmotion::Shut();
     ResetTarget();
     g_dwrite.Reset();
     g_d2d.Reset();
@@ -17828,10 +18397,10 @@ namespace wge = winrt::Windows::Graphics::Effects;
 // ---- Settings, as the user set them ----
 int g_dockSize = 55;           // 0-100
 float g_scale = 1.6f;          // from Magnification Amount: 0-100 -> 1.0-2.0
-int g_dockTint = 20;           // 0-100
-int g_dockBlur = 35;           // 0-100
+int g_dockTint = 50;           // 0-100; 50 is what each style has of its own
+int g_dockBlur = 50;           // the same
 int g_magnificationRange = 55; // 0-100
-int g_dockTheme = 0;           // 0 = System, 1 = dark, 2 = light, 3 = oled, 4 = sonoma, 5 = custom, 6 = glass
+int g_dockTheme = 0;           // 0 = as Windows, 1 = dark, 2 = light, 3 = see-through, 5 = custom, 6 = glass, 7 = blur, 8 = no plate
 int g_animationMs = 100;
 bool g_showTrash = true;
 bool g_appsDivider = false;
@@ -19281,10 +19850,6 @@ std::vector<Icon> GetIcons(wux::UIElement const& parent) {
 
 // ---- Dock plate: a rounded box drawn behind each taskbar's icons ----
 
-// Blur 100 = this much Gaussian blur. 50 gives 30, the same as Windows' own
-// acrylic material.
-constexpr float kMaxBlur = 60;
-
 // A Gaussian blur for Windows.UI.Composition. Composition takes effects as
 // descriptions it hands to Direct2D, normally built with the Win2D library;
 // Explorer doesn't ship Win2D, so this describes the one effect we need
@@ -19348,6 +19913,117 @@ public:
 private:
     float m_amount;
     wge::IGraphicsEffectSource m_source;
+    winrt::hstring m_name;
+};
+
+// CLSID_D2D1ColorMatrix: each colour of the result from those of the source.
+constexpr GUID kColorMatrixId = {
+    0x921f03d6, 0x641c, 0x47df, {0x85, 0x2d, 0xb4, 0xbb, 0x61, 0x53, 0xae, 0x11}};
+
+// What macOS does to what is behind its glass: more colour, and a little more light.
+constexpr float kVividSaturation = 1.7f, kVividGain = 1.25f, kVividLift = 0.03f;
+class VividEffect
+    : public winrt::implements<VividEffect, wge::IGraphicsEffect,
+                               wge::IGraphicsEffectSource, IDockGraphicsEffectD2D1Interop> {
+public:
+    explicit VividEffect(wge::IGraphicsEffectSource const& source, float saturation = kVividSaturation, float gain = kVividGain, float lift = kVividLift)
+        : m_source(source), m_saturation(saturation), m_gain(gain), m_lift(lift) {}
+
+    winrt::hstring Name() { return m_name; }
+    void Name(winrt::hstring const& name) { m_name = name; }
+
+    HRESULT STDMETHODCALLTYPE GetEffectId(GUID* id) override {
+        *id = kColorMatrixId;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetNamedPropertyMapping(LPCWSTR, UINT*, DOCK_EFFECT_PROPERTY_MAPPING*) override {
+        return E_INVALIDARG;
+    }
+    HRESULT STDMETHODCALLTYPE GetPropertyCount(UINT* count) override {
+        *count = 3;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetProperty(UINT index, void** value) override {
+        try {
+            wf::IInspectable v;
+            if (index == 0) {
+                std::array<float, 20> m{};  // a row for each of r, g, b, a and the constant
+                const float weight[3] = {0.2126f, 0.7152f, 0.0722f};
+                for (int from = 0; from < 3; from++) {
+                    for (int to = 0; to < 3; to++) {
+                        m[from * 4 + to] = m_gain * (weight[from] * (1 - m_saturation) + (from == to ? m_saturation : 0));
+                    }
+                }
+                m[15] = 1;
+                m[16] = m[17] = m[18] = m_lift;
+                v = wf::PropertyValue::CreateSingleArray(m);
+            } else if (index == 1) {
+                v = wf::PropertyValue::CreateUInt32(1);  // alpha: premultiplied
+            } else if (index == 2) {
+                v = wf::PropertyValue::CreateBoolean(true);  // clamped
+            } else {
+                return E_INVALIDARG;
+            }
+            *value = winrt::detach_abi(v.as<wf::IPropertyValue>());
+            return S_OK;
+        } catch (...) {
+            return winrt::to_hresult();
+        }
+    }
+    HRESULT STDMETHODCALLTYPE GetSource(UINT index, void** source) override {
+        if (index != 0) return E_INVALIDARG;
+        winrt::copy_to_abi(m_source, *source);
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetSourceCount(UINT* count) override {
+        *count = 1;
+        return S_OK;
+    }
+
+private:
+    wge::IGraphicsEffectSource m_source;
+    winrt::hstring m_name;
+    float m_saturation, m_gain, m_lift;
+};
+
+// CLSID_D2D1AlphaMask: the first source, only where the second one is opaque.
+constexpr GUID kAlphaMaskId = {
+    0xc80ecff0, 0x3fd5, 0x4f05, {0x83, 0x28, 0xc5, 0xd1, 0x72, 0x4b, 0x4f, 0x0a}};
+
+class AlphaMaskEffect
+    : public winrt::implements<AlphaMaskEffect, wge::IGraphicsEffect,
+                               wge::IGraphicsEffectSource, IDockGraphicsEffectD2D1Interop> {
+public:
+    AlphaMaskEffect(wge::IGraphicsEffectSource const& source, wge::IGraphicsEffectSource const& mask)
+        : m_source(source), m_mask(mask) {}
+
+    winrt::hstring Name() { return m_name; }
+    void Name(winrt::hstring const& name) { m_name = name; }
+
+    HRESULT STDMETHODCALLTYPE GetEffectId(GUID* id) override {
+        *id = kAlphaMaskId;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetNamedPropertyMapping(LPCWSTR, UINT*, DOCK_EFFECT_PROPERTY_MAPPING*) override {
+        return E_INVALIDARG;
+    }
+    HRESULT STDMETHODCALLTYPE GetPropertyCount(UINT* count) override {
+        *count = 0;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetProperty(UINT, void**) override { return E_INVALIDARG; }
+    HRESULT STDMETHODCALLTYPE GetSource(UINT index, void** source) override {
+        if (index > 1) return E_INVALIDARG;
+        winrt::copy_to_abi(index ? m_mask : m_source, *source);
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetSourceCount(UINT* count) override {
+        *count = 2;
+        return S_OK;
+    }
+
+private:
+    wge::IGraphicsEffectSource m_source, m_mask;
     winrt::hstring m_name;
 };
 
@@ -19605,49 +20281,61 @@ winrt::Windows::UI::Color ParseHexColor(const std::wstring& hex, uint8_t default
     }
 }
 
+// What the Dock is made of, for each style: how blurred, vivid and bright what is behind
+// gets, and the colour on top of it.
+struct Material {
+    float blur, saturation, gain, lift, tint;
+    int r, g, b;
+    bool Light() const { return tint > 0.2f && 0.299f * r + 0.587f * g + 0.114f * b > 130; }
+};
+
+Material MaterialFor(int theme, int tint, int blur, bool systemLight) {
+    constexpr Material dark{30, 1.6f, 0.9f, 0, 0.58f, 30, 30, 34}, light{30, 1.8f, 1.05f, 0.05f, 0.62f, 246, 246, 249};
+    Material m = systemLight ? light : dark;
+    if (!theme) m.tint = 0.92f;  // solid
+    switch (theme) {
+        case 1: m = dark; break;
+        case 2: m = light; break;
+        case 3: m.blur = 0, m.saturation = m.gain = 1, m.lift = 0, m.tint = 0.42f; break;
+        case 5: {
+            auto c = ParseHexColor(g_customColorStr, 255);
+            m = {30, 1.6f, 1.0f, 0, 0.60f, c.R, c.G, c.B};
+            break;
+        }
+        case 6: m = {6, 1.3f, 0.92f, 0.035f, systemLight ? 0.26f : 0.05f, 255, 255, 255}; break;
+        case 7: m = {30, kVividSaturation, kVividGain, kVividLift, 0.08f, 255, 255, 255}; break;
+        case 8: m = {0, 1, 1, 0, 0, 255, 255, 255}; break;
+    }
+    // Clear and blurred ones only have what is behind; with a theme chosen, they are of it too.
+    if (const int chosen = suite::g_themeWanted; chosen && (theme == 6 || theme == 7)) {
+        const bool clear = theme == 6;
+        if (chosen == 1) m.r = 20, m.g = 20, m.b = 25, m.tint = clear ? 0.32f : 0.46f;
+        else m.r = 250, m.g = 250, m.b = 252, m.tint = clear ? 0.32f : 0.46f;
+    }
+    if (theme < 6) m.tint = tint <= 50 ? m.tint * tint / 50 : m.tint + (1 - m.tint) * (tint - 50) / 50;
+    // Clear glass has little of its own; past it, up to frosted.
+    if (theme == 6 && blur > 50) m.blur += (24 - m.blur) * (blur - 50) / 50 * (blur - 50) / 50;
+    else m.blur *= blur / 50.0f;
+    return m;
+}
+Material MaterialOf(bool systemLight) { return MaterialFor(g_dockTheme, g_dockTint, g_dockBlur, systemLight); }
+
 // Frosted glass: the desktop behind the dock, blurred (Blur), under a
 // translucent color (Tint), dark or light (Color). The dividers are drawn in
 // the opposite color.
 void ApplyPlateLook(Plate& p) {
-    bool light = (g_dockTheme == 2);
-    if (g_dockTheme == 0) {
-        auto panel = p.panel.get();
-        light = panel && panel.ActualTheme() == wux::ElementTheme::Light;
-    }
+    auto panel = p.panel.get();
+    const Material material = MaterialOf(panel && panel.ActualTheme() == wux::ElementTheme::Light);
+    const bool light = material.Light(), none = g_dockTheme == 8;
     using winrt::Windows::UI::Color;
-    uint8_t alpha = (uint8_t)(g_dockTint * 255 / 100);
-    Color tint = light ? Color{alpha, 245, 245, 247} : Color{alpha, 60, 60, 65};
-    Color border = light ? Color{30, 0, 0, 0} : Color{40, 255, 255, 255};
+    Color tint{(uint8_t)(material.tint * 255), (uint8_t)material.r, (uint8_t)material.g, (uint8_t)material.b};
+    Color border = none ? Color{0, 0, 0, 0} : light ? Color{30, 0, 0, 0} : Color{45, 255, 255, 255};
     Color line = light ? Color{70, 0, 0, 0} : Color{90, 255, 255, 255};
 
-    if (g_dockTheme == 3) { // OLED Midnight (Negro Profundo)
-        tint = Color{alpha, 8, 8, 10};
-        border = Color{45, 255, 255, 255};
-        line = Color{75, 255, 255, 255};
-    } else if (g_dockTheme == 4) { // Sonoma Warm Glass (Ámbar cálido)
-        tint = Color{alpha, 56, 41, 36};
-        border = Color{55, 255, 230, 200};
-        line = Color{85, 255, 240, 220};
-    } else if (g_dockTheme == 5) { // Color Personalizado Hex
-        Color custom = ParseHexColor(g_customColorStr, alpha);
-        custom.A = alpha;
-        tint = custom;
-        int lum = (int)(0.299f * custom.R + 0.587f * custom.G + 0.114f * custom.B);
-        if (lum > 130) {
-            border = Color{40, 0, 0, 0};
-            line = Color{75, 0, 0, 0};
-        } else {
-            border = Color{45, 255, 255, 255};
-            line = Color{85, 255, 255, 255};
-        }
-    }
-
     // Clear glass: what is behind shows through, barely softened, and the edge
-    // catches the light above and below. Its look is its own, whatever the tint
-    // and blur settings say.
+    // catches the light above and below.
     const bool glass = g_dockTheme == 6;
     if (glass) {
-        tint = Color{34, 34, 36, 44};
         line = Color{70, 255, 255, 255};
     }
 
@@ -19671,13 +20359,13 @@ void ApplyPlateLook(Plate& p) {
         }
         p.tint.BorderBrush(rim);
         p.tint.BorderThickness(wux::Thickness{1.0, 1.0, 1.0, 1.0});
-    } else if (g_specularEdge) {
+    } else if (g_specularEdge && !none) {
         wuxm::LinearGradientBrush grad;
         grad.StartPoint({0.5, 0.0});
         grad.EndPoint({0.5, 1.0});
         wuxm::GradientStop stopTop;
         stopTop.Offset(0.0);
-        uint8_t specAlpha = light ? 120 : (g_dockTheme == 3 ? 140 : 180);
+        uint8_t specAlpha = light ? 120 : 180;
         stopTop.Color(Color{specAlpha, 255, 255, 255});
         grad.GradientStops().Append(stopTop);
 
@@ -19696,7 +20384,7 @@ void ApplyPlateLook(Plate& p) {
     float r = g_dockRadius;
     p.tint.CornerRadius({r, r, r, r});
 
-    float blur = (glass ? 7 : g_dockBlur) * kMaxBlur / 100;
+    const float blur = material.blur;
     if (blur != p.appliedBlur) {
         p.appliedBlur = blur;
         try {
@@ -22364,6 +23052,7 @@ void HidePreviewNow() {
     g_previewClosing = false;
     SetPreviewFrames(false);
     if (g_preview) ShowWindow(g_preview, SW_HIDE);
+    if (suite::OwnDock()) dock10::HideSheet();
 }
 
 // Starts the fade out.
@@ -22456,14 +23145,10 @@ PreviewColors PreviewTheme() {
         return D2D1::ColorF(r / 255.0f, g / 255.0f, b / 255.0f, a);
     };
     int theme = g_dockTheme;
-    if (theme == 0) {
-        theme = suite::SystemIsLight() ? 2 : 1;
-    }
+    if (theme != 5) theme = suite::SystemIsLight() ? 2 : 1;
     int r = 44, g = 44, b = 50;  // dark
     if (theme == 2) r = 236, g = 238, b = 244;
-    if (theme == 3) r = 8, g = 8, b = 10;    // OLED
-    if (theme == 4) r = 56, g = 41, b = 36;  // Sonoma
-    if (theme == 5) {                        // custom hex
+    if (theme == 5) {  // custom hex
         PCWSTR hex = g_customColorStr.c_str();
         unsigned long value = wcstoul(*hex == L'#' ? hex + 1 : hex, nullptr, 16);
         r = (value >> 16) & 255, g = (value >> 8) & 255, b = value & 255;
@@ -22482,6 +23167,9 @@ PreviewColors PreviewTheme() {
     }
     return colors;
 }
+
+constexpr float kPreviewMargin = 22, kPreviewTail = 9, kPreviewCorner = 16, kPreviewHalf = 13;
+bool g_previewGlass = false;  // the bubble itself is of the Dock's glass, in a window under this one
 
 // Draws the bubble, its pointer and the little windows' frames.
 void RenderPreview(BYTE alpha) {
@@ -22533,19 +23221,13 @@ void RenderPreview(BYTE alpha) {
             target->FillRoundedRectangle(D2D1::RoundedRect(r, radius, radius), brush.Get());
         };
 
-        const PreviewColors colors = PreviewTheme();
+        PreviewColors colors = PreviewTheme();
+        if (g_previewGlass) colors.card = D2D1::ColorF(1, 1, 1, colors.light ? 0.46f : 0.12f);
         target->BeginDraw();
         target->Clear(D2D1::ColorF(0, 0, 0, 0));
-        float margin = 22 * s, tail = 9 * s;
+        float margin = kPreviewMargin * s, tail = kPreviewTail * s;
         D2D1_RECT_F body{margin, margin, width - margin, height - margin - tail};
-        float radius = 14 * s;
-        for (int k = 18; k >= 1; k--) {  // soft shadow
-            float spread = k * 1.05f * s;
-            float fade = 1.0f - k / 19.0f;
-            fill({body.left - spread, body.top - spread + 4 * s, body.right + spread,
-                  body.bottom + spread + 4 * s},
-                 radius + spread, D2D1::ColorF(0, 0, 0, 0.028f * fade * fade));
-        }
+        float radius = kPreviewCorner * s;
 
         // The bubble and its pointer as one shape, so their alpha doesn't add up.
         ComPtr<ID2D1RoundedRectangleGeometry> box;
@@ -22554,10 +23236,12 @@ void RenderPreview(BYTE alpha) {
         g_previewD2d->CreateRoundedRectangleGeometry(D2D1::RoundedRect(body, radius, radius), &box);
         g_previewD2d->CreatePathGeometry(&point);
         if (point && SUCCEEDED(point->Open(&sink))) {
-            float x = (float)g_previewTail;
-            sink->BeginFigure({x - 11 * s, body.bottom - 1}, D2D1_FIGURE_BEGIN_FILLED);
-            sink->AddLine({x, body.bottom + tail});
-            sink->AddLine({x + 11 * s, body.bottom - 1});
+            const float x = (float)g_previewTail, half = kPreviewHalf * s;  // curved into the body, as that of the names
+            sink->BeginFigure({x - half, body.bottom - 1}, D2D1_FIGURE_BEGIN_FILLED);
+            sink->AddLine({x - half, body.bottom});
+            sink->AddBezier({{x - half * 0.5f, body.bottom}, {x - half * 0.28f, body.bottom + tail}, {x, body.bottom + tail}});
+            sink->AddBezier({{x + half * 0.28f, body.bottom + tail}, {x + half * 0.5f, body.bottom}, {x + half, body.bottom}});
+            sink->AddLine({x + half, body.bottom - 1});
             sink->EndFigure(D2D1_FIGURE_END_CLOSED);
             sink->Close();
             sink.Reset();
@@ -22566,10 +23250,29 @@ void RenderPreview(BYTE alpha) {
         if (box && point && shape && SUCCEEDED(shape->Open(&sink))) {
             box->CombineWithGeometry(point.Get(), D2D1_COMBINE_MODE_UNION, nullptr, sink.Get());
             sink->Close();
-            brush->SetColor(colors.bubble);
-            target->FillGeometry(shape.Get(), brush.Get());
-            brush->SetColor(colors.border);
-            target->DrawGeometry(shape.Get(), brush.Get(), 1);
+            sink.Reset();
+            // Its shadow, that falls, and only around it: under the glass it would dirty it.
+            ComPtr<ID2D1RectangleGeometry> whole;
+            ComPtr<ID2D1PathGeometry> around;
+            g_previewD2d->CreateRectangleGeometry(D2D1::RectF(0, 0, (float)width, (float)height), &whole);
+            g_previewD2d->CreatePathGeometry(&around);
+            if (whole && around && SUCCEEDED(around->Open(&sink))) {
+                whole->CombineWithGeometry(shape.Get(), D2D1_COMBINE_MODE_EXCLUDE, nullptr, sink.Get());
+                sink->Close();
+                target->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), around.Get()), nullptr);
+                for (int k = 16; k >= -8; k--) {
+                    const float spread = k * s, fade = (17 - k) / 25.0f;
+                    fill({body.left - spread, body.top - spread + 6 * s, body.right + spread, body.bottom + spread + 6 * s},
+                         std::max(radius + spread, 2.0f), D2D1::ColorF(0, 0, 0, 0.020f * fade));
+                }
+                target->PopLayer();
+            }
+            if (!g_previewGlass) {
+                brush->SetColor(colors.bubble);
+                target->FillGeometry(shape.Get(), brush.Get());
+                brush->SetColor(colors.border);
+                target->DrawGeometry(shape.Get(), brush.Get(), 1);
+            }
         }
 
         if (g_previewReflow < 1) {
@@ -22577,19 +23280,21 @@ void RenderPreview(BYTE alpha) {
             float shrink = (g_previewGone.right - g_previewGone.left) * 0.06f * g_previewReflow;
             D2D1_COLOR_F faded = colors.card;
             faded.a = out * out;
+            // Inside the bubble, that is already narrower than where it was.
+            target->PushAxisAlignedClip({body.left + 12 * s, body.top, body.right - 12 * s, body.bottom}, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
             fill({(float)(g_previewGone.left - g_previewHome.x) + shrink,
                   (float)(g_previewGone.top - g_previewHome.y) + shrink,
                   (float)(g_previewGone.right - g_previewHome.x) - shrink,
                   (float)(g_previewGone.bottom - g_previewHome.y) - shrink},
                  7 * s, faded);
+            target->PopAxisAlignedClip();
         }
 
         for (int i = 0; i < (int)g_previewCards.size(); i++) {
             auto const& card = g_previewCards[i];
             bool hover = i == g_previewHoverCard;
             D2D1_RECT_F frame = rect(card.card);
-            fill({frame.left, frame.top + 2 * s, frame.right, frame.bottom + 2 * s}, 7 * s,
-                 D2D1::ColorF(0, 0, 0, 0.10f));
+            if (!g_previewGlass) fill({frame.left, frame.top + 2 * s, frame.right, frame.bottom + 2 * s}, 7 * s, D2D1::ColorF(0, 0, 0, 0.10f));
             fill(frame, 7 * s, colors.card);
             if (hover) {
                 brush->SetColor(D2D1::ColorF(0.04f, 0.52f, 1.0f, 1));
@@ -22643,6 +23348,13 @@ void PlacePreview(int rise, float opacity, bool redraw) {
     BYTE alpha = g_previewAlpha = (BYTE)(255 * std::clamp(opacity, 0.0f, 1.0f));
     SetWindowPos(g_preview, HWND_TOPMOST, g_previewHome.x, g_previewHome.y + rise, 0, 0,
                  SWP_NOSIZE | SWP_NOACTIVATE);
+    if (suite::OwnDock()) {
+        const float s = GetDpiForWindow(g_preview) / 96.0f, margin = kPreviewMargin * s;
+        const RECT body{g_previewHome.x + (LONG)margin, g_previewHome.y + rise + (LONG)margin, g_previewHome.x + g_previewSize.cx - (LONG)margin,
+                        g_previewHome.y + rise + g_previewSize.cy - (LONG)margin - (LONG)std::lround(kPreviewTail * s)};
+        const bool had = std::exchange(g_previewGlass, dock10::PlaceSheet(g_preview, body, (float)g_previewTail - (LONG)margin, alpha));
+        redraw |= had != g_previewGlass;
+    }
     BLENDFUNCTION blend{AC_SRC_OVER, 0, alpha, AC_SRC_ALPHA};
     // Fading, the picture is the same one: only how much of it shows.
     if (redraw || !UpdateLayeredWindow(g_preview, nullptr, nullptr, nullptr, nullptr, nullptr, 0, &blend, ULW_ALPHA)) {
@@ -23124,7 +23836,8 @@ void PreviewTick() {
             HWND window = g_previewCards[i].target;
             DWORD cloaked = 0;
             DwmGetWindowAttribute(window, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
-            if (!IsWindow(window) || !IsWindowVisible(window) || cloaked) RemovePreviewCard(i);
+            // (1: hidden for a moment by a genie at work. If it is closing, it soon isn't there.)
+            if (!IsWindow(window) || !IsWindowVisible(window) || (cloaked & ~1u)) RemovePreviewCard(i);
         }
         shown = !g_previewShownApp.empty();
     }
@@ -25729,12 +26442,12 @@ HMODULE WINAPI LoadLibraryExW_Hook(LPCWSTR name, HANDLE file, DWORD flags) {
 void LoadSettings() {
     g_dockSize = std::clamp(Wh_GetIntSetting(L"dock.size"), 0, 100);
     auto color = WindhawkUtils::StringSetting::make(L"dock.color");
-    if (wcscmp(color, L"dark") == 0) g_dockTheme = 1;
-    else if (wcscmp(color, L"light") == 0) g_dockTheme = 2;
-    else if (wcscmp(color, L"oled") == 0) g_dockTheme = 3;
-    else if (wcscmp(color, L"sonoma") == 0) g_dockTheme = 4;
+    if (const int all = suite::g_lookWanted) g_dockTheme = all == 1 ? 6 : all == 2 ? 7 : all == 3 ? 3 : 0;
+    else if (wcscmp(color, L"semi") == 0) g_dockTheme = 3;
     else if (wcscmp(color, L"custom") == 0) g_dockTheme = 5;
     else if (wcscmp(color, L"glass") == 0) g_dockTheme = 6;
+    else if (wcscmp(color, L"blur") == 0) g_dockTheme = 7;
+    else if (wcscmp(color, L"clear") == 0) g_dockTheme = 8;
     else g_dockTheme = 0;
 
     auto customCol = WindhawkUtils::StringSetting::make(L"dock.customColor");
@@ -25751,8 +26464,8 @@ void LoadSettings() {
     g_autoHide = Wh_GetIntSetting(L"behavior.autoHide") != 0;
     g_ownPreview = Wh_GetIntSetting(L"behavior.ownPreview") != 0;
     g_showDelayMs = std::clamp(Wh_GetIntSetting(L"behavior.showDelay"), 0, 1000);
-    g_dockTint = std::clamp(Wh_GetIntSetting(L"dock.tint"), 0, 100);
-    g_dockBlur = std::clamp(Wh_GetIntSetting(L"dock.blur"), 0, 100);
+    g_dockTint = std::clamp(Wh_GetIntSetting(L"dock.amount"), 0, 100);
+    g_dockBlur = std::clamp(Wh_GetIntSetting(L"dock.blurAmount"), 0, 100);
     // Amount 0-100 -> the icon grows to 1.0x-2.0x.
     g_scale = 1.0f + std::clamp(Wh_GetIntSetting(L"magnification.amount"), 0, 100) / 100.0f;
     g_magnificationRange = std::clamp(Wh_GetIntSetting(L"magnification.range"), 0, 100);
@@ -25768,9 +26481,8 @@ void LoadSettings() {
     // macOS Style settings
     auto iconCardSetting = WindhawkUtils::StringSetting::make(L"styleMac.iconCard");
     if (wcscmp(iconCardSetting, L"macos_glass") == 0) g_iconCard = 2;
-    else if (wcscmp(iconCardSetting, L"macos_light") == 0) g_iconCard = 3;
     else if (wcscmp(iconCardSetting, L"none") == 0) g_iconCard = 0;
-    else if (wcscmp(iconCardSetting, L"macos_dark") == 0) g_iconCard = 1;
+    else if (wcsncmp(iconCardSetting, L"macos_", 6) == 0) g_iconCard = suite::SystemIsLight() ? 3 : 1;
     else g_iconCard = 4;  // adaptive
 
     g_iconMask = Wh_GetIntSetting(L"styleMac.iconMask") != 0;
@@ -26197,6 +26909,20 @@ namespace notify {
 bool ShowOwn(std::wstring title, std::wstring text, wchar_t glyph, std::wstring openPath);
 }
 
+namespace barplate {  // what the bar is seen over (see there)
+void Place(HWND bar, RECT const& at, UINT dpi, int style, int amount, int blur, bool light);
+void Below(HWND bar);
+void Covered(bool on);
+void Fade(float left);
+bool Seen();
+bool Changed();
+void Shut();
+// Under what comes down from the bar: the same glass, behind its round corners. False: it has
+// to bring its own. `Follow`: they go where theirs are, as clear as they are, or away.
+bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std::vector<D2D1_RECT_F> pieces);
+void Follow();
+void Pieces(std::vector<D2D1_RECT_F> now);
+}
 namespace topbar {
 namespace wfr = winrt::Windows::Devices::Radios;
 namespace wdb = winrt::Windows::Devices::Bluetooth;
@@ -26221,7 +26947,8 @@ HINSTANCE Instance() { return (HINSTANCE)&__ImageBase; }
 
 struct Settings {
     int height = 24, opacity = 35, theme = 0;  // theme: 0 auto, 1 dark, 2 light
-    bool appName = true, glass = false, adaptive = true, reveal = true, revealDock = false;
+    int style = 0, blur = 50;  // style: 0 clear, 1 Liquid Glass, 2 blur, 3 a see-through strip
+    bool appName = true, adaptive = true, reveal = true, revealDock = false;
     bool fit = true;  // windows under the bar are brought out of it
     int trayInBar = 0;
     bool animations = true;
@@ -26342,9 +27069,14 @@ struct State {
     std::unordered_map<UINT, ComPtr<ID2D1Bitmap>> trayBitmaps;
     std::unordered_map<std::wstring, std::wstring> titles;  // by program path
     // Animations: when each one started (seconds); 0 = not running.
-    double menuStart = 0, closeStart = 0, hoverStart = 0, monthStart = 0, flipStart = 0, toggleStart = 0;
+    bool menuDark = true;  // the open panel has white letters
+    bool loose = false;    // and is not one: its cards are pieces of glass of their own
+    int ground = 0;  // behind the bar: 0 not looked at, 1 dark, 2 light
+    double menuStart = 0, closeStart = 0, hoverStart = 0, monthTick = 0, flipStart = 0, toggleStart = 0;
     HWND closing = nullptr;  // the menu that is fading away
-    int menuTop = 0, menuLeft = 0, monthStep = 0, pressedRow = -1;
+    int menuTop = 0, menuLeft = 0, pressedRow = -1;
+    float monthAt = 0, monthSpeed = 0;            // where the calendar is, on its way to `month`
+    int monthPast = 0, monthPastAt = INT_MIN;     // the month that is left behind, far from it, and where it is drawn
     bool trayOpen = false;
     // A right click on a tray row: the app's own menu takes the focus, and the
     // panel stays open under it until something else is clicked.
@@ -26364,13 +27096,17 @@ struct State {
     bool alertLeaving = false;
     ComPtr<IDWriteTextFormat> alertHead, alertBody, alertIcon;
     int menuHover = -1, dragging = -1;
+    int sliderRow = -1;                           // the one that is held, or was last
+    float hold = 0, holdSpeed = 0;                // how much its knob has swelled
+    float pull = 0, pullSpeed = 0, jump = 0;      // past its end; and what is left of the way to where it was pressed
+    double sliderTick = 0;
     float menuWidth = 220, menuHeight = 0;
     ComPtr<ID2D1Factory> d2d;
     ComPtr<IDWriteFactory> dwrite;
     ComPtr<ID2D1DCRenderTarget> target;
     ComPtr<ID2D1SolidColorBrush> brush;
     ComPtr<ID2D1Bitmap> logo, logoDark;  // logoDark: its shape in black
-    ComPtr<IDWriteTextFormat> text, bold, small, icons, smallIcons, centered, barText, barBold;
+    ComPtr<IDWriteTextFormat> text, bold, small, icons, smallIcons, centered, today, title, barText, barBold;
 };
 State* g = nullptr;
 HANDLE g_thread = nullptr;
@@ -27955,7 +28691,7 @@ void ReadStatus() {
 // closed fades, and nothing that is dragged or repeated all day is delayed.
 
 constexpr double kReveal = 0.20, kShake = 0.42, kRow = 0.16;
-constexpr double kMenuIn = 0.24, kMenuOut = 0.18, kHoverIn = 0.16, kMonth = 0.22,
+constexpr double kMenuIn = 0.24, kMenuOut = 0.18, kHoverIn = 0.16,
                  kFlip = 0.18, kBorn = 0.20, kToggle = 0.15;
 
 double Now() {
@@ -27996,6 +28732,8 @@ bool Running(double start, double duration) {
 
 constexpr double kAlert = 0.22;
 
+bool MonthMoving();
+
 bool Animating() {
     State& s = *g;
     if (s.alert && s.alertStart) return true;
@@ -28004,7 +28742,7 @@ bool Animating() {
     if ((s.banner && (s.bannerStart || s.bannerEnd))) return true;
     if (Running(s.revealStart, kReveal) || s.leaving || Running(s.tintStart, 0.14) || Running(s.shakeStart, kShake) || Running(s.rowStart, kRow)) return true;
     if (s.closing || Running(s.menuStart, kMenuIn) || Running(s.hoverStart, kHoverIn) ||
-        Running(s.monthStart, kMonth) || Running(s.flipStart, kFlip) || Running(s.toggleStart, kToggle)) {
+        (s.menu && MonthMoving()) || Running(s.flipStart, kFlip) || Running(s.toggleStart, kToggle)) {
         return true;
     }
     for (auto const& icon : s.born) {
@@ -28036,9 +28774,18 @@ bool LoaderTurned() {
     return step != std::exchange(g->loaderStep, step);
 }
 
+bool SliderMoving() {
+    State const& s = *g;
+    const float to = s.dragging >= 0 ? 1.0f : 0.0f;
+    return s.sliderRow >= 0 && s.settings.animations &&
+           (std::fabs(s.hold - to) > 0.004f || std::fabs(s.holdSpeed) > 0.05f || std::fabs(s.jump) > 0.2f ||
+            (s.dragging < 0 && (std::fabs(s.pull) > 0.05f || std::fabs(s.pullSpeed) > 1)));
+}
+
 bool MenuChanging() {
     State& s = *g;
-    return Running(s.shakeStart, kShake) || Running(s.rowStart, kRow) || Running(s.monthStart, kMonth) ||
+    if (SliderMoving()) return true;
+    return Running(s.shakeStart, kShake) || Running(s.rowStart, kRow) || MonthMoving() ||
            Running(s.toggleStart, kToggle) || TrayIconsGrowing();
 }
 
@@ -28095,6 +28842,7 @@ void Tick() {
         InvalidateRect(s.banner, nullptr, FALSE);
     }
     if (s.alert && s.alertStart) PlaceAlert();
+    barplate::Follow();
     std::erase_if(s.born, [](auto const& icon) { return !Running(icon.second, kBorn); });
     if (s.barMoving || BarChanging()) RenderBar();
     if (s.menu && (LoaderTurned() || s.menuMoving || MenuChanging())) {
@@ -28217,13 +28965,29 @@ struct AccentPolicy { int state, flags; DWORD color; int animation; };
 struct CompositionData { DWORD attribute; void* data; SIZE_T size; };
 
 // Acrylic behind the window; what is painted on it keeps its own alpha.
-void Glass(HWND hwnd) {
+bool PanelDark(RECT const& at);
+// With the bar's own glass, if it has one: then the window is clear, and that goes under it.
+void Glass(HWND hwnd, std::vector<D2D1_RECT_F> const& pieces = {}) {
+    if (hwnd == g->menu) g->loose = false;
     using Set_t = BOOL(WINAPI*)(HWND, CompositionData*);
     auto set = (Set_t)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (!set) return;
     BYTE alpha = (BYTE)std::clamp(g->settings.opacity * 255 / 100, 1, 255);
     DWORD gray = g->dark ? 0x1e : 0xf2;
     AccentPolicy policy{4, 0, (DWORD)(alpha << 24) | gray << 16 | gray << 8 | gray, 0};
+    if (barplate::Panel(hwnd, g->dpi, g->settings.style, g->settings.opacity, g->settings.blur, !g->dark, pieces)) {
+        if (hwnd == g->menu) g->loose = !pieces.empty();
+        // Clear where nothing is painted: no frame of Windows' over all of it, only the alpha
+        // that is asked for by blurring behind an empty region.
+        policy = {0, 0, 0, 0};
+        MARGINS none{};
+        DwmExtendFrameIntoClientArea(hwnd, &none);
+        DWM_BLURBEHIND clear{DWM_BB_ENABLE | DWM_BB_BLURREGION, TRUE, CreateRectRgn(0, 0, -1, -1), FALSE};
+        DwmEnableBlurBehindWindow(hwnd, &clear);
+        DeleteObject(clear.hRgnBlur);
+        DWORD square = 1;  // its corners are the glass' own, and so are its line and its shadow
+        DwmSetWindowAttribute(hwnd, 33, &square, sizeof(square));
+    }
     CompositionData data{19, &policy, sizeof(policy)};
     set(hwnd, &data);
 }
@@ -28239,6 +29003,8 @@ void Fill(D2D1_RECT_F r, float radius, D2D1_COLOR_F color) {
 }
 
 void Text(std::wstring const& text, IDWriteTextFormat* format, D2D1_RECT_F r, D2D1_COLOR_F color) {
+    // The quiet words too have to be read over whatever is behind clear glass.
+    if (g->settings.style == 1 && color.a > 0.4f && color.a < 0.75f) color.a = 0.76f;
     if (g->shadow) {  // as macOS does, so white stays readable on a light sky
         g->brush->SetColor(D2D1::ColorF(0, 0, 0, 0.35f * color.a));
         g->target->DrawText(text.c_str(), (UINT32)text.size(), format,
@@ -28429,6 +29195,7 @@ void LayoutBar() {
         x -= width + 2;
     };
     right(kClock, Measure(s.clock, s.barText.Get()) + 16);
+    if (s.settings.style == 1) x -= 8;  // its piece ends, and the next one begins
     right(kControl, 30);
     size_t inBar = std::min(s.tray.size(), (size_t)std::max(s.settings.trayInBar, 0));
     if (s.tray.size() > inBar) right(kMore, 28);  // where MyDockFinder has it
@@ -28443,6 +29210,21 @@ void LayoutBar() {
         s.trayRects.push_back({D2D1::RectF(x - 26, 2, x, h - 2), s.tray[i].key});
         x -= 28;
     }
+}
+
+// Of Liquid Glass the bar is in pieces, as wide as what they carry: the logo and the name of
+// the app; the icons; the clock.
+std::vector<D2D1_RECT_F> BarPieces() {
+    State& s = *g;
+    std::vector<D2D1_RECT_F> all;
+    auto add = [&](float left, float right) { if (right > left) all.push_back(D2D1::RectF(left - 2, 1, right + 2, s.height - 1)); };
+    add(s.parts[kLogo].left, std::max(s.parts[kLogo].right, s.parts[kApp].right));
+    float first = s.parts[kControl].left;
+    for (int part : {kMore, kBattery, kNetwork, kBluetooth, kVolume, kMedia, kDrive}) if (s.parts[part].right > 0) first = std::min(first, s.parts[part].left);
+    for (auto const& tray : s.trayRects) first = std::min(first, tray.first.left);
+    add(first, s.parts[kControl].right);
+    add(s.parts[kClock].left, s.parts[kClock].right);
+    return all;
 }
 
 // The section's button: an eject mark that turns over while it is open.
@@ -28504,21 +29286,30 @@ void DrawBar() {
     LayoutBar();
     // Never fully clear, so that clicks land on the bar and not behind it.
     float opacity = s.settings.opacity / 100.0f;
-    if (s.settings.glass) {  // an even, translucent strip with a hairline
+    if (barplate::Seen()) {
+        Fill(D2D1::RectF(0, 0, s.width, s.height), 0, Veil(0.01f));
+        if (s.settings.style == 1) barplate::Pieces(BarPieces());
+        else Fill(D2D1::RectF(0, s.height - 0.8f, s.width, s.height), 0, Ink(0.14f));
+    } else if (s.settings.style) {  // an even, translucent strip with a hairline
         Fill(D2D1::RectF(0, 0, s.width, s.height), 0, Veil(std::clamp(opacity * 1.6f, 0.02f, 1.0f)));
         Fill(D2D1::RectF(0, s.height - 0.8f, s.width, s.height), 0, Ink(0.14f));
     } else {  // as macOS Tahoe: the wallpaper itself, barely dimmed
         float dim = std::max(opacity * 0.75f, 0.01f);
         Gradient(0, s.height, dim, dim * 0.7f);
     }
-    if (D2D1_COLOR_F tint = TintNow(); tint.a > 0) Fill(D2D1::RectF(0, 0, s.width, s.height), 0, tint);
+    if (D2D1_COLOR_F tint = TintNow(); tint.a > 0) {
+        // (Its pieces go under this: over a plain colour there is nothing to bend, only outlines.)
+        Fill(D2D1::RectF(0, 0, s.width, s.height), 0, tint);
+    }
     if (s.revealed) Fill(D2D1::RectF(0, 0, s.width, s.height), 0, Veil(0.82f));
+    const float round = s.settings.style == 1 && barplate::Seen() ? 99.0f : 5.0f;
+    auto mark = [&](D2D1_RECT_F r, float much) { Fill(r, std::min(round, (r.bottom - r.top) / 2), Ink(much)); };
     if (s.open != kNone) {
-        Fill(s.parts[s.open], 5, Ink(0.18f));
+        mark(s.parts[s.open], 0.18f);
     } else {
         float p = Progress(s.hoverStart, kHoverIn);
-        if (s.hover != kNone) Fill(s.parts[s.hover], 5, Ink(0.16f * p));
-        if (s.lastHover != kNone && s.lastHover != s.hover) Fill(s.parts[s.lastHover], 5, Ink(0.16f * (1 - p)));
+        if (s.hover != kNone) mark(s.parts[s.hover], 0.16f * p);
+        if (s.lastHover != kNone && s.lastHover != s.hover) mark(s.parts[s.lastHover], 0.16f * (1 - p));
     }
     if (D2D1_RECT_F r = s.parts[kDrive]; r.right > r.left) {
         DrawDrive((r.left + r.right) / 2, s.height / 2, Ink());
@@ -28571,15 +29362,16 @@ void DrawBar() {
 // ---- Menus ---------------------------------------------------------------
 
 // Control Center as macOS lays it out: the radios in one card on the left,
-// the rest as tiles on the right.
+// the rest as tiles on the right. Inside each there is as much room at the sides as above.
+constexpr float kCardGap = 10, kCardRoom = 14, kRadios = 116;
 D2D1_RECT_F TileRect(Item const& item, size_t i) {
     float width = (g->menuWidth - 30) / 2;
     if (i < 2) {
-        float y = item.top + 4 + i * 48;
-        return D2D1::RectF(14, y, 10 + width - 4, y + 44);
+        float y = item.top + 5 + i * 53;
+        return D2D1::RectF(15, y, 10 + width - 5, y + 53);
     }
-    float x = 20 + width, y = item.top + (i - 2) * 56;
-    return D2D1::RectF(x, y, x + width, y + 48);
+    const float x = 20 + width, high = (kRadios - kCardGap) / 2, y = item.top + (i - 2) * (high + kCardGap);
+    return D2D1::RectF(x, y, x + width, y + high);
 }
 
 void LayoutMenu() {
@@ -28589,16 +29381,16 @@ void LayoutMenu() {
         switch (item.kind) {
             case Kind::Separator: item.height = 9; break;
             case Kind::Header: item.height = 24; break;
-            case Kind::Slider: item.height = item.card ? 64.0f : 54.0f; break;
-            case Kind::Tiles: item.height = 112; break;
-            case Kind::Media: item.height = 72; break;
+            case Kind::Slider: item.height = item.card ? 82.0f : 54.0f; break;
+            case Kind::Tiles: item.height = kRadios + kCardGap - 2; break;
+            case Kind::Media: item.height = 74; break;
             case Kind::Switch: item.height = 32; break;
             case Kind::Network: item.height = 31; break;
             case Kind::Device: item.height = 31; break;
             case Kind::Drive: item.height = 44; break;
             case Kind::Password: item.height = item.failed ? 92.0f : 74.0f; break;
             case Kind::Caption: item.height = 22; break;
-            case Kind::Calendar: item.height = 30 + 7 * 26; break;
+            case Kind::Calendar: item.height = 38 + 22 + 6 * 29 + 6; break;
             case Kind::Battery: item.height = 110; break;
             case Kind::Modes: item.height = 64; break;
             default: item.height = item.tray ? 29.0f : 26.0f; break;
@@ -28609,17 +29401,39 @@ void LayoutMenu() {
 }
 
 D2D1_RECT_F TrackRect(Item const& item) {
-    float side = item.card ? 20.0f : 14.0f, top = item.top + (item.card ? 30.0f : 24.0f);
+    float side = item.card ? 10 + kCardRoom : 14.0f, top = item.top + (item.card ? 40.0f : 24.0f);
     return D2D1::RectF(side, top, g->menuWidth - side, top + 20);
 }
 
+// Control Center of Liquid Glass is no panel: each card is a piece on its own, as on macOS.
+std::vector<D2D1_RECT_F> LooseCards() {
+    State& s = *g;
+    std::vector<D2D1_RECT_F> all;
+    const float w = s.menuWidth;
+    for (auto const& item : s.items) {
+        const float y = item.top;
+        if (item.kind == Kind::Tiles) {
+            all.push_back(D2D1::RectF(10, y, 10 + (w - 30) / 2, y + kRadios));
+            for (size_t t = 2; t < item.tiles.size(); t++) all.push_back(TileRect(item, t));
+        } else if (item.kind == Kind::Slider && item.card) {
+            all.push_back(D2D1::RectF(10, y + 2, w - 10, y + item.height - 8));
+        } else if (item.kind == Kind::Media) {
+            all.push_back(D2D1::RectF(10, y + 2, w - 10, y + 70));
+        } else {
+            return {};
+        }
+    }
+    return all;
+}
+
 void Card(float top, float bottom, float left = 10, float right = 0) {
+    if (g->loose) return;  // it is of glass, under this window
     Fill(D2D1::RectF(left, top, right ? right : g->menuWidth - 10, bottom), 14, Ink(0.09f));
 }
 
 // The player's three buttons: previous, play or pause, next.
 D2D1_RECT_F MediaButton(Item const& item, int b) {
-    float x = g->menuWidth - 102 + b * 28;
+    float x = g->menuWidth - 106 + b * 28;
     return D2D1::RectF(x, item.top + 22, x + 28, item.top + 50);
 }
 
@@ -28659,8 +29473,8 @@ void DrawPlayer(Item const& item) {
         playing = g_playing;
     }
     float y = item.top, w = s.menuWidth;
-    Card(y + 4, y + 68);
-    D2D1_RECT_F cover = D2D1::RectF(18, y + 14, 62, y + 58);
+    Card(y + 2, y + 70);
+    D2D1_RECT_F cover = D2D1::RectF(22, y + 14, 66, y + 58);
     if (ID2D1Bitmap* art = Art(playing)) {
         // The middle square of the picture, with rounded corners.
         auto size = art->GetSize();
@@ -28668,7 +29482,7 @@ void DrawPlayer(Item const& item) {
         ComPtr<ID2D1BitmapBrush> picture;
         if (SUCCEEDED(s.target->CreateBitmapBrush(art, &picture))) {
             picture->SetTransform(D2D1::Matrix3x2F::Scale(scale, scale) *
-                                  D2D1::Matrix3x2F::Translation(40 - size.width * scale / 2,
+                                  D2D1::Matrix3x2F::Translation(44 - size.width * scale / 2,
                                                                 y + 36 - size.height * scale / 2));
             s.target->FillRoundedRectangle({cover, 8, 8}, picture.Get());
         }
@@ -28676,9 +29490,9 @@ void DrawPlayer(Item const& item) {
         Fill(cover, 8, Ink(0.12f));
         Text(L"\uE8D6", s.icons.Get(), cover, Ink(0.6f));
     }
-    float right = w - 106;
-    Text(playing.title, s.bold.Get(), D2D1::RectF(70, y + 17, right, y + 37), Ink());
-    Text(playing.artist, s.small.Get(), D2D1::RectF(70, y + 36, right, y + 54), Ink(0.6f));
+    float right = w - 110;
+    Text(playing.title, s.bold.Get(), D2D1::RectF(77, y + 17, right, y + 37), Ink());
+    Text(playing.artist, s.small.Get(), D2D1::RectF(77, y + 36, right, y + 54), Ink(0.6f));
     PCWSTR glyphs[] = {playing.previous ? L"\uE892" : L"\uEB9E",
                        playing.playing ? L"\uE769" : L"\uE768",
                        playing.next ? L"\uE893" : L"\uEB9D"};
@@ -28689,6 +29503,74 @@ void DrawPlayer(Item const& item) {
         float radius = 12 + 3 * glow;  // the circle swells a little as it appears
         Fill(D2D1::RectF(cx - radius, cy - radius, cx + radius, cy + radius), radius, Ink(0.16f * glow));
         Text(glyphs[b], s.icons.Get(), r, Ink());
+    }
+}
+
+// Of Liquid Glass: a thin track, and a knob that is a drop of glass. Held, it swells and clears,
+// and what it is over is seen through it, larger; pulled past the end, all of it gives a little.
+void StepSlider() {
+    State& s = *g;
+    const float to = s.dragging >= 0 ? 1.0f : 0.0f;
+    const double now = Now();
+    float dt = (float)std::clamp(now - s.sliderTick, 0.0, 0.033);
+    s.sliderTick = now;
+    if (!SliderMoving()) {
+        s.hold = to, s.holdSpeed = s.jump = 0;
+        if (s.dragging < 0) s.pull = s.pullSpeed = 0;
+        return;
+    }
+    s.jump *= std::exp(-24 * dt);
+    auto spring = [](float& at, float& speed, float to, float step) {
+        constexpr float stiff = 26, damp = 0.68f;
+        speed += (stiff * stiff * (to - at) - 2 * damp * stiff * speed) * step, at += speed * step;
+    };
+    for (; dt > 0; dt -= 0.001f) {
+        const float step = std::min(dt, 0.001f);
+        spring(s.hold, s.holdSpeed, to, step);
+        if (s.dragging < 0) spring(s.pull, s.pullSpeed, 0, step);
+    }
+}
+
+void DrawGlassSlider(Item const& item, int row) {
+    State& s = *g;
+    const bool held = row == s.sliderRow;
+    if (held) StepSlider();
+    const float hold = held ? std::clamp(s.hold, 0.0f, 1.2f) : 0, pull = held ? s.pull : 0;
+    D2D1_RECT_F track = TrackRect(item);
+    const float cy = (track.top + track.bottom) / 2, high = 3 + 0.5f * hold - 0.08f * std::fabs(pull);
+    const float x = std::clamp(track.left + 10 + (track.right - track.left - 20) * item.value + (held ? s.jump : 0), track.left + 10, track.right - 10) + pull;
+    track.left += std::min(pull, 0.0f), track.right += std::max(pull, 0.0f);
+    const D2D1_COLOR_F blue = D2D1::ColorF(0x0A84FF);
+    Fill(D2D1::RectF(track.left, cy - high, track.right, cy + high), high, Ink(0.24f));
+    Fill(D2D1::RectF(track.left, cy - high, item.value > 0.995f && pull >= 0 ? track.right : x, cy + high), high, blue);
+
+    const float w = 13 + 5 * hold - 0.12f * std::fabs(pull), h = 9 + 4 * hold, clear = std::min(hold, 1.0f);
+    const D2D1_RECT_F knob = D2D1::RectF(x - w, cy - h, x + w, cy + h);
+    for (float around : {2.5f, 1.0f}) {  // a soft shadow, under it
+        Fill(D2D1::RectF(knob.left - around, knob.top - around + 1.5f, knob.right + around, knob.bottom + around + 1.5f), h + around, D2D1::ColorF(0, 0, 0, 0.07f));
+    }
+    ComPtr<ID2D1RoundedRectangleGeometry> shape;
+    if (clear > 0.01f && SUCCEEDED(s.d2d->CreateRoundedRectangleGeometry(D2D1::RoundedRect(knob, h, h), &shape))) {
+        s.target->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), shape.Get()), nullptr);
+        const float thick = high * (1 + 0.9f * clear);
+        const float upTo = item.value > 0.995f ? knob.right + 9 : item.value < 0.005f ? knob.left - 9 : x;
+        Fill(D2D1::RectF(knob.left - 9, cy - thick, upTo, cy + thick), 0, blue);
+        Fill(D2D1::RectF(upTo, cy - thick, knob.right + 9, cy + thick), 0, Ink(0.30f));
+        s.target->PopLayer();
+    }
+    Fill(knob, h, D2D1::ColorF(1, 1, 1, 1 - 0.74f * clear));
+    D2D1_GRADIENT_STOP stops[] = {{0, D2D1::ColorF(1, 1, 1, 0.95f)}, {0.5f, D2D1::ColorF(1, 1, 1, 0.22f)}, {1, D2D1::ColorF(1, 1, 1, 0.60f)}};
+    ComPtr<ID2D1GradientStopCollection> all;
+    ComPtr<ID2D1LinearGradientBrush> light;
+    if (SUCCEEDED(s.target->CreateGradientStopCollection(stops, 3, &all)) &&
+        SUCCEEDED(s.target->CreateLinearGradientBrush({{knob.left, knob.top}, {knob.right, knob.bottom}}, all.Get(), &light))) {
+        s.target->DrawRoundedRectangle({D2D1::RectF(knob.left + 0.4f, knob.top + 0.4f, knob.right - 0.4f, knob.bottom - 0.4f), h, h}, light.Get(), 0.8f);
+    }
+    if (clear > 0.01f) {  // how much, while it is held
+        const std::wstring much = std::to_wstring(std::lround(item.value * 100)) + L"%";
+        const float right = g->menuWidth - (item.card ? 24.0f : 14.0f), top = item.top + (item.card ? 13 : 0);
+        s.brush->SetColor(Ink(0.80f * clear));
+        s.target->DrawText(much.c_str(), (UINT32)much.size(), s.small.Get(), D2D1::RectF(right - Measure(much, s.small.Get()), top, right + 2, top + 22), s.brush.Get());
     }
 }
 
@@ -28734,12 +29616,53 @@ D2D1_RECT_F PasswordButton(Item const& item, int which) {  // 0 cancel, 1 join
     return D2D1::RectF(right - 84, item.top + 40 + Below(item), right, item.top + 66 + Below(item));
 }
 
-// The month `s.month` away from this one, weeks starting as the locale says.
-void DrawCalendar(float top) {
+// ---- The calendar ----
+// The title, the arrows and the names of the days stay where they are. Only the numbers move:
+// the month that goes and the one that comes, side by side, on a spring that a new click finds
+// wherever it is and takes on from there. Nothing goes out to come back.
+
+constexpr float kMonthHead = 38, kWeekHead = 22, kWeek = 29, kMonthEdge = 8;
+
+bool MonthMoving() {
+    return g->settings.animations && (std::fabs(g->monthAt - g->month) > 0.002f || std::fabs(g->monthSpeed) > 0.02f);
+}
+
+void GoToMonth(int month, bool at_once = false) {
     State& s = *g;
-    SYSTEMTIME now;
-    GetLocalTime(&now);
-    int months = now.wYear * 12 + now.wMonth - 1 + s.month;
+    if (month == s.month) return;
+    if (!MonthMoving()) s.monthTick = Now(), s.monthAt = (float)s.month, s.monthSpeed = 0;
+    if (std::abs(month - s.month) > 2) {  // far: from the one that is seen, without all of those between
+        const int side = month < s.month ? 1 : -1;
+        s.monthPast = s.month, s.monthPastAt = month + side;
+        s.monthAt = (float)s.monthPastAt, s.monthSpeed = 0;
+    }
+    s.month = month;
+    if (at_once) s.monthAt = (float)month, s.monthSpeed = 0;
+    Invalidate(s.menu);
+}
+
+void StepMonth() {
+    State& s = *g;
+    const double now = Now();
+    const float dt = (float)std::clamp(now - s.monthTick, 0.0, 0.033);
+    s.monthTick = now;
+    if (!MonthMoving()) {
+        s.monthAt = (float)s.month, s.monthSpeed = 0, s.monthPastAt = INT_MIN;
+        return;
+    }
+    constexpr float stiff = 25;  // there in a quarter of a second, and no further
+    const float off = s.monthAt - s.month, push = s.monthSpeed + stiff * off, fade = std::exp(-stiff * dt);
+    s.monthAt = s.month + (off + push * dt) * fade;
+    s.monthSpeed = (s.monthSpeed - stiff * push * dt) * fade;
+}
+
+// 0 back, 1 on, 2 to today (only from another month).
+D2D1_RECT_F MonthButton(Item const& item, int b) {
+    const float right = g->menuWidth - 10 - (b == 1 ? 0 : b == 0 ? 28 : 62), wide = b == 2 ? 46.0f : 26.0f;
+    return D2D1::RectF(right - wide, item.top + 5, right, item.top + 31);
+}
+
+SYSTEMTIME FirstOf(int months) {
     SYSTEMTIME first{};
     first.wYear = (WORD)(months / 12);
     first.wMonth = (WORD)(months % 12 + 1);
@@ -28747,40 +29670,74 @@ void DrawCalendar(float top) {
     FILETIME file;
     SystemTimeToFileTime(&first, &file);
     FileTimeToSystemTime(&file, &first);  // fills the day of the week
+    return first;
+}
+
+int DaysIn(int months) {
+    static const int lengths[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    const int year = months / 12, month = months % 12;
+    return lengths[month] + (month == 1 && year % 4 == 0 && (year % 100 || year % 400 == 0));
+}
+
+// Six weeks of numbers, `shift` to the right, with those of the months around it, faint. They
+// fade as they come to the edges of the panel.
+void DrawMonth(int months, float top, float shift, int today, int weekStart) {
+    State& s = *g;
+    const float w = s.menuWidth, cell = (w - 2 * kMonthEdge) / 7;
+    const int before = (FirstOf(months).wDayOfWeek + 6 - weekStart) % 7, days = DaysIn(months), last = DaysIn(months - 1);
+    for (int i = 0; i < 42; i++) {
+        const float left = kMonthEdge + shift + (i % 7) * cell, cx = left + cell / 2, y = top + (i / 7) * kWeek, cy = y + kWeek / 2;
+        const float seen = std::clamp((std::min(cx, w - cx) - 4) / 22, 0.0f, 1.0f);
+        if (seen <= 0) continue;
+        const int day = i - before + 1;
+        const bool own = day >= 1 && day <= days, now = own && day == today, rest = (weekStart + i % 7) % 7 >= 5;
+        if (now) Fill(D2D1::RectF(cx - 13, cy - 13, cx + 13, cy + 13), 13, D2D1::ColorF(0xFF453A, seen));
+        const std::wstring text = std::to_wstring(own ? day : day < 1 ? last + day : day - days);
+        s.brush->SetColor(now ? D2D1::ColorF(1, 1, 1, seen) : Ink((!own ? 0.34f : rest ? 0.80f : 1.0f) * seen));
+        s.target->DrawText(text.c_str(), (UINT32)text.size(), now ? s.today.Get() : s.centered.Get(), D2D1::RectF(left, y, left + cell, y + kWeek), s.brush.Get());
+    }
+}
+
+// The month `s.month` away from this one, weeks starting as the locale says.
+void DrawCalendar(Item const& item) {
+    State& s = *g;
+    StepMonth();
+    const float top = item.top, w = s.menuWidth;
+    const int row = (int)(&item - s.items.data());
+    SYSTEMTIME now;
+    GetLocalTime(&now);
+    const int present = now.wYear * 12 + now.wMonth - 1;
+    const SYSTEMTIME first = FirstOf(present + s.month);
     WCHAR title[64]{};
     GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &first, L"MMMM yyyy", title, ARRAYSIZE(title), nullptr);
-    float w = s.menuWidth;
-    Text(title, s.bold.Get(), D2D1::RectF(14, top, w - 60, top + 26), Ink());
-    Text(L"\uE76B", s.smallIcons.Get(), D2D1::RectF(w - 60, top, w - 36, top + 26), Ink());
-    Text(L"\uE76C", s.smallIcons.Get(), D2D1::RectF(w - 34, top, w - 10, top + 26), Ink());
+    CharUpperBuffW(title, 1);
+    Text(title, s.title.Get(), D2D1::RectF(14, top, w - (s.month ? 122 : 72), top + 36), Ink());
+    for (int b = 0; b < 2; b++) {
+        const D2D1_RECT_F r = MonthButton(item, b);
+        const float glow = Glow(row, b), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, radius = 11 + 2 * glow;
+        Fill(D2D1::RectF(cx - radius, cy - radius, cx + radius, cy + radius), radius, Ink(0.16f * glow));
+        Text(b ? L"\uE76C" : L"\uE76B", s.smallIcons.Get(), r, Ink());
+    }
+    if (s.month) {
+        const D2D1_RECT_F r = MonthButton(item, 2);
+        Fill(D2D1::RectF(r.left, r.top + 2, r.right, r.bottom - 2), 11, Ink(0.12f + 0.10f * Glow(row, 2)));
+        Text(suite::Tr(L"Hoy", L"Today"), s.centered.Get(), r, Ink());
+    }
     DWORD weekStart = 0;  // 0 = Monday
     GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_IFIRSTDAYOFWEEK | LOCALE_RETURN_NUMBER,
                     (PWSTR)&weekStart, sizeof(weekStart) / sizeof(WCHAR));
-    float cell = (w - 20) / 7;
+    const float cell = (w - 2 * kMonthEdge) / 7;
     for (int i = 0; i < 7; i++) {
         WCHAR day[16]{};
         GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_SSHORTESTDAYNAME1 + (weekStart + i) % 7,
                         day, ARRAYSIZE(day));
-        Text(day, s.centered.Get(), D2D1::RectF(10 + i * cell, top + 28, 10 + (i + 1) * cell, top + 52),
-             Ink(0.55f));
+        if (size_t length = wcslen(day); length && day[length - 1] == L'.') day[length - 1] = 0;
+        const float left = kMonthEdge + i * cell;
+        Text(day, s.centered.Get(), D2D1::RectF(left, top + kMonthHead, left + cell, top + kMonthHead + kWeekHead), Ink(0.55f));
     }
-    static const int lengths[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    bool leap = first.wYear % 4 == 0 && (first.wYear % 100 || first.wYear % 400 == 0);
-    int days = lengths[first.wMonth - 1] + (first.wMonth == 2 && leap);
-    int column = (first.wDayOfWeek + 6 - (int)weekStart) % 7;
-    for (int day = 1, row = 0; day <= days; day++) {
-        D2D1_RECT_F r = D2D1::RectF(10 + column * cell, top + 54 + row * 26,
-                                    10 + (column + 1) * cell, top + 78 + row * 26);
-        bool today = !s.month && day == now.wDay;
-        if (today) {
-            float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-            Fill(D2D1::RectF(cx - 12, cy - 12, cx + 12, cy + 12), 12, D2D1::ColorF(0xFF453A));
-        }
-        Text(std::to_wstring(day), s.centered.Get(), r, today ? D2D1::ColorF(1, 1, 1) : Ink());
-        if (++column == 7) {
-            column = 0;
-            row++;
-        }
+    for (int slot = (int)std::floor(s.monthAt); slot <= (int)std::ceil(s.monthAt); slot++) {
+        const int month = slot == s.monthPastAt && slot != s.month ? s.monthPast : slot;
+        DrawMonth(present + month, top + kMonthHead + kWeekHead, (slot - s.monthAt) * (w - 2 * kMonthEdge), month ? 0 : now.wDay, (int)weekStart);
     }
 }
 
@@ -28844,6 +29801,10 @@ int SpotAt(int row, float x, float y) {
         for (size_t t = 0; t < item.tiles.size(); t++) {
             if (inside(TileRect(item, t))) return (int)t;
         }
+    } else if (item.kind == Kind::Calendar) {
+        for (int b = 0; b < (g->month ? 3 : 2); b++) {
+            if (inside(MonthButton(item, b))) return b;
+        }
     } else if (item.kind == Kind::Password) {
         for (int b = 0; b < 2; b++) {
             if (inside(PasswordButton(item, b))) return b;
@@ -28879,7 +29840,7 @@ void DrawMenu() {
                    item.kind == Kind::Drive || item.kind == Kind::Device;
         float glow = row && (item.action || item.tray || item.kind != Kind::Text) ? Glow(i) : 0;
         bool hot = glow > 0.5f;  // the letters turn white with the highlight
-        if (glow > 0) Fill(D2D1::RectF(5, y, w - 5, y + item.height), 6, D2D1::ColorF(0x0A84FF, glow));
+        if (glow > 0) Fill(D2D1::RectF(5, y, w - 5, y + item.height), s.settings.style == 1 ? 10.0f : 6.0f, D2D1::ColorF(0x0A84FF, glow));
         switch (item.kind) {
             case Kind::Separator:
                 Fill(D2D1::RectF(14, y + 4, w - 14, y + 5), 0, Ink(0.18f));
@@ -28932,15 +29893,9 @@ void DrawMenu() {
                 }
                 break;
             }
-            case Kind::Calendar: {
-                float p = Progress(s.monthStart, kMonth);
-                s.brush->SetOpacity(p);
-                s.target->SetTransform(D2D1::Matrix3x2F::Translation((1 - p) * 16 * s.monthStep, 0));
-                DrawCalendar(y);
-                s.target->SetTransform(D2D1::Matrix3x2F::Identity());
-                s.brush->SetOpacity(1);
+            case Kind::Calendar:
+                DrawCalendar(item);
                 break;
-            }
             case Kind::Text:
                 if (item.tray) {
                     float mid = y + item.height / 2;
@@ -29068,11 +30023,15 @@ void DrawMenu() {
                 break;
             }
             case Kind::Slider: {
-                if (item.card) Card(y + 2, y + item.height - 4);
+                if (item.card) Card(y + 2, y + item.height - 8);
                 Text(item.text, s.bold.Get(),
-                     D2D1::RectF(item.card ? 20.0f : 14.0f, y + (item.card ? 7 : 0), w - 10,
-                                 y + (item.card ? 29 : 22)), Ink());
+                     D2D1::RectF(item.card ? 10 + kCardRoom : 14.0f, y + (item.card ? 13 : 0), w - 10,
+                                 y + (item.card ? 35 : 22)), Ink());
                 D2D1_RECT_F track = TrackRect(item);
+                if (s.settings.style == 1) {
+                    DrawGlassSlider(item, i);
+                    break;
+                }
                 Fill(track, 10, Ink(0.18f));
                 float knob = track.left + 20 + (track.right - track.left - 20) * item.value;
                 Fill(D2D1::RectF(track.left, track.top, knob, track.bottom), 10, white);
@@ -29081,13 +30040,13 @@ void DrawMenu() {
                 break;
             }
             case Kind::Tiles:
-                Card(y, y + 104, 10, 10 + (w - 30) / 2);
+                Card(y, y + kRadios, 10, 10 + (w - 30) / 2);
                 for (size_t t = 0; t < item.tiles.size(); t++) {
                     Tile const& tile = item.tiles[t];
                     D2D1_RECT_F r = TileRect(item, t);
-                    if (t >= 2) Fill(r, 14, Ink(0.09f));
-                    Fill(r, t >= 2 ? 14.0f : 10.0f, Ink(0.08f * Glow(i, (int)t)));
-                    float mid = (r.top + r.bottom) / 2, left = r.left + (t < 2 ? 0 : 8);
+                    if (t >= 2 && !s.loose) Fill(r, 14, Ink(0.09f));
+                    Fill(r, t >= 2 ? s.loose ? 20.0f : 14.0f : s.loose ? 16.0f : 11.0f, Ink(0.08f * Glow(i, (int)t)));
+                    float mid = (r.top + r.bottom) / 2, left = t < 2 ? 10 + kCardRoom : r.left + kCardRoom;
                     D2D1_RECT_F dot = D2D1::RectF(left, mid - 14, left + 28, mid + 14);
                     float p = Progress(tile.changed, kToggle);
                     Fill(dot, 14, Ink(0.14f));
@@ -29095,9 +30054,9 @@ void DrawMenu() {
                     Text(tile.glyph, s.icons.Get(), dot, tile.on ? white : Ink());
                     bool two = !tile.detail.empty();
                     Text(tile.title, s.small.Get(),
-                         D2D1::RectF(left + 35, two ? mid - 17 : mid - 10, r.right - 2, two ? mid + 1 : mid + 10), Ink());
+                         D2D1::RectF(left + 37, two ? mid - 17 : mid - 10, r.right - 4, two ? mid + 1 : mid + 10), Ink());
                     if (two) {
-                        Text(tile.detail, s.small.Get(), D2D1::RectF(left + 35, mid, r.right - 2, mid + 18), Ink(0.55f));
+                        Text(tile.detail, s.small.Get(), D2D1::RectF(left + 37, mid, r.right - 4, mid + 18), Ink(0.55f));
                     }
                 }
                 break;
@@ -29121,7 +30080,8 @@ void CloseMenu(bool fade = true) {
     s.open = kNone;
     s.keepOpen = false;
     KillTimer(s.bar, 4);
-    s.dragging = -1;
+    s.dragging = s.sliderRow = -1;
+    s.hold = s.holdSpeed = s.pull = s.pullSpeed = s.jump = 0;
     s.pressedRow = -1;
     s.menuStart = 0;
     if (s.trayOpen) {
@@ -29134,6 +30094,7 @@ void CloseMenu(bool fade = true) {
         s.closeStart = Now();
     } else {
         DestroyWindow(menu);
+        barplate::Follow();
     }
     Invalidate(s.bar);
 }
@@ -29145,14 +30106,28 @@ int ItemAt(float y) {
     return -1;
 }
 
-void Slide(HWND hwnd, int index, float x) {
-    Item& item = g->items[index];
-    D2D1_RECT_F track = TrackRect(item);
-    item.value = std::clamp((x - track.left - 10) / (track.right - track.left - 20), 0.0f, 1.0f);
+// Under the finger it goes where that is; to anywhere else it is seen going.
+void SetSlider(HWND hwnd, int index, float value, bool glides) {
+    State& s = *g;
+    Item& item = s.items[index];
+    const D2D1_RECT_F track = TrackRect(item);
+    value = std::clamp(value, 0.0f, 1.0f);
+    if (s.sliderRow != index) s.hold = s.holdSpeed = s.pull = s.pullSpeed = s.jump = 0;
+    if (!SliderMoving()) s.sliderTick = Now();
+    s.sliderRow = index;
+    if (glides) s.jump += (item.value - value) * (track.right - track.left - 20);
+    item.value = value;
     if (item.slide) item.slide(item.value);
     Invalidate(hwnd);
     Invalidate(g->bar);
     UpdateWindow(hwnd);  // WM_PAINT would wait behind the mouse moves
+}
+
+void Slide(HWND hwnd, int index, float x, bool glides = false) {
+    const D2D1_RECT_F track = TrackRect(g->items[index]);
+    const float past = x < track.left ? x - track.left : x > track.right ? x - track.right : 0;
+    g->pull = g->settings.animations ? 9 * std::tanh(past / 70) : 0, g->pullSpeed = 0;  // it gives, less and less
+    SetSlider(hwnd, index, (x - track.left - 10) / (track.right - track.left - 20), glides);
 }
 
 void RefreshMenu();
@@ -29206,7 +30181,11 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     float x = GET_X_LPARAM(lParam) * 96.0f / g->dpi, y = GET_Y_LPARAM(lParam) * 96.0f / g->dpi;
     switch (msg) {
         case WM_PAINT:
-            Paint(hwnd, DrawMenu);
+            {
+                const bool was = std::exchange(g->dark, g->menuDark);
+                Paint(hwnd, DrawMenu);
+                if (g) g->dark = was;
+            }
             return 0;
         case WM_MOUSEMOVE:
             if (g->dragging >= 0) {
@@ -29231,13 +30210,15 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             if (at >= 0 && g->items[at].kind == Kind::Slider) {
                 g->dragging = at;
                 SetCapture(hwnd);
-                Slide(hwnd, at, x);
+                Slide(hwnd, at, x, true);
             }
             return 0;
         }
         case WM_LBUTTONUP: {
             if (g->dragging >= 0) {
                 g->dragging = -1;
+                g->sliderTick = Now();
+                Invalidate(hwnd);
                 ReleaseCapture();
                 return 0;
             }
@@ -29246,12 +30227,9 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             Item& item = g->items[at];
             std::function<void()> action = item.action;
             if (item.kind == Kind::Calendar) {
-                if (y < item.top + 26 && x >= g->menuWidth - 60) {
-                    g->monthStep = x < g->menuWidth - 35 ? -1 : 1;
-                    g->month += g->monthStep;
-                    g->monthStart = Now();
-                    Invalidate(hwnd);
-                }
+                const int spot = SpotAt(at, x, y);
+                if (spot == 2) GoToMonth(0);
+                else if (spot >= 0) GoToMonth(g->month + (spot ? 1 : -1));
                 return 0;
             }
             if (item.tray) {
@@ -29346,6 +30324,21 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             }
             return 0;
         }
+        case WM_MOUSEWHEEL: {  // a month for each notch, or two in a hundred of what is slid
+            static int turned = 0;
+            const int over = g->menuHover;
+            const bool slider = over >= 0 && over < (int)g->items.size() && g->items[over].kind == Kind::Slider && g->dragging < 0;
+            if (g->open != kClock && !slider) return 0;
+            const int delta = GET_WHEEL_DELTA_WPARAM(wParam);
+            if ((turned ^ delta) < 0) turned = 0;
+            turned += delta;
+            if (const int notches = turned / WHEEL_DELTA) {
+                turned -= notches * WHEEL_DELTA;
+                if (slider) SetSlider(hwnd, over, g->items[over].value + 0.02f * notches, true);
+                else GoToMonth(g->month - notches);
+            }
+            return 0;
+        }
         case WM_CHAR: {
             if (g->asking.empty()) return 0;
             wchar_t c = (wchar_t)wParam;
@@ -29388,6 +30381,11 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_KEYDOWN:
             // With the field open, Escape closes the field (WM_CHAR), not the menu.
             if (wParam == VK_ESCAPE && g->asking.empty()) CloseMenu();
+            if (g && g->menu && g->open == kClock) {  // left and right, a month; up and down, a year; at once, as with any key
+                const int by = wParam == VK_LEFT ? -1 : wParam == VK_RIGHT ? 1 : wParam == VK_UP ? -12 : wParam == VK_DOWN ? 12 : 0;
+                if (by) GoToMonth(g->month + by, true);
+                else if (wParam == VK_HOME) GoToMonth(0, true);
+            }
             return 0;
         case WM_ACTIVATE:
             if (LOWORD(wParam) == WA_INACTIVE) {
@@ -29831,8 +30829,8 @@ void BuildMenu(int part) {
         Line();
         Add(suite::Tr(L"Opciones de energía…", L"Power Options…"), [] { Open(L"ms-settings:powersleep"); });
     } else if (part == kClock) {
-        s.menuWidth = 260;
-        s.month = 0;
+        s.menuWidth = 284;
+        s.month = 0, s.monthAt = s.monthSpeed = 0, s.monthPastAt = INT_MIN;
         g->items.push_back({Kind::Calendar});
         Line();
         Add(suite::Tr(L"Notificaciones de Windows", L"Windows Notifications"), [] { Keys({VK_LWIN, 'N'}); });
@@ -29862,7 +30860,7 @@ void BuildMenu(int part) {
         Line();
         Add(suite::Tr(L"Ajustes de audio", L"Sound Settings"), [] { Open(L"ms-settings:sound"); });
     } else if (part == kControl) {
-        s.menuWidth = 290;
+        s.menuWidth = 320;
         Item tiles{Kind::Tiles};
         tiles.tiles.push_back(RadioTile(g_wifi, g_wantWifi, L"\uE701", L"Wi-Fi", L"ms-settings:network-wifi"));
         tiles.tiles.push_back(RadioTile(g_bluetooth, g_wantBluetooth, L"\uE702", L"Bluetooth", L"ms-settings:bluetooth"));
@@ -29915,7 +30913,12 @@ void OpenMenu(int part) {
     DwmSetWindowAttribute(s.menu, 33, &round, sizeof(round));
     MARGINS all{-1, -1, -1, -1};
     DwmExtendFrameIntoClientArea(s.menu, &all);
-    Glass(s.menu);
+    if (!switching) s.menuDark = PanelDark({x, s.menuTop, x + w, s.menuTop + h});  // (from one to the next, that one is what is there)
+    {
+        const bool was = std::exchange(s.dark, s.menuDark);
+        Glass(s.menu, s.settings.style == 1 ? LooseCards() : std::vector<D2D1_RECT_F>{});
+        s.dark = was;
+    }
     SetLayeredWindowAttributes(s.menu, 0, animate ? 0 : 255, LWA_ALPHA);
     s.menuStart = animate ? Now() : 0;
     if (part == kMore) {
@@ -29934,6 +30937,7 @@ void OpenMenu(int part) {
     }
     ShowWindow(s.menu, SW_SHOW);
     SetForegroundWindow(s.menu);
+    barplate::Follow();
     Invalidate(s.bar);
 }
 
@@ -30057,6 +31061,7 @@ void RefreshMenu() {
     float scale = s.dpi / 96.0f;
     SetWindowPos(s.menu, nullptr, 0, 0, (int)(s.menuWidth * scale), (int)(s.menuHeight * scale),
                  SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    barplate::Follow();
     Invalidate(s.menu);
 }
 
@@ -30190,18 +31195,116 @@ void AnnounceDrives() {
 
 // ---- The bar -------------------------------------------------------------
 
+// How light a piece of the screen is, all of it together; under 0, unknown.
+float LightOf(RECT const& at) {
+    constexpr int side = 16;
+    BITMAPINFO info{};
+    info.bmiHeader = {sizeof(info.bmiHeader), side, -side, 1, 32, BI_RGB};
+    void* bits = nullptr;
+    HDC screen = GetDC(nullptr), memory = CreateCompatibleDC(screen);
+    HBITMAP bitmap = CreateDIBSection(screen, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+    float light = -1;
+    if (bitmap) {
+        HGDIOBJ old = SelectObject(memory, bitmap);
+        SetStretchBltMode(memory, HALFTONE);
+        if (StretchBlt(memory, 0, 0, side, side, screen, at.left, at.top, at.right - at.left, at.bottom - at.top, SRCCOPY)) {
+            GdiFlush();
+            double sum = 0;
+            for (int i = 0; i < side * side; i++) {
+                const DWORD c = ((DWORD const*)bits)[i];
+                sum += 0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255);
+            }
+            light = (float)(sum / (side * side) / 255);
+        }
+        SelectObject(memory, old);
+        DeleteObject(bitmap);
+    }
+    DeleteDC(memory);
+    ReleaseDC(nullptr, screen);
+    return light;
+}
+
+// Whether a panel there has white letters: on clear glass, by what is behind it.
+bool PanelDark(RECT const& at) {
+    State& s = *g;
+    if (s.settings.theme || (s.settings.style != 1 && s.settings.style != 2)) return s.dark;
+    const float light = LightOf(at);
+    return light < 0 ? s.dark : light < 0.5f;
+}
+
+// How light it is behind the bar's letters, by what is seen in its top row; under 0, unknown.
+float ReadGround() {
+    State& s = *g;
+    RECT rc{};
+    GetWindowRect(s.bar, &rc);
+    const int width = rc.right - rc.left;
+    if (width <= 0) return -1;
+    BITMAPINFO info{};
+    info.bmiHeader = {sizeof(info.bmiHeader), width, -1, 1, 32, BI_RGB};
+    void* bits = nullptr;
+    HDC screen = GetDC(nullptr), memory = CreateCompatibleDC(screen);
+    HBITMAP bitmap = CreateDIBSection(screen, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+    float light = -1;
+    if (bitmap) {
+        HGDIOBJ old = SelectObject(memory, bitmap);
+        if (BitBlt(memory, 0, 0, width, 1, screen, rc.left, rc.top, SRCCOPY)) {  // (above its pieces, that are lighter or darker)
+            GdiFlush();
+            double sum = 0;
+            int count = 0;
+            for (int x = 0; x < width; x += 4) {
+                if (x > width / 5 && x < width * 7 / 10) continue;  // no letters there
+                const DWORD c = ((DWORD const*)bits)[x];
+                sum += 0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255), count++;
+            }
+            if (count) light = (float)(sum / count / 255);
+        }
+        SelectObject(memory, old);
+        DeleteObject(bitmap);
+    }
+    DeleteDC(memory);
+    ReleaseDC(nullptr, screen);
+    return light;
+}
+
+void PlacePlate();
+// As on macOS: dark letters over a light sky, white over a dark one, whatever the colour mode.
+void LookAtGround() {
+    State& s = *g;
+    if (s.settings.theme || s.settings.style >= 3 || s.fullscreen || s.revealed || s.tintTo.a > 0.5f) {
+        if (std::exchange(s.ground, 0)) PlacePlate(), Invalidate(s.bar);
+        return;
+    }
+    if (s.menu || s.closing || s.alert) return;
+    if (HWND pad = FindWindowW(launchpad::kWindowClass, nullptr); pad && IsWindowVisible(pad)) return;  // it comes and goes: they stay
+    const float light = ReadGround();
+    if (light < 0) return;
+    const int now = light > (s.ground == 2 ? 0.56f : 0.64f) ? 2 : 1;  // (not back and forth at the limit)
+    if (now != std::exchange(s.ground, now)) PlacePlate(), Invalidate(s.bar);
+}
+
 void RenderBar() {
     // The letters follow the colour mode (Windows', unless one was chosen); only a
     // white label over the bare wallpaper gets a soft shadow so it stays readable.
     bool dark = g->dark;
-    g->shadow = !g->settings.glass && g->dark;
+    if (g->ground) g->dark = g->ground == 1;
+    g->shadow = g->settings.style < 3 && g->dark;
     if (D2D1_COLOR_F tint = TintNow(); tint.a > 0.5f) {
         g->dark = 0.299f * tint.r + 0.587f * tint.g + 0.114f * tint.b < 0.6f;
         g->shadow = false;
     }
+    barplate::Fade(1 - TintNow().a);
+    barplate::Covered(TintNow().a >= 0.999f && g->tintTo.a == 1);
     Present(g->bar, DrawBar);
     g->shadow = false;
     g->dark = dark;
+}
+
+// Its glass, under it. Over an app in full screen the bar is plain.
+void PlacePlate() {
+    State& s = *g;
+    RECT at{};
+    GetWindowRect(s.bar, &at);
+    barplate::Place(s.bar, at, s.dpi, s.fullscreen || s.revealed ? 0 : s.settings.style, s.settings.opacity, s.settings.blur, s.ground ? s.ground == 2 : !s.dark);
 }
 
 void Position() {
@@ -30232,6 +31335,7 @@ void Position() {
     }
     SetWindowPos(s.bar, s.fullscreen ? HWND_BOTTOM : HWND_TOPMOST, rc.left, rc.top,
                  rc.right - rc.left, rc.bottom - rc.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    PlacePlate();
     RenderBar();
 }
 
@@ -30241,14 +31345,17 @@ void Configure() {
     s.settings.height = std::clamp(Wh_GetIntSetting(L"topbar.height"), 20, 48);
     s.settings.opacity = std::clamp(Wh_GetIntSetting(L"topbar.opacity"), 0, 100);
     s.settings.appName = Wh_GetIntSetting(L"topbar.appName") != 0;
-    std::wstring theme = StringSetting(L"topbar.theme", L"auto");
-    s.settings.glass = StringSetting(L"topbar.style", L"clear") == L"glass";
+    const std::wstring style = StringSetting(L"topbar.style", L"clear");
+    s.settings.style = style == L"glass" ? 1 : style == L"blur" ? 2 : style == L"semi" ? 3 : 0;
+    if (const int all = suite::g_lookWanted) s.settings.style = std::min(all, 3);
+    if (suite::g_lookWanted == 4) s.settings.opacity = 100;  // solid
+    s.settings.blur = std::clamp(Wh_GetIntSetting(L"topbar.blurAmount"), 0, 100);
     s.settings.adaptive = Wh_GetIntSetting(L"topbar.adaptive") != 0;
     s.settings.reveal = Wh_GetIntSetting(L"topbar.fullscreenReveal") != 0;
     s.settings.revealDock = Wh_GetIntSetting(L"topbar.fullscreenDock") != 0;
     s.settings.fit = Wh_GetIntSetting(L"topbar.fitWindows") != 0;
     if (!s.settings.adaptive) s.tintFrom = s.tintTo = D2D1_COLOR_F{};
-    s.settings.theme = theme == L"dark" ? 1 : theme == L"light" ? 2 : 0;
+    s.settings.theme = suite::g_themeWanted;
     s.settings.logo = StringSetting(L"topbar.logo", L"");
     if (s.settings.logo.empty()) {  // MyDockFinder's apple, when it is installed
         PCWSTR apple = L"C:\\Program Files (x86)\\Steam\\steamapps\\common\\MyDockFinder"
@@ -30285,6 +31392,8 @@ void Configure() {
     format(s.icons, suite::IconFont(), 15, 400, true);
     format(s.smallIcons, suite::IconFont(), 11, 400, true);
     format(s.centered, L"Segoe UI", 12, 400, true);
+    format(s.today, L"Segoe UI", 12, 700, true);
+    format(s.title, L"Segoe UI", 16, 600, false);
     // Rows and the bar's words read from the left; only glyphs are centred.
     s.text->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
     s.bold->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
@@ -30412,6 +31521,8 @@ LRESULT CALLBACK BarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             }
             if (wParam == 2) {
                 SetTimer(hwnd, 2, s.quickLooks > 0 ? 60 : 150, nullptr);
+                barplate::Below(hwnd);
+                barplate::Follow();
                 if (s.settings.adaptive) {
                     if (AppMoved() && !s.quickLooks) s.quickLooks = 3;
                     if (s.quickLooks > 0 || ++s.sinceLook >= 20) {
@@ -30424,6 +31535,8 @@ LRESULT CALLBACK BarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 return 0;
             }
             if (!s.registered) Position();
+            if (barplate::Changed()) PlacePlate(), Invalidate(hwnd);
+            LookAtGround();
             WatchTray();
             ReadForeground();
             if (s.banner && !s.bannerEnd && GetTickCount64() >= s.bannerUntil) s.bannerEnd = Now();
@@ -30450,6 +31563,8 @@ LRESULT CALLBACK BarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 }
                 SetWindowPos(hwnd, s.fullscreen ? HWND_BOTTOM : HWND_TOPMOST, 0, 0, 0, 0,
                              SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                PlacePlate();
+                Invalidate(hwnd);
             } else if (wParam == ABN_POSCHANGED) {
                 Position();
             }
@@ -30577,6 +31692,7 @@ DWORD WINAPI BarThread(void*) {
                 if (h) UnhookWinEvent(h);
             }
         }
+        barplate::Shut();
         g_barWindow = nullptr;
         g = nullptr;
         UnregisterClassW(kAlertClass, Instance());
@@ -30708,8 +31824,17 @@ using suite::kOwnDockInput;
 using suite::kOwnDockPlate;
 constexpr UINT kMsgSettings = WM_APP + 1, kMsgIcon = WM_APP + 2, kMsgTrash = WM_APP + 3, kMsgAppBar = WM_APP + 4,
                kMsgQuit = WM_APP + 5, kMsgBinChanged = WM_APP + 6, kMsgIcons = WM_APP + 7, kMsgBadges = WM_APP + 8;
-constexpr UINT_PTR kTimerScan = 1, kTimerWatch = 2, kTimerReveal = 3, kTimerShow = 4, kTimerEdge = 5, kTimerSpring = 6;
+constexpr UINT kMsgBring = WM_APP + 9, kMsgFollow = suite::kDockFollow, kMsgLens = WM_APP + 11;
+constexpr UINT_PTR kTimerScan = 1, kTimerWatch = 2, kTimerReveal = 3, kTimerShow = 4, kTimerEdge = 5, kTimerSpring = 6, kTimerGlass = 7, kTimerGlassLate = 8, kTimerFresh = 9, kTimerLens = 10;
 constexpr WCHAR kEdgeClass[] = L"MacSuite.Dock10Edge";
+constexpr WCHAR kMenuClass[] = L"MacSuite.Dock10Menu";
+#ifdef DOCK10_HARNESS
+constexpr UINT kMsgBreakGlass = WM_APP + 50;
+bool g_noGlass = false;
+#endif
+constexpr WCHAR kLensProp[] = L"MacSuite.Dock10Lens";  // for the tests: 2 if it is seen, and above how often it was lost
+constexpr WCHAR kLensWhyProp[] = L"MacSuite.Dock10LensWhy";  // of the glass window: the step and the error of the last time
+constexpr float kShadeRoom = 24;  // around the plate, for its shadow; in dips
 constexpr WCHAR kSavedTray[] = L"dock10.tray";  // the taskbar's auto-hide before the Dock, plus 1
 
 enum class Kind { launchpad, app, trash };
@@ -30719,6 +31844,9 @@ struct Item {
     std::wstring id, name;
     bool pinned = false, alive = true;
     std::vector<HWND> windows;  // front to back
+    ULONGLONG launchedAt = 0;   // by a click, and no window yet
+    HANDLE marked = nullptr;    // where its windows have been told that it is seen, and which ones
+    std::vector<HWND> markedOn;
     wuc::ContainerVisual root{nullptr};
     wuc::SpriteVisual icon{nullptr}, dot{nullptr};
     bool asked = false;         // its picture
@@ -30744,6 +31872,8 @@ struct IconDone {
     std::vector<UINT32> pixels;
 };
 
+struct Lens;
+struct ForgetLens { void operator()(Lens* l) const; };
 struct State {
     HWND view = nullptr, glass = nullptr, input = nullptr, inbox = nullptr;
     float scale = 1;
@@ -30759,8 +31889,21 @@ struct State {
     wuc::Compositor compositor{nullptr};
     wuc::CompositionGraphicsDevice graphics{nullptr};
     wuc::Desktop::DesktopWindowTarget target{nullptr}, glassTarget{nullptr};
-    wuc::ContainerVisual root{nullptr}, plate{nullptr}, row{nullptr};
+    wuc::CompositionEffectFactory vivid{nullptr}, own{nullptr};
+    std::tuple<float, float, float, float> ownLook;  // what `own` was made for
+    int fresh = 0;            // times left to have what is behind drawn again (see FreshGlass)
+    int nudged = 0;           // how far the glass is moved, to have it drawn again
+    ULONGLONG genieUntil = 0;  // until then, again in every frame: for a genie, or the Launchpad
+    int uselessRepairs = 0;   // of the glass (see CheckGlass)
+    ULONGLONG repairedAt = 0;
+    bool glassGone = false;   // it can't be had now: a plain colour instead
+    bool glassShown = false;  // what ApplyLook has put
+    wuc::ContainerVisual root{nullptr}, slab{nullptr}, plate{nullptr}, row{nullptr};  // `slab` holds the plate, to slide it
     wuc::CompositionRoundedRectangleGeometry shape{nullptr}, rimShape{nullptr};
+    wuc::SpriteVisual core{nullptr}, shine{nullptr}, shade{nullptr};  // of clear glass (see ClearGlass)
+    std::unique_ptr<Lens, ForgetLens> lens;  // clear glass that bends what is behind
+    int lensFailures = 0, lensLost = 0, lensCalm = 0;  // in a row, ever, and seconds since
+    bool lensLate = false;    // what is behind isn't where it was
     wuc::ShapeVisual rim{nullptr};
     wuc::SpriteVisual back{nullptr}, tint{nullptr}, divider{nullptr};
     wuc::CompositionDrawingSurface dotSurface{nullptr};
@@ -30774,12 +31917,17 @@ struct State {
     std::vector<std::wstring> kept;  // the apps kept in the Dock, in order
     std::unordered_map<HWND, std::pair<DWORD, std::wstring>> ids;
     winrt::com_ptr<suite::IDockAppResolver> resolver;
+    std::unordered_map<HWND, int> room;     // the height there was for windows when each was minimized
     std::unordered_map<HWND, bool> zoomed;  // whether each was maximized when last seen open
     HWND front = nullptr;  // the last window in front that isn't the Dock's or the shell's
     int serial = 0;
     float pointer = 0, amount = 0;       // where the pointer is, and how far in the magnification is
-    float hidden = 0;                    // 0 shown, 1 put away
+    // How it slides away: a spring that Windows itself plays, so nothing done here holds it up.
+    // Kept here too, to turn back halfway at the speed it has.
+    struct { float from = 0, to = 0, speed = 0, pull = 1; ULONGLONG since = 0; } slide;  // 0 shown, 1 put away; in seconds
+    bool quitting = false;  // told to end while a menu was open
     bool dropping = false;  // files are being dragged over it
+    bool waiting = false;   // the pointer is at the edge, and it is about to come
     bool over = false, away = false, moving = false, menu = false, fullscreen = false, bar = false;
     ULONGLONG revealUntil = 0;
     LARGE_INTEGER last{};
@@ -30984,54 +32132,856 @@ void UseIcon(IconDone& done) {
 
 winrt::Windows::UI::Color Argb(float a, int r, int gr, int b) { return {(uint8_t)std::clamp(a * 255, 0.0f, 255.0f), (uint8_t)r, (uint8_t)gr, (uint8_t)b}; }
 
+// Lets what is behind a window be seen, blurred, through CreateHostBackdropBrush.
+void AllowGlass(HWND w) {
+    BOOL on = TRUE;
+    if (SUCCEEDED(DwmSetWindowAttribute(w, 17 /* DWMWA_USE_HOSTBACKDROPBRUSH */, &on, sizeof(on)))) return;
+    // Before Windows 11, asked for this way.
+    struct Accent { int state, flags; DWORD color; int animation; } accent{5, 0, 0, 0};
+    struct Attribute { int id; void* data; UINT size; } attribute{19, &accent, sizeof(accent)};
+    if (auto set = (BOOL(WINAPI*)(HWND, Attribute*))GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute")) {
+        Wh_Log(L"[dock10] glass, the old way: %d", set(w, &attribute));
+    }
+}
+
+// The user's switch, or Windows saving energy, which gives no glass either and doesn't say so:
+// what would be seen through it is black.
+bool GlassWanted() {
+    SYSTEM_POWER_STATUS power{};
+    if (g->glassGone || (GetSystemPowerStatus(&power) && power.SystemStatusFlag == 1)) return false;
+    DWORD glass = 1, size = sizeof(glass);
+    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"EnableTransparency",
+                 RRF_RT_REG_DWORD, nullptr, &glass, &size);
+    return glass != 0;
+}
+
+// What is behind, blurred by Windows, with the life macOS gives it.
+wuc::CompositionBrush GlassBrush() {
+#ifdef DOCK10_HARNESS
+    if (g_noGlass) return g->compositor.CreateColorBrush({255, 0, 0, 0});
+#endif
+    auto behind = g->compositor.CreateHostBackdropBrush();
+    try {
+        if (!g->vivid) g->vivid = g->compositor.CreateEffectFactory(winrt::make<dock::VividEffect>(wuc::CompositionEffectSourceParameter(L"Behind")));
+        auto brush = g->vivid.CreateBrush();
+        brush.SetSourceParameter(L"Behind", behind);
+        return brush;
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[dock10] plain glass: 0x%08X", (unsigned)e.code().value);
+        return behind;
+    }
+}
+
+// Windows 11 also gives what is behind as it is, to blur it here as much as each style wants.
+// (Its own blur, above, is always the same.)
+bool OwnBlur() { return !suite::IsWindows10(); }
+
+wuc::CompositionBrush MaterialBrush(dock::Material const& m) {
+    if (!OwnBlur()) return GlassBrush();
+    const std::tuple look{m.blur * g->scale, m.saturation, m.gain, m.lift};
+    try {
+        if (!g->own || g->ownLook != look) {
+            const wuc::CompositionEffectSourceParameter behind(L"Behind");
+            g->own = g->compositor.CreateEffectFactory(m.blur < 0.3f ? winrt::make<dock::VividEffect>(behind, m.saturation, m.gain, m.lift)
+                                                                     : winrt::make<dock::VividEffect>(winrt::make<dock::GaussianBlurEffect>(m.blur * g->scale, behind), m.saturation, m.gain, m.lift));
+            g->ownLook = look;
+        }
+        auto brush = g->own.CreateBrush();
+        brush.SetSourceParameter(L"Behind", g->compositor.CreateBackdropBrush());
+        return brush;
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[dock10] no blur of its own: 0x%08X", (unsigned)e.code().value);
+        return GlassBrush();
+    }
+}
+
 struct Colors { winrt::Windows::UI::Color tint, rim, line, dot; bool light; };
 Colors DockColors() {
-    int theme = dock::g_dockTheme;
-    if (theme == 0) {
-        theme = suite::SystemIsLight() ? 2 : 1;
-    }
-    float a = dock::g_dockTint / 100.0f;
-    int r = 60, gr = 60, b = 65;
-    if (theme == 2) r = 245, gr = 245, b = 247;
-    if (theme == 3) r = 8, gr = 8, b = 10;
-    if (theme == 4) r = 56, gr = 41, b = 36;
-    if (theme == 5) {
-        auto c = dock::ParseHexColor(dock::g_customColorStr, 255);
-        r = c.R, gr = c.G, b = c.B;
-    }
-    if (theme == 6) a = 0.16f, r = 34, gr = 36, b = 44;
-    const bool light = 0.299f * r + 0.587f * gr + 0.114f * b > 130;
-    return {Argb(a, r, gr, b), light ? Argb(0.14f, 0, 0, 0) : Argb(dock::g_specularEdge ? 0.30f : 0.16f, 255, 255, 255),
+    const dock::Material m = dock::MaterialOf(suite::SystemIsLight());
+    const bool light = m.Light();
+    return {Argb(m.tint, m.r, m.g, m.b), light ? Argb(0.14f, 0, 0, 0) : Argb(dock::g_specularEdge ? 0.30f : 0.16f, 255, 255, 255),
             light ? Argb(0.27f, 0, 0, 0) : Argb(0.35f, 255, 255, 255), light ? Argb(0.75f, 20, 20, 24) : Argb(0.92f, 255, 255, 255), light};
+}
+
+// Clear glass is made of layers, as thick glass looks: at the edge what is behind gathers,
+// sharp and vivid; towards the middle it softens (`core`). On top, the light: a rim that
+// shines most where it faces the lamp, up and to the left, and a glow that fades inwards.
+// Under it all a soft shadow, only outside, that parts it from what it is over.
+
+// Where a point of the plate is: how deep inside its edge, and which way that edge faces.
+struct Edge { float deep, x, y; };
+Edge EdgeAt(float x, float y, float w, float h, float r) {
+    const float sx = x < w / 2 ? -1.0f : 1.0f, sy = y < h / 2 ? -1.0f : 1.0f;
+    const float qx = std::fabs(x - w / 2) - (w / 2 - r), qy = std::fabs(y - h / 2) - (h / 2 - r);
+    if (qx > 0 && qy > 0) {
+        const float far_ = std::max(std::hypot(qx, qy), 0.001f);
+        return {r - far_, sx * qx / far_, sy * qy / far_};
+    }
+    return qx > qy ? Edge{r - qx, sx, 0} : Edge{r - qy, 0, sy};
+}
+
+// A picture of the plate `h` high, with `around` more on each side; between its ends it
+// stretches to any width. `paint` gives white (over 0) or black (under 0), as an opacity.
+wuc::CompositionNineGridBrush Stretched(int h, float r, int around, std::function<float(float x, float y, float w, Edge const&)> const& paint) {
+    const int end = (int)Px(60), w = 2 * end + 2, fullW = w + 2 * around, fullH = h + 2 * around;
+    std::vector<UINT32> pixels((size_t)fullW * fullH);
+    for (int py = 0; py < fullH; py++) {
+        for (int px = 0; px < fullW; px++) {
+            const float x = px + 0.5f - around, y = py + 0.5f - around;
+            const float a = std::clamp(paint(x, y, (float)w, EdgeAt(x, y, (float)w, (float)h, r)), -1.0f, 1.0f);
+            const UINT32 v = (UINT32)(std::fabs(a) * 255 + 0.5f);
+            pixels[(size_t)py * fullW + px] = a > 0 ? v * 0x01010101u : v << 24;
+        }
+    }
+    auto surface = MakeSurface(fullW, fullH, [&](ID2D1DeviceContext* dc) {
+        winrt::com_ptr<ID2D1Bitmap> bitmap;
+        const auto look = D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
+        if (SUCCEEDED(dc->CreateBitmap(D2D1::SizeU(fullW, fullH), pixels.data(), fullW * 4, look, bitmap.put()))) dc->DrawBitmap(bitmap.get());
+    });
+    auto brush = g->compositor.CreateNineGridBrush();
+    auto source = g->compositor.CreateSurfaceBrush(surface);
+    source.Stretch(wuc::CompositionStretch::Fill);
+    brush.Source(source);
+    brush.LeftInset((float)(end + around));
+    brush.RightInset((float)(end + around));
+    return brush;
+}
+
+void ClearGlass(dock::Material const& m, bool systemLight) {
+    const int h = (int)std::ceil(g_dockHeight * g->scale), around = (int)Px(kShadeRoom);
+    const float r = std::min(dock::g_dockRadius * g->scale, h / 2.0f), s = g->scale;
+    dock::Material edge = m;
+    edge.blur = std::min(m.blur, 1.2f), edge.saturation = 1.35f, edge.gain = 1.08f, edge.lift = 0.02f;
+    g->back.Brush(MaterialBrush(edge));
+    const wuc::CompositionEffectSourceParameter behind(L"Behind"), mask(L"Mask");
+    winrt::Windows::Graphics::Effects::IGraphicsEffectSource soft = behind;
+    if (m.blur >= 0.3f) soft = winrt::make<dock::GaussianBlurEffect>(m.blur * s, behind);
+    auto core = g->compositor.CreateEffectFactory(winrt::make<dock::AlphaMaskEffect>(winrt::make<dock::VividEffect>(soft, 1.0f, systemLight ? 0.98f : 0.88f, 0.035f), mask)).CreateBrush();
+    core.SetSourceParameter(L"Behind", g->compositor.CreateBackdropBrush());
+    core.SetSourceParameter(L"Mask", Stretched(h, r, 0, [&](float, float, float, Edge const& at) {
+        const float k = std::clamp((at.deep - 1.5f * s) / (10 * s), 0.0f, 1.0f);
+        return k * k * (3 - 2 * k);
+    }));
+    g->core.Brush(core);
+    g->shine.Brush(Stretched(h, r, 0, [&](float x, float, float w, Edge const& at) {
+        const float faces = -0.55f * at.x - 0.835f * at.y;  // the lamp; what goes through comes out opposite
+        const float lit = std::pow(std::max(0.0f, faces), 2.0f), through = std::pow(std::max(0.0f, -faces), 3.0f);
+        const float close = std::exp(-x / (24 * s)) * lit + std::exp(-(w - x) / (24 * s)) * through;  // more by those corners
+        const float line = std::clamp(at.deep + 0.5f, 0.0f, 1.0f) * std::clamp(1.1f * s + 0.5f - at.deep, 0.0f, 1.0f);
+        const float inwards = at.deep < 0 ? 0 : std::max(0.0f, 1 - at.deep / (11 * s));
+        const float glow = inwards * inwards * inwards * (0.07f + 0.13f * lit + 0.09f * through);
+        return std::max(line * (0.15f + 0.48f * lit + 0.34f * through + 0.24f * close), glow);
+    }));
+    g->shade.Brush(Stretched(h, r, around, [&](float x, float y, float w, Edge const& at) {
+        const float out = std::clamp(0.5f - at.deep, 0.0f, 1.0f);
+        if (out <= 0) return 0.0f;
+        const float fall = std::max(0.0f, 1 + std::min(0.0f, EdgeAt(x, y - 4 * s, w, (float)h, r).deep) / around);
+        return -out * (0.24f * fall * fall * fall + 0.16f * std::exp(at.deep / (0.8f * s)));
+    }));
+}
+
+// ---- Clear glass that bends what is behind it ----
+
+// Windows gives a window what is behind it to be blurred, but not to be bent. So here is a
+// picture of it of its own: live thumbnails of the desktop and of each window under the Dock,
+// put together where nobody sees them, and captured. That is no picture of the screen: the
+// Dock isn't in it, and nothing has to be hidden from those who do take one. The card then
+// draws it as through a plate of thick glass with a round edge.
+struct IInteropCompositorFactory : ::IInspectable {
+    virtual HRESULT STDMETHODCALLTYPE CreateInteropCompositor(::IUnknown* device, ::IUnknown* callback, REFIID iid, void** out) = 0;
+    virtual HRESULT STDMETHODCALLTYPE CheckEnabled(bool* compositor, bool* visual) = 0;
+};
+// (Of Windows 11 24H2: without it, 60 pictures a second.)
+struct ICapturePace : ::IInspectable {
+    virtual HRESULT STDMETHODCALLTYPE get_MinUpdateInterval(INT64* time) = 0;
+    virtual HRESULT STDMETHODCALLTYPE put_MinUpdateInterval(INT64 time) = 0;
+};
+}  // namespace dock10
+__CRT_UUID_DECL(dock10::IInteropCompositorFactory, 0x22118ADF, 0x23F1, 0x4801, 0xBC, 0xFA, 0x66, 0xCB, 0xF4, 0x8C, 0xC5, 0x1B)
+__CRT_UUID_DECL(dock10::ICapturePace, 0x67C0EA62, 0x1F85, 0x5061, 0x92, 0x5A, 0x23, 0x9B, 0xE0, 0xAC, 0x09, 0xCB)
+namespace barplate { dock::Material PaneMaterial(int style, int amount, int blur, bool light); }
+namespace dock10 {
+namespace wgc = winrt::Windows::Graphics::Capture;
+
+constexpr char kLensCode[] = R"(
+Texture2D sharp : register(t0);  // or, for the plate, barely softened: squeezed at the edge, details would sparkle
+Texture2D soft : register(t1);
+SamplerState smooth_ : register(s0);
+cbuffer Look : register(b0) {
+    float4 plate;   // left, top, width, height, in the picture
+    float4 shape;   // corner, how wide its round edge is, how thick it is, how much it bends
+    float4 size;    // of the picture; how far down the Dock is; how far in the edge stays sharp
+    float4 edge;    // saturation, gain, lift; how much the colours part
+    float4 core;
+    float4 step_;   // of the blur: across, down; how wide; of a panel: how thick its lit rim is
+    float4 tint;    // of a panel, that is all drawn here; its core.w: how far its shadow goes
+    float4 many;    // how many pieces it is in (0: one, the plate); how dark its shadow is; where the screen begins
+    float4 pieces[14];  // left, top, width, height, in the plate
+};
+struct Point { float4 at : SV_Position; float2 uv : TEXCOORD0; };
+Point VS(uint i : SV_VertexID) {
+    Point o;
+    o.uv = float2((i << 1) & 2, i & 2);
+    o.at = float4(o.uv * float2(2, -2) + float2(-1, 1), 0, 1);
+    return o;
+}
+float4 Smaller(Point p) : SV_Target {
+    float2 d = step_.xy;
+    return (sharp.SampleLevel(smooth_, p.uv + d * float2(-1, -1), 0) + sharp.SampleLevel(smooth_, p.uv + d * float2(1, -1), 0) +
+            sharp.SampleLevel(smooth_, p.uv + d * float2(-1, 1), 0) + sharp.SampleLevel(smooth_, p.uv + d, 0)) / 4;
+}
+float4 Blur(Point p) : SV_Target {
+    float4 sum = 0;
+    float all = 0;
+    for (int i = -12; i <= 12; i++) {
+        float x = i / 4.8, k = exp(-0.5 * x * x);
+        sum += sharp.SampleLevel(smooth_, p.uv + step_.xy * (x * step_.z), 0) * k;
+        all += k;
+    }
+    return sum / all;
+}
+// How deep inside the edge, and which way that edge faces.
+float3 Edge(float2 p, float2 box) {
+    float2 h = box / 2;
+    float round_ = min(shape.x, min(h.x, h.y));
+    float2 q = abs(p - h) - (h - round_), side = p < h ? -1 : 1;
+    if (q.x > 0 && q.y > 0) {
+        float far_ = max(length(q), 0.001);
+        return float3(round_ - far_, side * q / far_);
+    }
+    return q.x > q.y ? float3(round_ - q.x, side.x, 0) : float3(round_ - q.y, 0, side.y);
+}
+float3 Lively(float3 c, float3 how) {
+    float grey = dot(c, float3(0.2126, 0.7152, 0.0722));
+    return saturate((grey + (c - grey) * how.x) * how.y + how.z);
+}
+float3 Behind(float2 p, float k) {
+    float2 uv = clamp((p + plate.xy + float2(0, size.z)) / size.xy, float2(0.5, 0.5 + many.z) / size.xy, 1 - 0.5 / size.xy);
+    return lerp(Lively(sharp.SampleLevel(smooth_, uv, 0).rgb, edge.xyz), Lively(soft.SampleLevel(smooth_, uv, 0).rgb, core.xyz), k);
+}
+float4 PS(Point i) : SV_Target {
+    float2 p = i.at.xy - plate.xy;
+    float room = max(4, core.w * 1.4);  // (the outline of the Dock is cut later)
+    if (p.x < -room || p.y < -room || p.x > plate.z + room || p.y > plate.w + room) return 0;
+    float4 box = float4(0, 0, plate.zw);
+    float2 drop = float2(0, core.w * 0.34);  // the shadow is under it, not around it
+    float near_ = -1e6, dark = many.x > 0 ? -1e6 : Edge(p - drop, plate.zw).x;
+    [loop] for (int n = 0; n < (int)many.x; n++) {  // the piece it is in, or the nearest
+        float d = Edge(p - pieces[n].xy, pieces[n].zw).x;
+        if (d > near_) near_ = d, box = pieces[n];
+        dark = max(dark, Edge(p - pieces[n].xy - drop, pieces[n].zw).x);
+    }
+    float3 at = Edge(p - box.xy, box.zw);
+    float deep = max(at.x, 0), out_ = saturate(1 - deep / shape.y);
+    // The surface goes down towards the edge like a squircle, and light that comes in there
+    // turns, by Snell's law, on its way to what is behind.
+    float cube = out_ * out_ * out_, high = pow(max(1 - cube * out_, 0.0001), 0.25);
+    float slope = cube / max(high * high * high, 0.02) * shape.z / shape.y;
+    float turn = atan(slope), into = asin(sin(turn) / shape.w);
+    float moved = min(tan(turn - into) * (high + 0.6) * shape.z, box.w * 0.45);
+    float k = smoothstep(0, 1, (deep - size.w * 0.15) / size.w);
+    float2 way = at.yz * moved;
+    float3 c = float3(Behind(p - way * (1 - edge.w), k).r, Behind(p - way, k).g, Behind(p - way * (1 + edge.w), k).b);
+    if (core.w <= 0) return float4(c, 1);
+    c = lerp(c, tint.rgb, tint.a);
+    // The lamp is up and to the left; what goes through the glass comes out opposite.
+    // It dies away along the edge, the farther from its corner: the same all around, it is a
+    // frame drawn on it, not light. What doesn't bend isn't glass: it only has a faint line.
+    float faces = dot(at.yz, float2(-0.55, -0.835)), inside = saturate(at.x + 0.5), bends = saturate(shape.w * 4 - 4);
+    float2 from = (p - box.xy) / box.zw * 2 - 1;
+    float near_lamp = saturate(0.5 - 0.32 * from.x - 0.18 * from.y), far_lamp = 1 - near_lamp;
+    float lit = pow(saturate(faces), 1.5) * near_lamp * near_lamp, through = pow(saturate(-faces), 1.5) * far_lamp * far_lamp;
+    float rim = saturate(step_.w + 0.5 - at.x) * lerp(0.09, 0.07 + 0.62 * lit + 0.42 * through, bends);
+    float inwards = saturate(1 - deep / (shape.y * 0.8)), glow = inwards * inwards * (0.03 + 0.13 * lit + 0.09 * through) * bends;
+    c += (1 - c) * (rim + glow * (1 - rim));
+    float fall = smoothstep(-core.w, core.w * 0.7, dark);  // as wide as it is soft: no line where the glass ends
+    float shade = many.y * fall * fall;
+    return float4(c * inside, inside) + float4(0, 0, 0, shade * (1 - inside));
+}
+)";
+
+struct Lens {
+    struct Look {
+        float plate[4]{}, shape[4]{}, size[4]{}, edge[4]{}, core[4]{}, step[4]{}, tint[4]{}, many[4]{0, 0.20f}, pieces[14][4]{};
+        bool operator==(Look const&) const = default;
+        void Cut(std::vector<D2D1_RECT_F> const& in) {
+            many[0] = (float)std::min(in.size(), std::size(pieces));
+            for (size_t i = 0; i < (size_t)many[0]; i++) {
+                const float one[]{in[i].left, in[i].top, in[i].right - in[i].left, in[i].bottom - in[i].top};
+                std::copy_n(one, 4, pieces[i]);
+            }
+        }
+    };
+    struct Picture {
+        winrt::com_ptr<ID3D11Texture2D> texture;
+        winrt::com_ptr<ID3D11ShaderResourceView> view;
+        winrt::com_ptr<ID3D11RenderTargetView> target;
+        UINT w = 0, h = 0;
+    };
+    struct Behind {
+        HWND window;
+        HTHUMBNAIL id;
+        wuc::ContainerVisual visual;  // with the thumbnail in it
+        RECT part;  // what is seen of its window: all but the border around
+        POINT place;
+        float opacity;
+        bool young = false;  // made just after its window appeared or changed its size
+    };
+
+    RECT area{};  // on the screen
+    int w = 0, h = 0;
+    static constexpr int smaller = 2;
+    float blur = 0, blurEdge = 0;
+    HWND owner = nullptr;
+    wuc::Compositor hidden{nullptr};  // a kind of compositor that thumbnails can be put in
+    winrt::com_ptr<IDCompositionDesktopDevice> hiddenDevice;
+    wuc::ContainerVisual behind{nullptr};
+    std::vector<Behind> windows;
+    // A new thumbnail comes empty: the one it is there for stays a moment more. That is
+    // another of the same window, under it, or the window of a genie (`over`: right above
+    // which one it was).
+    struct Leaving { Behind had; ULONGLONG until; HWND over; };
+    std::vector<Leaving> replaced;
+    std::atomic<LONGLONG> holdUntil{0};  // a window has just changed its size: no picture of it for a frame
+    std::atomic<int> at{0};  // which step it is on, to know where it was lost
+    INT64 period = 160000;  // of the screen, in tenths of a microsecond
+    bool slow = false;
+    int settling = 0;  // times left to look at the young ones again
+    wuc::SpriteVisual visual{nullptr};  // what is seen, among the Dock's own
+
+    // From here on, also of the capture's thread.
+    std::mutex lock;
+    std::atomic<bool> closed{false}, ready{false};
+    std::atomic<int> calls{0};  // of the capture, under way
+    bool stale = false;
+    winrt::com_ptr<ID3D11Device> device;
+    winrt::com_ptr<ID3D11DeviceContext> context;
+    winrt::com_ptr<IDXGISwapChain1> chain;
+    winrt::com_ptr<ID3D11VertexShader> vertex;
+    winrt::com_ptr<ID3D11PixelShader> lens, blurring, shrinking;
+    winrt::com_ptr<ID3D11SamplerState> sampler;
+    winrt::com_ptr<ID3D11Buffer> constants;
+    Picture first, second, mild, soft;
+    wgc::Direct3D11CaptureFramePool pool{nullptr};
+    wgc::GraphicsCaptureSession session{nullptr};
+    wgc::Direct3D11CaptureFrame frame{nullptr};
+    winrt::com_ptr<ID3D11ShaderResourceView> source;
+    Look look, drawn;
+    HWND tell = nullptr;
+
+    using Thumbnail_t = HRESULT(WINAPI*)(HWND, HWND, DWORD, DWM_THUMBNAIL_PROPERTIES*, void*, void**, HTHUMBNAIL*);
+    Thumbnail_t thumbnail = nullptr;
+
+    ~Lens() { Close(); }
+
+    void Open(HWND dock, HWND listener, RECT const& where, float blur_, float blurEdge_, wuc::Compositor const& compositor) {
+        area = where, w = where.right - where.left, h = where.bottom - where.top;
+        owner = dock, tell = listener, blur = blur_, blurEdge = blurEdge_;
+        // Not in any header, but there since Windows 10 for whoever draws a window's thumbnail.
+        thumbnail = (Thumbnail_t)GetProcAddress(GetModuleHandleW(L"dwmapi.dll"), MAKEINTRESOURCEA(147));
+        HMODULE d3d = GetModuleHandleW(L"d3d11.dll");
+        auto create = d3d ? (PFN_D3D11_CREATE_DEVICE)GetProcAddress(d3d, "D3D11CreateDevice") : nullptr;
+        using Wrap_t = HRESULT(WINAPI*)(IDXGIDevice*, ::IInspectable**);
+        auto wrap = d3d ? (Wrap_t)GetProcAddress(d3d, "CreateDirect3D11DeviceFromDXGIDevice") : nullptr;
+        if (!thumbnail || !create || !wrap || w < 100 || h < 20) winrt::throw_hresult(E_NOTIMPL);
+        winrt::check_hresult(create(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION,
+                                    device.put(), nullptr, context.put()));
+        if (auto many = device.try_as<ID3D10Multithread>()) many->SetMultithreadProtected(TRUE);
+        auto dxgi = device.as<IDXGIDevice>();
+        Compile();
+
+        auto factory = winrt::get_activation_factory<wuc::Compositor>().as<IInteropCompositorFactory>();
+        winrt::check_hresult(factory->CreateInteropCompositor(device.get(), nullptr, winrt::guid_of<wuc::Compositor>(), winrt::put_abi(hidden)));
+        hiddenDevice = hidden.as<IDCompositionDesktopDevice>();
+        behind = hidden.CreateContainerVisual();
+        behind.Size({(float)w, (float)h});
+
+        winrt::com_ptr<IDXGIAdapter> adapter;
+        winrt::com_ptr<IDXGIFactory2> maker;
+        winrt::check_hresult(dxgi->GetAdapter(adapter.put()));
+        winrt::check_hresult(adapter->GetParent(IID_PPV_ARGS(maker.put())));
+        DXGI_SWAP_CHAIN_DESC1 desc{};
+        desc.Width = w, desc.Height = h, desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM, desc.SampleDesc.Count = 1;
+        desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT, desc.BufferCount = 3;
+        desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL, desc.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
+        winrt::check_hresult(maker->CreateSwapChainForComposition(device.get(), &desc, nullptr, chain.put()));
+        winrt::com_ptr<ABI::Windows::UI::Composition::ICompositionSurface> raw;
+        winrt::check_hresult(compositor.as<ABI::Windows::UI::Composition::ICompositorInterop>()->CreateCompositionSurfaceForSwapChain(chain.get(), raw.put()));
+        wuc::ICompositionSurface surface{nullptr};
+        winrt::attach_abi(surface, (void*)raw.detach());
+        visual = compositor.CreateSpriteVisual();
+        visual.Size({(float)w, (float)h});
+        auto brush = compositor.CreateSurfaceBrush(surface);
+        brush.Stretch(wuc::CompositionStretch::None);
+        brush.HorizontalAlignmentRatio(0), brush.VerticalAlignmentRatio(0);
+        visual.Brush(brush);
+        visual.IsVisible(false);
+        for (Picture* p : {&first, &second, &mild, &soft}) *p = NewPicture();
+
+        Update(false);
+        winrt::com_ptr<::IInspectable> wrapped;
+        winrt::check_hresult(wrap(dxgi.get(), wrapped.put()));
+        const auto item = wgc::GraphicsCaptureItem::CreateFromVisual(behind);
+        pool = wgc::Direct3D11CaptureFramePool::CreateFreeThreaded(wrapped.as<winrt::Windows::Graphics::DirectX::Direct3D11::IDirect3DDevice>(),
+                                                                  wgd::DirectXPixelFormat::B8G8R8A8UIntNormalized, 3, item.Size());
+        session = pool.CreateCaptureSession(item);
+        // As often as the screen, and no more: with two in one of its frames, those of a genie
+        // came late, and torn.
+        DWM_TIMING_INFO beat{sizeof(beat)};
+        LARGE_INTEGER second{};
+        QueryPerformanceFrequency(&second);
+        const bool known = SUCCEEDED(DwmGetCompositionTimingInfo(nullptr, &beat)) && beat.qpcRefreshPeriod;
+        period = known ? (INT64)(beat.qpcRefreshPeriod * 9800000 / second.QuadPart) : 160000;
+        period = std::clamp<INT64>(period, 20000, 160000);
+        if (auto pace = session.try_as<ICapturePace>()) pace->put_MinUpdateInterval(period);
+        pool.FrameArrived([this](auto&&, auto&&) {
+            ++calls;
+            try { Arrived(); } catch (...) { Lost(); }
+            --calls;
+        });
+        session.StartCapture();
+    }
+
+    void Compile() {
+        HMODULE dll = LoadLibraryExW(L"d3dcompiler_47.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+        using Compile_t = HRESULT(WINAPI*)(LPCVOID, SIZE_T, LPCSTR, const D3D_SHADER_MACRO*, ID3DInclude*, LPCSTR, LPCSTR, UINT, UINT, ID3DBlob**, ID3DBlob**);
+        auto compile = dll ? (Compile_t)GetProcAddress(dll, "D3DCompile") : nullptr;
+        if (!compile) winrt::throw_hresult(E_NOTIMPL);
+        // (Kept: a panel's has to be there at once.)
+        [[clang::no_destroy]] static std::mutex keeping;
+        [[clang::no_destroy]] static std::unordered_map<std::string, winrt::com_ptr<ID3DBlob>> kept;
+        std::lock_guard keep(keeping);
+        auto make = [&](PCSTR name, PCSTR kind) {
+            if (auto had = kept.find(name); had != kept.end()) return had->second;
+            winrt::com_ptr<ID3DBlob> code, wrong;
+            const HRESULT hr = compile(kLensCode, sizeof(kLensCode) - 1, nullptr, nullptr, nullptr, name, kind, 0, 0, code.put(), wrong.put());
+            if (FAILED(hr)) {
+                Wh_Log(L"[dock10] lens %S: %S", name, wrong ? (PCSTR)wrong->GetBufferPointer() : "");
+                winrt::throw_hresult(hr);
+            }
+            return kept[name] = code;
+        };
+        auto v = make("VS", "vs_4_0");
+        winrt::check_hresult(device->CreateVertexShader(v->GetBufferPointer(), v->GetBufferSize(), nullptr, vertex.put()));
+        for (auto [name, out] : {std::pair{"PS", &lens}, {"Blur", &blurring}, {"Smaller", &shrinking}}) {
+            auto p = make(name, "ps_4_0");
+            winrt::check_hresult(device->CreatePixelShader(p->GetBufferPointer(), p->GetBufferSize(), nullptr, out->put()));
+        }
+        D3D11_SAMPLER_DESC s{};
+        s.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR, s.MaxLOD = D3D11_FLOAT32_MAX, s.ComparisonFunc = D3D11_COMPARISON_NEVER;
+        s.AddressU = s.AddressV = s.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+        winrt::check_hresult(device->CreateSamplerState(&s, sampler.put()));
+        D3D11_BUFFER_DESC b{sizeof(Look), D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0};
+        winrt::check_hresult(device->CreateBuffer(&b, nullptr, constants.put()));
+    }
+
+    Picture NewPicture() {
+        Picture p;
+        p.w = (w + smaller - 1) / smaller, p.h = (h + smaller - 1) / smaller;
+        D3D11_TEXTURE2D_DESC desc{p.w, p.h, 1, 1, DXGI_FORMAT_B8G8R8A8_UNORM, {1, 0}, D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET, 0, 0};
+        winrt::check_hresult(device->CreateTexture2D(&desc, nullptr, p.texture.put()));
+        winrt::check_hresult(device->CreateShaderResourceView(p.texture.get(), nullptr, p.view.put()));
+        winrt::check_hresult(device->CreateRenderTargetView(p.texture.get(), nullptr, p.target.put()));
+        return p;
+    }
+
+    // ---- What is behind; the Dock's thread ----
+
+    // The windows under the glass, from the top, and what of each is seen here.
+    std::vector<Behind> Look_() const {
+        std::vector<Behind> found;
+        int whole = 0;
+        HWND next = GetWindow(owner, GW_HWNDNEXT);
+        for (int i = 0; next && i < 2000; i++, next = GetWindow(next, GW_HWNDNEXT)) {
+            if (!IsWindowVisible(next) || IsIconic(next)) continue;
+            // (Those that change places meanwhile can come twice.)
+            if (std::any_of(found.begin(), found.end(), [&](Behind const& b) { return b.window == next; })) continue;
+            WCHAR cls[64]{};
+            GetClassNameW(next, cls, ARRAYSIZE(cls));
+            const bool desktop = !wcscmp(cls, L"Progman");
+            if (whole >= 3 && !desktop) continue;  // nothing is seen through that many
+            RECT all{}, frame{}, part{};
+            if (!GetWindowRect(next, &all) || IsCloaked(next)) continue;
+            // (Around the frame there is a border that isn't seen, and isn't in the thumbnail.)
+            if (FAILED(DwmGetWindowAttribute(next, DWMWA_EXTENDED_FRAME_BOUNDS, &frame, sizeof(frame)))) frame = all;
+            if (!IntersectRect(&part, &frame, &area)) continue;
+            // (Of the tiny ones that programs keep for themselves, never seen, Windows gives a white card.)
+            if (frame.right - frame.left < 24 || frame.bottom - frame.top < 24) continue;
+            if (!wcscmp(cls, L"Shell_TrayWnd") || !wcscmp(cls, L"Shell_SecondaryTrayWnd") || !wcsncmp(cls, L"MacSuite.Dock10", 15)) continue;
+            // A thumbnail is always solid: how clear its window is has to be added.
+            float opacity = 1;
+            const bool layered = GetWindowLongPtrW(next, GWL_EXSTYLE) & WS_EX_LAYERED;
+            if (layered) {
+                BYTE alpha = 255;
+                COLORREF key;
+                DWORD flags = 0;
+                if (GetLayeredWindowAttributes(next, &key, &alpha, &flags)) {
+                    if (flags & LWA_COLORKEY) continue;
+                    if (flags & LWA_ALPHA) opacity = alpha / 255.0f;
+                }
+                if (next == launchpad::g_wnd || next == launchpad::g_strip) opacity = launchpad::g_opacity / 255.0f;
+                if (opacity < 0.02f) continue;
+            }
+            if (!layered && EqualRect(&part, &area)) whole++;
+            const POINT place{frame.left - area.left, frame.top - area.top};
+            OffsetRect(&frame, -all.left, -all.top);
+            found.push_back({next, nullptr, nullptr, frame, place, opacity});
+        }
+        return found;
+    }
+
+    static bool IsCloaked(HWND w) {
+        DWORD cloaked = 0;
+        return SUCCEEDED(DwmGetWindowAttribute(w, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked;
+    }
+
+    static DWM_THUMBNAIL_PROPERTIES Shown(Behind const& b) {
+        DWM_THUMBNAIL_PROPERTIES p{};
+        p.dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_RECTSOURCE | DWM_TNP_VISIBLE | DWM_TNP_OPACITY;
+        p.rcSource = b.part, p.rcDestination = {0, 0, b.part.right - b.part.left, b.part.bottom - b.part.top};
+        p.opacity = 255, p.fVisible = TRUE;
+        return p;
+    }
+
+    // A window that moves only has its thumbnail moved. One of another size gets a new one:
+    // Windows doesn't change those that it has given this way. (`again`: and once more a bit
+    // later, as for a moment there is only a picture of the size it had.)
+    void Refresh(bool again = false) {
+        try {
+            Update(again);
+        } catch (...) {
+            Lost();
+        }
+    }
+
+    void Update(bool again) {
+        if (!hidden || closed) return;
+        at = 1;
+        auto now = Look_();
+        at = 2;
+        bool changed = now.size() != windows.size(), moved = changed;
+        const ULONGLONG tick = GetTickCount64();
+        std::erase_if(replaced, [&](auto& old) {
+            const bool back = std::any_of(now.begin(), now.end(), [&](Behind const& b) { return b.window == old.had.window; });
+            if (tick < old.until && back == !old.over) return false;
+            DwmUnregisterThumbnail(old.had.id);
+            return moved = true;
+        });
+        for (size_t i = 0; i < now.size(); i++) {
+            auto& b = now[i];
+            auto had = std::find_if(windows.begin(), windows.end(), [&](Behind const& o) { return o.window == b.window && o.visual; });
+            const bool resized = had != windows.end() && !EqualRect(&b.part, &had->part);
+            if (resized) {
+                LARGE_INTEGER now_, second;
+                QueryPerformanceCounter(&now_);
+                QueryPerformanceFrequency(&second);
+                holdUntil = now_.QuadPart + second.QuadPart * 30 / 1000;
+            }
+            if (had == windows.end() || resized || (again && had->young && settling > 1)) {
+                auto props = Shown(b);
+                winrt::com_ptr<::IUnknown> made;
+                if (FAILED(thumbnail(owner, b.window, 2, &props, hiddenDevice.get(), made.put_void(), &b.id)) || !made) {
+                    b.id = nullptr;
+                    continue;
+                }
+                // In a layer of its own, that is what is moved and put in order from then on:
+                // Windows refused once, in the Explorer, to have the thumbnail itself put back.
+                at = 3;
+                b.visual = hidden.CreateContainerVisual();
+                b.visual.Size({(float)(b.part.right - b.part.left), (float)(b.part.bottom - b.part.top)});
+                at = 4;
+                auto thumb = made.as<wuc::Visual>();
+                at = 5;
+                b.visual.Children().InsertAtTop(thumb);
+                at = 6;
+                b.visual.Offset({(float)b.place.x, (float)b.place.y, 0});
+                b.visual.Opacity(b.opacity);
+                b.young = true;
+                if (had != windows.end()) {
+                    replaced.push_back({*had, tick + 100, nullptr});
+                    had->visual = nullptr, had->id = nullptr;
+                }
+                moved = true;
+                continue;
+            }
+            if (had - windows.begin() != (ptrdiff_t)i) moved = true;
+            b.id = had->id, b.visual = had->visual;
+            had->visual = nullptr, had->id = nullptr;
+            b.young = had->young && (!again || settling > 1);
+            if (b.place.x != had->place.x || b.place.y != had->place.y) b.visual.Offset({(float)b.place.x, (float)b.place.y, 0}), changed = true;
+            if (b.opacity != had->opacity) b.visual.Opacity(b.opacity), changed = true;
+        }
+        for (size_t i = 0; i < windows.size(); i++) {
+            auto& old = windows[i];
+            if (!old.visual || !IsWindow(old.window) || !(IsIconic(old.window) || IsCloaked(old.window))) continue;
+            HWND over = nullptr;
+            for (size_t j = i + 1; j < windows.size() && !over; j++) {
+                if (std::any_of(now.begin(), now.end(), [&](Behind const& b) { return b.window == windows[j].window; })) over = windows[j].window;
+            }
+            if (!over) continue;
+            replaced.push_back({old, tick + 45, over});
+            old.visual = nullptr, old.id = nullptr;
+            moved = true;
+        }
+        if (moved) {
+            at = 7;
+            behind.Children().RemoveAll();
+            at = 8;
+            for (auto const& b : now) {
+                for (auto const& old : replaced) if (old.over == b.window) behind.Children().InsertAtBottom(old.had.visual);
+                if (!b.visual) continue;
+                behind.Children().InsertAtBottom(b.visual);
+                for (auto old = replaced.rbegin(); old != replaced.rend(); ++old) if (!old->over && old->had.window == b.window) behind.Children().InsertAtBottom(old->had.visual);
+            }
+        }
+        at = 9;
+        if (moved || changed) hiddenDevice->Commit();
+        if (!again && tell && std::any_of(now.begin(), now.end(), [](Behind const& b) { return b.young; })) {
+            settling = 4;
+            SetTimer(tell, kTimerLens, 80, nullptr);
+        }
+        for (auto& old : windows) if (old.id) DwmUnregisterThumbnail(old.id);
+        windows = std::move(now);
+    }
+
+    // While a genie flies, in every other frame of a fast screen: it needs the time more.
+    void Slow(bool on) {
+        if (on == slow || !session) return;
+        slow = on;
+        try {
+            if (auto pace = session.try_as<ICapturePace>()) pace->put_MinUpdateInterval(on ? std::max<INT64>(period, std::min<INT64>(2 * period, 160000)) : period);
+        } catch (...) {}
+    }
+
+    // Nothing to draw while the Dock is put away.
+    void Rest(bool on) {
+        try {
+            if (!behind || behind.IsVisible() == !on) return;
+            behind.IsVisible(!on);
+            if (!on) Refresh();
+            hiddenDevice->Commit();
+        } catch (...) { Lost(); }
+    }
+
+    // Where the plate is now. Drawn again if that is somewhere else.
+    void Place(float left, float top, float width, float height, float down) {
+        std::lock_guard hold(lock);
+        if (closed) return;
+        look.plate[0] = left, look.plate[1] = top, look.plate[2] = width, look.plate[3] = height;
+        look.size[2] = down;
+        if (ready && (stale || look != drawn)) Draw();
+    }
+
+    // ---- Drawing; `lock` held ----
+
+    void Pass(ID3D11PixelShader* shader, ID3D11RenderTargetView* to, UINT tw, UINT th, ID3D11ShaderResourceView* a, ID3D11ShaderResourceView* b, Look const& with) {
+        ID3D11ShaderResourceView* none[2]{};
+        ID3D11ShaderResourceView* from[2]{a, b};
+        const D3D11_VIEWPORT port{0, 0, (float)tw, (float)th, 0, 1};
+        context->PSSetShaderResources(0, 2, none);
+        context->OMSetRenderTargets(1, &to, nullptr);
+        context->RSSetViewports(1, &port);
+        context->UpdateSubresource(constants.get(), 0, nullptr, &with, 0, 0);
+        context->PSSetShaderResources(0, 2, from);
+        context->PSSetShader(shader, nullptr, 0);
+        context->Draw(3, 0);
+    }
+
+    void Begin() {
+        ID3D11SamplerState* s = sampler.get();
+        ID3D11Buffer* c = constants.get();
+        context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        context->VSSetShader(vertex.get(), nullptr, 0);
+        context->PSSetSamplers(0, 1, &s);
+        context->PSSetConstantBuffers(0, 1, &c);
+    }
+
+    void Draw() {
+        winrt::com_ptr<ID3D11Texture2D> back;
+        winrt::com_ptr<ID3D11RenderTargetView> target;
+        winrt::check_hresult(chain->GetBuffer(0, IID_PPV_ARGS(back.put())));
+        winrt::check_hresult(device->CreateRenderTargetView(back.get(), nullptr, target.put()));
+        Begin();
+        Pass(lens.get(), target.get(), w, h, mild.view.get(), soft.view.get(), look);
+        const HRESULT hr = chain->Present(0, DXGI_PRESENT_DO_NOT_WAIT);
+        stale = hr == DXGI_ERROR_WAS_STILL_DRAWING;  // the next one will be
+        if (!stale) winrt::check_hresult(hr), drawn = look;
+    }
+
+    void Arrived() {
+        // (What was seen stays meanwhile; the newest is taken after that.)
+        for (LARGE_INTEGER now_; QueryPerformanceCounter(&now_) && now_.QuadPart < holdUntil && !closed;) Sleep(2);
+        std::lock_guard hold(lock);
+        if (closed) return;
+        wgc::Direct3D11CaptureFrame newest{nullptr};
+        while (auto one = pool.TryGetNextFrame()) newest = one;
+        if (!newest) return;
+        at = 20;
+        auto access = newest.Surface().as<genie::IDirect3DDxgiInterfaceAccess>();
+        winrt::com_ptr<ID3D11Texture2D> texture;
+        winrt::check_hresult(access->GetInterface(IID_PPV_ARGS(texture.put())));
+        source = nullptr;
+        winrt::check_hresult(device->CreateShaderResourceView(texture.get(), nullptr, source.put()));
+        if (frame) frame.Close();
+        frame = newest;
+        Begin();
+        Look pass = look;
+        pass.step[0] = 0.25f * smaller / w, pass.step[1] = 0.25f * smaller / h;
+        Pass(shrinking.get(), first.target.get(), first.w, first.h, source.get(), nullptr, pass);
+        for (auto [much, to] : {std::pair{blurEdge, &mild}, {blur, &soft}}) {
+            pass.step[0] = 1.0f / w, pass.step[1] = 0, pass.step[2] = much;
+            Pass(blurring.get(), second.target.get(), second.w, second.h, first.view.get(), nullptr, pass);
+            pass.step[0] = 0, pass.step[1] = 1.0f / h;
+            Pass(blurring.get(), to->target.get(), to->w, to->h, second.view.get(), nullptr, pass);
+        }
+        if (look.plate[2] <= 0) return;  // not placed yet
+        at = 21;
+        Draw();
+        if (!stale && !ready.exchange(true)) PostMessageW(tell, kMsgLens, 1, 0);
+    }
+
+    void Lost() {
+        const UINT32 why = (UINT32)winrt::to_hresult();
+        Wh_Log(L"[dock10] lens lost at %d: 0x%08X", at.load(), why);
+        SetPropW(owner, kLensWhyProp, (HANDLE)(ULONG_PTR)((ULONG64)at << 32 | why));
+        std::lock_guard hold(lock);
+        if (!closed.exchange(true)) PostMessageW(tell, kMsgLens, 0, 0);
+    }
+
+    void Close() {
+        {
+            std::lock_guard hold(lock);
+            closed = true;
+        }
+        try {
+            if (session) session.Close();
+            if (pool) pool.Close();
+        } catch (...) {}
+        for (int i = 0; i < 500 && calls > 0; i++) Sleep(2);
+        frame = nullptr, session = nullptr, pool = nullptr;
+        for (auto& b : windows) if (b.id) DwmUnregisterThumbnail(b.id);
+        for (auto& old : replaced) DwmUnregisterThumbnail(old.had.id);
+        windows.clear(), replaced.clear();
+        behind = nullptr, visual = nullptr, hiddenDevice = nullptr;
+        try { if (hidden) hidden.Close(); } catch (...) {}
+        hidden = nullptr;
+    }
+};
+
+float SlideRoom() { return Px(g_dockBottomGap) + Px(g_dockHeight) + Px(kShadeRoom); }
+std::pair<float, float> Slid();
+
+// The lens, to where the plate has just been put.
+void PlaceLens() {
+    if (!g->lens) return;
+    const auto at = g->plate.Offset();
+    const auto size = g->plate.Size();
+    const float top = (float)(g->viewH - g->lens->h);
+    try {
+        g->lens->visual.Offset({-at.x, top - at.y, 0});
+        g->lens->Place(at.x, at.y - top, size.x, size.y, Slid().first * SlideRoom());
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[dock10] lens lost: 0x%08X", (unsigned)e.code().value);
+        g->lens->Lost();
+    }
+}
+
+void ForgetLens::operator()(Lens* l) const { delete l; }
+
+// Which glass is seen: the one that bends once it has something to show, or the one before.
+void ShowLens() {
+    const bool on = g->lens && g->lens->ready && !g->lens->closed;
+    SetPropW(g->view, kLensProp, (HANDLE)(INT_PTR)(1 + on + (g->lensLost << 8)));
+    if (g->lens) g->lens->visual.IsVisible(on);
+    if (!on) return;
+    g->back.Brush(nullptr);
+    g->core.IsVisible(false);
+}
+
+void DropLens() {
+    if (!g->lens) return;
+    try {
+        if (g->lens->visual && g->lens->visual.Parent()) g->lens->visual.Parent().Children().Remove(g->lens->visual);
+    } catch (...) {}
+    g->lens.reset();
+}
+
+// Clear glass has it, where Windows can.
+void SetLens(bool wanted, dock::Material const& m, bool systemLight) {
+    if (!wanted || g->lensFailures > 2) return DropLens();
+    const float s = g->scale;
+    const int high = std::min(g->viewH, (int)(Px(g_dockBottomGap) + Px(g_dockHeight) + Px(16)));
+    RECT area{};
+    GetWindowRect(g->view, &area);
+    area.top = area.bottom - high;
+    const float blur = std::max(m.blur, 0.2f) * s;
+    if (g->lens && (!EqualRect(&area, &g->lens->area) || g->lens->blur != blur || g->lens->owner != g->glass || g->lens->closed)) DropLens();
+    try {
+        const bool fresh = !g->lens;
+        if (fresh) g->lens.reset(new Lens);
+        auto& l = *g->lens;
+        {
+            std::lock_guard hold(l.lock);
+            const float height = g_dockHeight * s;
+            const float shape[]{std::min(dock::g_dockRadius * s, height / 2), std::min(20 * s, height * 0.32f), std::min(24 * s, height * 0.4f), 1.5f};
+            const float edge[]{1.3f, 1.1f, 0.03f, 0.03f}, core[]{1.15f, systemLight ? 0.98f : 0.94f, 0.05f, 0};
+            std::copy_n(shape, 4, l.look.shape), std::copy_n(edge, 4, l.look.edge), std::copy_n(core, 4, l.look.core);
+            l.look.size[0] = (float)(area.right - area.left), l.look.size[1] = (float)high, l.look.size[3] = 12 * s;
+        }
+        if (fresh) {
+            l.Open(g->glass, g->input, area, blur, std::min(blur, 1.7f * s), g->compositor);
+            g->core.Parent().Children().InsertAbove(l.visual, g->core);
+            SetTimer(g->input, kTimerLens, 1000, nullptr);
+        }
+        PlaceLens();
+        ShowLens();
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[dock10] no lens: 0x%08X %s", (unsigned)e.code().value, e.message().c_str());
+        g->lensFailures++;
+        DropLens();
+    }
 }
 
 void ApplyLook() {
     const Colors c = DockColors();
-    DWORD glass = 1, size = sizeof(glass);
-    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"EnableTransparency",
-                 RRF_RT_REG_DWORD, nullptr, &glass, &size);
-    if (glass) {
-        g->back.Brush(g->compositor.CreateHostBackdropBrush());
+    const bool clear = dock::g_dockTheme == 6;
+    g->glassShown = GlassWanted();
+    if (g->glassShown) {
+        g->back.Brush(MaterialBrush(dock::MaterialOf(suite::SystemIsLight())));
         g->tint.Brush(g->compositor.CreateColorBrush(c.tint));
     } else {
         auto solid = c.tint;
+        if (clear || dock::g_dockTheme == 7) solid = suite::SystemIsLight() ? Argb(1, 236, 236, 240) : Argb(1, 44, 44, 50);  // they have no colour
         solid.A = 238;
         g->back.Brush(nullptr);
         g->tint.Brush(g->compositor.CreateColorBrush(solid));
     }
-    if (g->rim.Shapes().Size()) {
-        auto stroke = g->rim.Shapes().GetAt(0).as<wuc::CompositionSpriteShape>();
-        stroke.StrokeBrush(g->compositor.CreateColorBrush(c.rim));
+    g->plate.IsVisible(dock::g_dockTheme != 8);
+    bool lit = clear && g->glassShown && OwnBlur();
+    if (lit) {
+        try {
+            ClearGlass(dock::MaterialOf(suite::SystemIsLight()), suite::SystemIsLight());
+        } catch (winrt::hresult_error const& e) {
+            Wh_Log(L"[dock10] glass without layers: 0x%08X %s", (unsigned)e.code().value, e.message().c_str());
+            lit = false;
+        }
     }
+    for (auto const& v : {g->core, g->shine, g->shade}) v.IsVisible(lit);
+    g->rim.IsVisible(!lit);
+    SetLens(lit, dock::MaterialOf(suite::SystemIsLight()), suite::SystemIsLight());
+    if (g->rim.Shapes().Size()) g->rim.Shapes().GetAt(0).as<wuc::CompositionSpriteShape>().StrokeBrush(g->compositor.CreateColorBrush(c.rim));
     g->divider.Brush(g->compositor.CreateColorBrush(c.line));
 
     const bool round = dock::g_indicatorStyle == L"dot";
     const float w = round ? 4.0f : dock::g_indicatorStyle == L"pill" ? 10.0f : dock::g_indicatorStyle == L"line" ? 18.0f : 7.0f, h = round ? 4.0f : dock::g_indicatorStyle == L"pill" ? 4.0f : 2.0f;
-    const int pw = (int)Px(w), ph = std::max(1, (int)Px(h));
+    // With a breath of shadow around the light ones: glass over something white is white too.
+    const int halo = std::max(1, (int)Px(1)), dw = (int)Px(w), dh = std::max(1, (int)Px(h)), pw = dw + 2 * halo, ph = dh + 2 * halo;
     g->dotSurface = MakeSurface(pw, ph, [&](ID2D1DeviceContext* dc) {
         winrt::com_ptr<ID2D1SolidColorBrush> brush;
-        dc->CreateSolidColorBrush(D2D1::ColorF(c.dot.R / 255.0f, c.dot.G / 255.0f, c.dot.B / 255.0f, c.dot.A / 255.0f), brush.put());
+        dc->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, c.light ? 0 : 0.26f), brush.put());
         dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(0, 0, (float)pw, (float)ph), ph / 2.0f, ph / 2.0f), brush.get());
+        brush->SetColor(D2D1::ColorF(c.dot.R / 255.0f, c.dot.G / 255.0f, c.dot.B / 255.0f, c.dot.A / 255.0f));
+        dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF((float)halo, (float)halo, (float)(halo + dw), (float)(halo + dh)), dh / 2.0f, dh / 2.0f), brush.get());
     });
     for (auto& item : g->items) {
         if (!item->dot) continue;
@@ -31110,7 +33060,7 @@ DWORD WINAPI BadgeThread(void*) {
 // ---- The apps ----
 
 bool IsShellClass(PCWSTR cls) {
-    for (PCWSTR shell : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Progman", L"WorkerW", kOwnDockClass, kOwnDockPlate, kOwnDockInput, kEdgeClass}) {
+    for (PCWSTR shell : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Progman", L"WorkerW", kOwnDockClass, kOwnDockPlate, kOwnDockInput, kEdgeClass, kMenuClass}) {
         if (!wcscmp(cls, shell)) return true;
     }
     return false;
@@ -31253,6 +33203,7 @@ void Scan() {
     std::vector<std::pair<std::wstring, std::vector<HWND>>> open;
     std::unordered_map<HWND, std::pair<DWORD, std::wstring>> seen;
     std::erase_if(g->zoomed, [](auto const& z) { return !IsWindow(z.first); });
+    std::erase_if(g->room, [](auto const& r) { return !IsWindow(r.first); });
     for (HWND w = GetTopWindow(nullptr); w; w = GetWindow(w, GW_HWNDNEXT)) {
         if (!OnTaskbar(w)) continue;
         if (!IsIconic(w)) g->zoomed[w] = IsZoomed(w);
@@ -31389,7 +33340,7 @@ bool Place(float near_) {
     const Row row = LayOut();
     const float full = (float)(g->screen.right - g->screen.left), left = std::round((full - row.width) / 2);
     const float viewH = (float)g->viewH, gapBottom = Now(g_dockBottomGap), plateH = Now(g_dockHeight), icon = Now(g_iconSize);
-    const float slide = g->hidden * (gapBottom + plateH + 2), bottom = viewH - gapBottom + slide;
+    const float bottom = viewH - gapBottom;
     bool still = true;
     auto go = [&](float& now, float to, float done) {
         now += (to - now) * near_;
@@ -31437,7 +33388,15 @@ bool Place(float near_) {
         if (&item == g->dragged) item.at = g->pointer;
         else go(item.at, home, 0.3f);
         go(item.here, 1, 0.01f);
-        draw(item, &item == g->dragged ? item.at : item.at + spots[i].shift - under);
+        const float seen = &item == g->dragged ? item.at : item.at + spots[i].shift - under;
+        draw(item, seen);
+        if (item.kind == Kind::app) {
+            const HANDLE mark = (HANDLE)(INT_PTR)(g->screen.left + (int)std::lround(seen) + 0x10000);
+            if (mark != item.marked || item.windows != item.markedOn) {
+                for (HWND w : item.windows) SetPropW(w, suite::kIconNowProp, mark);
+                item.marked = mark, item.markedOn = item.windows;
+            }
+        }
     }
     for (auto it = g->leaving.begin(); it != g->leaving.end();) {
         auto& item = **it;
@@ -31464,6 +33423,10 @@ bool Place(float near_) {
     g->rim.Size({plateW, plateH});
     g->rimShape.Size({plateW - 1, plateH - 1});
     g->rimShape.CornerRadius({r, r});
+    const float room = Px(kShadeRoom);
+    g->shade.Offset({-room, -room, 0});
+    g->shade.Size({plateW + 2 * room, plateH + 2 * room});
+    PlaceLens();
     const bool trash = !g->items.empty() && g->items.back()->kind == Kind::trash;
     g->divider.IsVisible(trash);
     if (trash) {
@@ -31541,7 +33504,9 @@ void PlaceWindows() {
 #ifdef DOCK10_HARNESS
     y -= g_lift;
 #endif
-    for (HWND w : {g->glass, g->view}) SetWindowPos(w, HWND_TOPMOST, g->screen.left, y, g->screen.right - g->screen.left, h, SWP_NOACTIVATE);
+    for (HWND w : {g->glass, g->view}) SetWindowPos(w, nullptr, g->screen.left, y, g->screen.right - g->screen.left, h, SWP_NOACTIVATE | SWP_NOZORDER);
+    suite::RaiseOwnDock(g->input, g->view, g->glass);
+    SetPropW(g->view, suite::kOwnDockRoom, (HANDLE)(INT_PTR)((g_dockHeight + g_dockBottomGap) * g->scale));
     SetPropW(g->view, suite::kOwnDockIcons, (HANDLE)(INT_PTR)((int)Px(g_dockBottomGap + g_dockHeight / 2) | (int)Px(g_iconSize) << 16));
     PlaceInput();
     PlaceEdges();
@@ -31553,6 +33518,8 @@ void StartFrames() {
     QueryPerformanceCounter(&g->last);
 }
 
+void NudgeGlass();
+HWND GenieUnder(bool behindToo);
 // One step of whatever moves; once a frame.
 void Frame() {
     LARGE_INTEGER now, f;
@@ -31560,15 +33527,29 @@ void Frame() {
     QueryPerformanceFrequency(&f);
     const float dt = std::clamp((float)(now.QuadPart - g->last.QuadPart) / f.QuadPart, 0.001f, 0.05f);
     g->last = now;
-    const float want = g->over && !g->away && !g->menu && !g->dragged ? 1.0f : 0.0f, put = g->away ? 1.0f : 0.0f;
+    const float want = g->over && !g->away && !g->menu && !g->dragged ? 1.0f : 0.0f;
     const float smooth = 1 - std::exp(-dt / std::max(0.02f, dock::g_animationMs / 1000.0f * 0.6f));
     g->amount += (want - g->amount) * smooth;
-    g->hidden += (put - g->hidden) * (1 - std::exp(-dt / 0.06f));
     bool still = Place(1 - std::exp(-dt / 0.055f));
     g->zoom += (1 - g->zoom) * (1 - std::exp(-dt / 0.055f));
     if (std::fabs(1 - g->zoom) < 0.002f) g->zoom = 1; else still = false;
     if (std::fabs(want - g->amount) < 0.004f) g->amount = want; else still = false;
-    if (std::fabs(put - g->hidden) < 0.004f) g->hidden = put; else still = false;
+    if (g->genieUntil) {
+        const ULONGLONG tick = GetTickCount64();
+        const bool genie = GenieUnder(true);
+        if (genie) g->genieUntil = std::max(g->genieUntil, tick + 60);
+        if (g->lens) g->lens->Slow(genie);
+        if (tick >= g->genieUntil) {
+            g->genieUntil = 0;
+            if (g->lens) g->lens->Slow(false);
+        }
+        else still = false;
+        do NudgeGlass(); while (!g->genieUntil && g->nudged);
+    }
+    if (g->lens) {
+        if (g->genieUntil || std::exchange(g->lensLate, false)) g->lens->Refresh();
+        if (std::fabs(Slid().second) > 0.01f) still = false;  // what is behind isn't the same all the way
+    }
     if (still) {
         if (g->viewH != ViewHeight()) PlaceWindows();
         Place(1);
@@ -31633,7 +33614,7 @@ void HideTaskbar(bool hide) {
     else RemovePropW(tray, suite::kDockManagedProp);
 }
 
-// Maximized windows end over the Dock, unless it hides or floats.
+// Maximized windows end right where the Dock starts, unless it hides or floats.
 void Reserve(bool on) {
 #ifdef DOCK10_HARNESS
     return;
@@ -31644,13 +33625,57 @@ void Reserve(bool on) {
         if (std::exchange(g->bar, false)) SHAppBarMessage(ABM_REMOVE, &data);
         return;
     }
-    const int h = dock::g_autoHide || dock::g_alwaysOnTop ? 0 : (int)Px(g_dockHeight + 2 * g_dockBottomGap);
+    const int h = dock::g_autoHide || dock::g_alwaysOnTop ? 0 : (int)((g_dockHeight + g_dockBottomGap) * g->scale);
     data.rc = g->screen;
     data.rc.top = data.rc.bottom - h;
     SHAppBarMessage(ABM_QUERYPOS, &data);
     data.rc.bottom = g->screen.bottom;
     data.rc.top = data.rc.bottom - h;
     SHAppBarMessage(ABM_SETPOS, &data);
+}
+
+// Where the slide is, and how fast it goes, `t` seconds after it started: a spring that
+// arrives without going past.
+std::pair<float, float> SlideAt(float t) {
+    auto const& s = g->slide;
+    const float left = s.from - s.to, k = s.speed + s.pull * left, fade = std::exp(-s.pull * t);
+    return {s.to + (left + k * t) * fade, (k - s.pull * (left + k * t)) * fade};
+}
+
+std::pair<float, float> Slid() {  // now
+    LARGE_INTEGER now, f;
+    QueryPerformanceCounter(&now);
+    QueryPerformanceFrequency(&f);
+    return SlideAt(g->slide.since ? (float)((double)(now.QuadPart - (LONGLONG)g->slide.since) / f.QuadPart) : 10.0f);
+}
+
+void Slide(bool away) {
+    const auto [at, speed] = Slid();
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    const bool still = !suite::AnimationsAllowed();
+    // (Going, its slow end is already out of sight: a softer spring still takes less.)
+    g->slide = {at, away ? 1.0f : 0.0f, still ? 0 : speed, away ? 23.0f : 31.0f, (ULONGLONG)now.QuadPart};
+    if (still) g->slide.from = g->slide.to;
+    const float far_ = SlideRoom();
+    for (wuc::Visual v : {g->root.as<wuc::Visual>(), g->slab.as<wuc::Visual>()}) {
+        if (still) {
+            v.StopAnimation(L"Offset.Y");
+            v.Offset({0, g->slide.to * far_, 0});
+            continue;
+        }
+        // (Windows' own spring goes at another pace; this is its path, point by point.)
+        constexpr int kPoints = 40;
+        const float lasts = 8 / g->slide.pull;
+        auto path = g->compositor.CreateScalarKeyFrameAnimation();
+        auto straight = g->compositor.CreateLinearEasingFunction();
+        for (int i = 0; i <= kPoints; i++) {
+            const float t = (float)i / kPoints;
+            path.InsertKeyFrame(t, (i == kPoints ? g->slide.to : SlideAt(t * lasts).first) * far_, straight);
+        }
+        path.Duration(std::chrono::microseconds{(long long)(lasts * 1e6f)});
+        v.StartAnimation(L"Offset.Y", path);
+    }
 }
 
 bool LaunchpadOpen();
@@ -31666,8 +33691,116 @@ void Decide() {
     if (away == g->away) return;
     g->away = away;
     if (away) g->hover = -1;
+    if (g->lens) {
+        if (!away) g->lens->Rest(false);
+        SetTimer(g->input, kTimerLens, away ? 500 : 1000, nullptr);
+    }
+    Slide(away);
     StartFrames();
     PlaceInput();
+}
+
+// ---- The glass, lost and found ----
+
+// Windows sometimes stops giving what is behind the window (it did when it started with the
+// PC), and the glass stays black for good: another brush doesn't help, another window does.
+void RebuildGlass() {
+    HWND old = g->glass;
+    RECT at{};
+    GetWindowRect(old, &at);
+    HWND fresh = CreateWindowExW((DWORD)GetWindowLongPtrW(old, GWL_EXSTYLE), kOwnDockPlate, L"", WS_POPUP, at.left, at.top, at.right - at.left, at.bottom - at.top,
+                                 nullptr, nullptr, dock::ModuleInstance(), nullptr);
+    if (!fresh) return;
+    SetLayeredWindowAttributes(fresh, 0, 255, LWA_ALPHA);
+    AllowGlass(fresh);
+    wuc::Desktop::DesktopWindowTarget target{nullptr};
+    if (FAILED(g->compositor.as<ICompositorDesktopInterop>()->CreateDesktopWindowTarget(fresh, TRUE, winrt::put_abi(target)))) {
+        DestroyWindow(fresh);
+        return;
+    }
+    SetWindowPos(fresh, old, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    g->glassTarget.Root(nullptr);
+    g->glassTarget.Close();
+    target.Root(g->slab);
+    g->glassTarget = target;
+    g->glass = fresh;
+    DestroyWindow(old);
+    ApplyLook();
+    Wh_Log(L"[dock10] glass made again");
+}
+
+// Is there nothing behind it but black? Seen where the Dock has no icons.
+bool GlassIsBlack() {
+    if (!GlassWanted() || g->away || Slid().first > 0.004f || g->moving || g->plateWidth <= 0) return false;
+    RECT view{};
+    GetWindowRect(g->view, &view);
+    const Colors c = DockColors();
+    const float a = c.tint.A / 255.0f;
+    // With nothing at all behind, or with black: then the glass still adds its own light.
+    const float lift = dock::kVividLift * 255 * (1 - a) + 4;
+    auto empty = [&](int seen, int tint) { return seen >= tint * a - 4 && seen <= tint * a + lift; };
+    const float bottom = view.bottom - Px(g_dockBottomGap), high = Px(g_dockHeight), in = std::max(Px(5), 4.0f);
+    const POINT points[] = {{(LONG)(view.left + g->plateLeft + in), (LONG)(bottom - high / 2)},
+                            {(LONG)(view.left + g->plateLeft + g->plateWidth - in), (LONG)(bottom - high / 2)},
+                            {(LONG)(view.left + g->plateLeft + g->plateWidth / 2), (LONG)(bottom - high + in)}};
+    HDC screen = GetDC(nullptr);
+    bool black = true;
+    for (POINT p : points) {
+        const COLORREF seen = GetPixel(screen, p.x, p.y);
+        black = black && seen != CLR_INVALID && empty(GetRValue(seen), c.tint.R) && empty(GetGValue(seen), c.tint.G) && empty(GetBValue(seen), c.tint.B);
+    }
+    ReleaseDC(nullptr, screen);
+    return black;
+}
+
+// When a window appears or leaves with Windows' animation, the glass can keep what it had
+// behind before, until something of its own window changes: a change that can't be seen.
+void KeepGlass();
+void NudgeGlass() {
+    // Three places, not two: this and the compositor go at the same pace but not in step, and
+    // when two of these fell in one of its frames and none in the next, up and down undid each
+    // other every time, for as long as they went on like that.
+    // (The lens has its own picture of it, and needs none of this.)
+    g->nudged = g->lens && g->lens->ready ? 0 : (g->nudged + 1) % 3;
+    SetLayeredWindowAttributes(g->glass, 0, (BYTE)(255 - g->nudged), LWA_ALPHA);
+    // That is for glass that was left behind. While what is under it changes, Windows blurs it
+    // again only some thirty times a second, unless the layer moves: a pixel or two up, with
+    // as many to spare, inside its outline.
+    for (auto const& v : {g->back, g->core}) v.Offset({0, -(float)g->nudged, 0});
+}
+
+void FreshGlass() {
+    KeepGlass();
+    g->lensLate = true;
+    if (!g->genieUntil) NudgeGlass();  // (each frame does; one more in between would undo it)
+    if (--g->fresh > 0) return;
+    KillTimer(g->input, kTimerFresh);
+    while (g->nudged && !g->genieUntil) NudgeGlass();
+}
+
+void CheckGlass() {
+    if (g->menu) return;
+    if (g->glassShown != GlassWanted()) ApplyLook();
+    if (OwnBlur()) return;  // that one isn't lost
+    if (!g->glassShown || !GlassIsBlack()) return void(g->uselessRepairs = 0);
+    const ULONGLONG now = GetTickCount64();
+    if (now - g->repairedAt < 1500) return;
+    g->repairedAt = now;
+    if (++g->uselessRepairs <= 2) {
+        RebuildGlass();
+        SetTimer(g->input, kTimerGlass, 1700, nullptr);  // and now?
+    } else {  // (What is behind may also just be black; the plain colour looks well on it.)
+        g->glassGone = true;
+        ApplyLook();
+    }
+}
+
+// Something happened after which there may be glass again.
+void GlassAgain() {
+    g->uselessRepairs = 0;
+    if (std::exchange(g->glassGone, false) || std::exchange(g->lensFailures, 0)) ApplyLook();
+    SetTimer(g->input, kTimerGlass, 1500, nullptr);
+    SetTimer(g->input, kTimerGlassLate, 8000, nullptr);
 }
 
 // ---- Clicks ----
@@ -31712,22 +33845,419 @@ void OpenLaunchpad() {
     else if (HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr)) PostMessageW(tray, WM_SYSCOMMAND, SC_TASKLIST, 0);
 }
 
+// ---- The menu of the right button ----
+
+// A shape drawn with Direct2D, for the compositor.
+struct ShapeSource : winrt::implements<ShapeSource, winrt::Windows::Graphics::IGeometrySource2D, IGeometrySource2DInterop> {
+    winrt::com_ptr<ID2D1Geometry> shape;
+    explicit ShapeSource(winrt::com_ptr<ID2D1Geometry> from) : shape(std::move(from)) {}
+    HRESULT STDMETHODCALLTYPE GetGeometry(ID2D1Geometry** value) override {
+        shape.copy_to(value);
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE TryGetGeometryUsingFactory(ID2D1Factory*, ID2D1Geometry** value) override {
+        *value = nullptr;
+        return E_NOTIMPL;
+    }
+};
+
+// A rounded box and, under it, a tail with its tip at `tip`, curved as that of the names.
+winrt::com_ptr<ID2D1Geometry> Bubble(D2D1_RECT_F const& box, float r, float tip, float half, float deep) {
+    winrt::com_ptr<ID2D1PathGeometry> path;
+    winrt::com_ptr<ID2D1GeometrySink> sink;
+    winrt::check_hresult(g->d2dFactory->CreatePathGeometry(path.put()));
+    winrt::check_hresult(path->Open(sink.put()));
+    auto corner = [&](float x, float y) { sink->AddArc({{x, y}, {r, r}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL}); };
+    sink->BeginFigure({box.left + r, box.top}, D2D1_FIGURE_BEGIN_FILLED);
+    sink->AddLine({box.right - r, box.top});
+    corner(box.right, box.top + r);
+    sink->AddLine({box.right, box.bottom - r});
+    corner(box.right - r, box.bottom);
+    if (deep > 0) {
+        sink->AddLine({tip + half, box.bottom});
+        sink->AddBezier({{tip + half * 0.5f, box.bottom}, {tip + half * 0.28f, box.bottom + deep}, {tip, box.bottom + deep}});
+        sink->AddBezier({{tip - half * 0.28f, box.bottom + deep}, {tip - half * 0.5f, box.bottom}, {tip - half, box.bottom}});
+    }
+    sink->AddLine({box.left + r, box.bottom});
+    corner(box.left, box.bottom - r);
+    sink->AddLine({box.left, box.top + r});
+    corner(box.left + r, box.top);
+    sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+    winrt::check_hresult(sink->Close());
+    return path.as<ID2D1Geometry>();
+}
+// As macOS draws it: glass with round corners, and the row in hand in the colour of Windows'
+// accents of the suite. (Windows' own can be neither blurred nor rounded.)
+
+struct MenuRow {
+    int id = 0;  // 0: a line
+    std::wstring text;
+    bool enabled = true;
+    float top = 0, height = 0;
+};
+struct Menu {
+    std::vector<MenuRow> rows;
+    HWND window = nullptr;
+    wuc::Desktop::DesktopWindowTarget target{nullptr};
+    wuc::ContainerVisual root{nullptr};
+    wuc::SpriteVisual content{nullptr};
+    int hover = -1, chosen = 0, margin = 0, width = 0, height = 0;
+    bool open = true, light = false, armed = false;
+};
+Menu* g_menu = nullptr;
+
+void DrawMenu() {
+    Menu& m = *g_menu;
+    auto surface = MakeSurface(m.width, m.height, [&](ID2D1DeviceContext* dc) {
+        winrt::com_ptr<ID2D1SolidColorBrush> brush;
+        winrt::com_ptr<IDWriteTextFormat> format;
+        winrt::com_ptr<IDWriteInlineObject> dots;
+        dc->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0), brush.put());
+        g->write->CreateTextFormat(suite::TextFont(), nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 13 * g->scale, L"", format.put());
+        if (!format) return;
+        format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+        format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        g->write->CreateEllipsisTrimmingSign(format.get(), dots.put());
+        DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
+        format->SetTrimming(&trimming, dots.get());
+        dc->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+        const D2D1_COLOR_F ink = m.light ? D2D1::ColorF(0x1D1D1F) : D2D1::ColorF(0xF5F5F7);
+        for (int i = 0; i < (int)m.rows.size(); i++) {
+            auto const& row = m.rows[i];
+            if (!row.id) {
+                brush->SetColor(D2D1::ColorF(ink.r, ink.g, ink.b, 0.16f));
+                const float y = std::round(row.top + row.height / 2);
+                dc->FillRectangle(D2D1::RectF(Px(12), y, m.width - Px(12), y + std::max(1.0f, std::floor(g->scale))), brush.get());
+                continue;
+            }
+            const bool hot = i == m.hover && row.enabled;
+            if (hot) {
+                brush->SetColor(D2D1::ColorF(0x0A6CFF));
+                const float r = Px(6);
+                dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(Px(5), row.top, m.width - Px(5), row.top + row.height), r, r), brush.get());
+            }
+            brush->SetColor(hot ? D2D1::ColorF(1, 1, 1) : D2D1::ColorF(ink.r, ink.g, ink.b, row.enabled ? 0.95f : 0.38f));
+            dc->DrawText(row.text.c_str(), (UINT32)row.text.size(), format.get(), D2D1::RectF(Px(15), row.top, m.width - Px(15), row.top + row.height), brush.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+        }
+    });
+    m.content.Brush(g->compositor.CreateSurfaceBrush(surface));
+}
+
+int MenuRowAt(LPARAM lp) {
+    const float x = (float)GET_X_LPARAM(lp) - g_menu->margin, y = (float)GET_Y_LPARAM(lp) - g_menu->margin;
+    if (x < 0 || y < 0 || x >= g_menu->width || y >= g_menu->height) return -2;  // outside
+    for (int i = 0; i < (int)g_menu->rows.size(); i++) {
+        auto const& row = g_menu->rows[i];
+        if (row.id && y >= row.top && y < row.top + row.height) return i;
+    }
+    return -1;
+}
+
+void MenuHover(int row) {
+    if (row == g_menu->hover) return;
+    g_menu->hover = row;
+    try { DrawMenu(); } catch (...) {}
+}
+
+void MenuChoose(int row) {
+    if (row < 0 || !g_menu->rows[row].enabled) return;
+    g_menu->chosen = g_menu->rows[row].id;
+    g_menu->open = false;
+}
+
+LRESULT CALLBACK MenuProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
+    if (!g_menu || !g_menu->open || w != g_menu->window) return DefWindowProcW(w, msg, wp, lp);
+    switch (msg) {
+        case WM_SETCURSOR:
+            SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+            return TRUE;
+        case WM_MOUSEMOVE: {
+            const int row = MenuRowAt(lp);
+            if (row >= 0) g_menu->armed = true;  // let go over a row, it is chosen
+            MenuHover(std::max(row, -1));
+            return 0;
+        }
+        case WM_LBUTTONDOWN:
+        case WM_RBUTTONDOWN:
+        case WM_MBUTTONDOWN:
+            if (MenuRowAt(lp) == -2) g_menu->open = false;
+            else g_menu->armed = true;
+            return 0;
+        case WM_LBUTTONUP:
+        case WM_RBUTTONUP:
+            if (g_menu->armed) MenuChoose(MenuRowAt(lp));
+            return 0;
+        case WM_KEYDOWN: {
+            const int count = (int)g_menu->rows.size();
+            if (wp == VK_ESCAPE) g_menu->open = false;
+            if (wp == VK_RETURN || wp == VK_SPACE) MenuChoose(g_menu->hover);
+            if (wp == VK_DOWN || wp == VK_UP || wp == VK_HOME || wp == VK_END) {
+                const int step = wp == VK_DOWN || wp == VK_HOME ? 1 : -1;
+                int row = wp == VK_HOME ? -1 : wp == VK_END ? count : g_menu->hover < 0 && step < 0 ? count : g_menu->hover;
+                for (int i = 0; i < count; i++) {
+                    row = (row + step + count) % count;
+                    if (g_menu->rows[row].id && g_menu->rows[row].enabled) break;
+                }
+                MenuHover(row);
+            }
+            return 0;
+        }
+        case WM_ACTIVATE:
+            if (LOWORD(wp) == WA_INACTIVE) g_menu->open = false;
+            return 0;
+        case WM_CAPTURECHANGED:
+            if ((HWND)lp != w) g_menu->open = false;
+            return 0;
+    }
+    return DefWindowProcW(w, msg, wp, lp);
+}
+
+bool Pump();
+
+// What is put over the Dock is of its glass too, but there are words on it: softer behind,
+// and with more of a colour, light or dark as the Dock is.
+dock::Material SheetMaterial() {
+    const bool light = suite::SystemIsLight();
+    dock::Material m = barplate::PaneMaterial(dock::g_dockTheme == 6 ? 1 : dock::g_dockTheme == 3 || dock::g_dockTheme == 0 ? 3 : 2, dock::g_dockTheme == 3 ? 20 : 100, 50, light);
+    if (dock::g_dockTheme == 6) m.blur = 9, m.tint += 0.12f;
+    if (dock::g_dockTheme == 5) {
+        const dock::Material own = dock::MaterialOf(light);
+        m.r = own.r, m.g = own.g, m.b = own.b, m.tint = 0.72f;
+    }
+    return m;
+}
+
+wuc::CompositionBrush SheetBrush(dock::Material const& m) {
+    if (!OwnBlur()) return GlassBrush();
+    try {
+        const wuc::CompositionEffectSourceParameter behind(L"Behind");
+        winrt::Windows::Graphics::Effects::IGraphicsEffectSource from = behind;
+        if (m.blur >= 0.3f) from = winrt::make<dock::GaussianBlurEffect>(m.blur * g->scale, behind);
+        auto brush = g->compositor.CreateEffectFactory(winrt::make<dock::VividEffect>(from, m.saturation, m.gain, m.lift)).CreateBrush();
+        brush.SetSourceParameter(L"Behind", g->compositor.CreateBackdropBrush());
+        return brush;
+    } catch (winrt::hresult_error const&) {
+        return GlassBrush();
+    }
+}
+
+// Its edge: light that dies away from its corner on Liquid Glass; on the others, a faint line.
+wuc::CompositionBrush SheetRim(bool light) {
+    if (dock::g_dockTheme != 6) return g->compositor.CreateColorBrush(light ? Argb(0.10f, 0, 0, 0) : Argb(0.13f, 255, 255, 255));
+    auto brush = g->compositor.CreateLinearGradientBrush();
+    brush.StartPoint({0, 0}), brush.EndPoint({1, 1});
+    for (auto [at, much] : {std::pair{0.0f, light ? 0.95f : 0.55f}, {0.28f, 0.16f}, {0.72f, 0.10f}, {1.0f, light ? 0.60f : 0.32f}}) {
+        brush.ColorStops().Append(g->compositor.CreateColorGradientStop(at, Argb(much, 255, 255, 255)));
+    }
+    return brush;
+}
+
+struct Sheet {
+    HWND window = nullptr;
+    wuc::Desktop::DesktopWindowTarget target{nullptr};
+    wuc::ContainerVisual body{nullptr};
+    wuc::CompositionSpriteShape edge{nullptr};
+    wuc::ShapeVisual rim{nullptr};
+    RECT at{};
+    float tail = -1;
+    int made = -1;  // for which style and colour
+};
+Sheet g_sheet;  // the Dock's thread
+
+void DropSheet() {
+    if (g_sheet.target) g_sheet.target.Root(nullptr), g_sheet.target.Close();
+    if (g_sheet.window) DestroyWindow(g_sheet.window);
+    g_sheet = {};
+}
+
+void HideSheet() {
+    if (g && g_threadId == GetCurrentThreadId() && g_sheet.window) ShowWindow(g_sheet.window, SW_HIDE);
+}
+
+bool PlaceSheet(HWND over, RECT const& body, float tail, BYTE alpha) {
+    if (!g || g_threadId != GetCurrentThreadId()) return false;
+    if (!GlassWanted()) return DropSheet(), false;
+    try {
+        const bool light = suite::SystemIsLight();
+        const int deep = (int)std::lround(Px(dock::kPreviewTail)), made = dock::g_dockTheme * 2 + light;
+        const float w = (float)(body.right - body.left), h = (float)(body.bottom - body.top);
+        if (g_sheet.made != made) DropSheet();
+        const bool fresh = !g_sheet.window;
+        if (fresh) {
+            g_sheet.window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP, kMenuClass, L"", WS_POPUP,
+                                             body.left, body.top, (int)w, (int)h + deep, nullptr, nullptr, dock::ModuleInstance(), nullptr);
+            if (!g_sheet.window) return false;
+            if (!OwnBlur()) AllowGlass(g_sheet.window);
+            winrt::check_hresult(g->compositor.as<ICompositorDesktopInterop>()->CreateDesktopWindowTarget(g_sheet.window, TRUE, winrt::put_abi(g_sheet.target)));
+            const dock::Material m = SheetMaterial();
+            g_sheet.body = g->compositor.CreateContainerVisual();
+            auto back = g->compositor.CreateSpriteVisual(), tint = g->compositor.CreateSpriteVisual();
+            for (auto const& v : {back, tint}) v.RelativeSizeAdjustment({1, 1}), g_sheet.body.Children().InsertAtTop(v);
+            back.Brush(SheetBrush(m));
+            tint.Brush(g->compositor.CreateColorBrush(Argb(m.tint, m.r, m.g, m.b)));
+            g_sheet.rim = g->compositor.CreateShapeVisual();
+            g_sheet.edge = g->compositor.CreateSpriteShape();
+            g_sheet.edge.StrokeThickness(std::max(1.0f, Px(0.9f)));
+            g_sheet.edge.StrokeBrush(SheetRim(light));
+            g_sheet.rim.Shapes().Append(g_sheet.edge);
+            g_sheet.body.Children().InsertAtTop(g_sheet.rim);
+            g_sheet.target.Root(g_sheet.body);
+            g_sheet.made = made;
+        }
+        if (fresh || g_sheet.tail != tail || w != g_sheet.at.right - g_sheet.at.left || h != g_sheet.at.bottom - g_sheet.at.top) {
+            auto path = [&](float in) {
+                return g->compositor.CreatePathGeometry(wuc::CompositionPath(winrt::make<ShapeSource>(
+                    Bubble({in, in, w - in, h - in}, Px(dock::kPreviewCorner), tail, Px(dock::kPreviewHalf), (float)deep))));
+            };
+            g_sheet.body.Size({w, h + deep}), g_sheet.rim.Size({w, h + deep});
+            g_sheet.body.Clip(g->compositor.CreateGeometricClip(path(0)));
+            g_sheet.edge.Geometry(path(0.5f));
+        }
+        g_sheet.at = body, g_sheet.tail = tail;
+        SetLayeredWindowAttributes(g_sheet.window, 0, alpha, LWA_ALPHA);
+        SetWindowPos(g_sheet.window, over, body.left, body.top, (int)w, (int)h + deep, SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
+        return true;
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[dock10] no glass for the preview: 0x%08X", (unsigned)e.code().value);
+        try { DropSheet(); } catch (...) {}
+        return false;
+    }
+}
+
+// Over `x`, ending at `bottom` (on the screen), with a tail that points down there if it is
+// of an icon. What was chosen, or 0.
+int ShowMenu(std::vector<MenuRow> rows, int x, int bottom, bool pointing) {
+    while (!rows.empty() && !rows.back().id) rows.pop_back();
+    if (rows.empty() || g_menu) return 0;
+    Menu m;
+    m.rows = std::move(rows);
+    m.light = dock::g_dockTheme == 5 ? DockColors().light : suite::SystemIsLight();
+    // As wide as its longest text.
+    winrt::com_ptr<IDWriteTextFormat> format;
+    g->write->CreateTextFormat(suite::TextFont(), nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 13 * g->scale, L"", format.put());
+    if (!format) return 0;
+    format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    float widest = Px(130), y = Px(5);
+    for (auto& row : m.rows) {
+        row.top = y;
+        row.height = row.id ? Px(26) : Px(11);
+        y += row.height;
+        winrt::com_ptr<IDWriteTextLayout> layout;
+        DWRITE_TEXT_METRICS text{};
+        if (row.id && SUCCEEDED(g->write->CreateTextLayout(row.text.c_str(), (UINT32)row.text.size(), format.get(), 4000, 100, layout.put())) && SUCCEEDED(layout->GetMetrics(&text))) {
+            widest = std::max(widest, std::ceil(text.width) + 1);
+        }
+    }
+    m.margin = (int)Px(28);  // room for its shadow
+    m.width = (int)(std::min(widest, Px(300)) + Px(30));
+    m.height = (int)(y + Px(5));
+    const int edge = (int)Px(8);
+    const int left = std::clamp(x - m.width / 2, (int)g->screen.left + edge, std::max((int)g->screen.left + edge, (int)g->screen.right - edge - m.width));
+    const int deep = pointing ? (int)Px(8) : 0;
+    const int top = std::max(bottom - m.height - deep, (int)g->screen.top + edge);
+    m.window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOREDIRECTIONBITMAP, kMenuClass, L"", WS_POPUP, left - m.margin, top - m.margin,
+                               m.width + 2 * m.margin, m.height + deep + 2 * m.margin, nullptr, nullptr, dock::ModuleInstance(), nullptr);
+    if (!m.window) return 0;
+    SetLayeredWindowAttributes(m.window, 0, 255, LWA_ALPHA);
+    AllowGlass(m.window);
+    g_menu = &m;
+    auto fade = [&](float from, float to, int ms) {
+        auto animation = g->compositor.CreateScalarKeyFrameAnimation();
+        animation.InsertKeyFrame(0, from);
+        animation.InsertKeyFrame(1, to, g->compositor.CreateCubicBezierEasingFunction({0.23f, 1.0f}, {0.32f, 1.0f}));
+        animation.Duration(std::chrono::milliseconds{ms});
+        m.root.StartAnimation(L"Opacity", animation);
+    };
+    try {
+        const float w = (float)m.width, h = (float)m.height, r = Px(10), half = Px(11);
+        const float tip = std::clamp((float)(x - left), r + half, std::max(r + half, w - r - half));
+        winrt::check_hresult(g->compositor.as<ICompositorDesktopInterop>()->CreateDesktopWindowTarget(m.window, TRUE, winrt::put_abi(m.target)));
+        m.root = g->compositor.CreateContainerVisual();
+        m.root.RelativeSizeAdjustment({1, 1});
+        // The shadow, only around it: under the glass it would darken it.
+        const int sw = m.width + 2 * m.margin, sh = m.height + deep + 2 * m.margin;
+        auto shadow = g->compositor.CreateSpriteVisual();
+        shadow.Size({(float)sw, (float)sh});
+        shadow.Brush(g->compositor.CreateSurfaceBrush(MakeSurface(sw, sh, [&](ID2D1DeviceContext* dc) {
+            winrt::com_ptr<ID2D1SolidColorBrush> brush;
+            dc->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0), brush.put());
+            const float at = (float)m.margin;
+            for (int k = 22; k >= 1; k--) {
+                const float spread = k * g->scale, left_ = 1 - k / 23.0f;
+                brush->SetColor(D2D1::ColorF(0, 0, 0, 0.035f * left_ * left_));
+                dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(at - spread, at - spread + Px(5), at + w + spread, at + h + spread + Px(5)), r + spread, r + spread), brush.get());
+            }
+            dc->SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_COPY);
+            brush->SetColor(D2D1::ColorF(0, 0, 0, 0));
+            dc->FillGeometry(Bubble({at, at, at + w, at + h}, r, at + tip, half, (float)deep).get(), brush.get());
+        })));
+        auto body = g->compositor.CreateContainerVisual();
+        body.Size({w, h + deep});
+        body.Offset({(float)m.margin, (float)m.margin, 0});
+        auto path = [&](float in) {
+            return g->compositor.CreatePathGeometry(wuc::CompositionPath(winrt::make<ShapeSource>(Bubble({in, in, w - in, h - in}, r, tip, half, (float)deep))));
+        };
+        body.Clip(g->compositor.CreateGeometricClip(path(0)));
+        auto back = g->compositor.CreateSpriteVisual(), tint = g->compositor.CreateSpriteVisual();
+        for (auto const& v : {back, tint}) v.RelativeSizeAdjustment({1, 1}), body.Children().InsertAtTop(v);
+        const bool glass = GlassWanted();
+        const dock::Material of = SheetMaterial();
+        if (glass) back.Brush(SheetBrush(of));
+        tint.Brush(g->compositor.CreateColorBrush(glass ? Argb(of.tint, of.r, of.g, of.b) : m.light ? Argb(1, 246, 246, 248) : Argb(1, 34, 34, 38)));
+        m.content = g->compositor.CreateSpriteVisual();
+        m.content.Size({w, h});
+        body.Children().InsertAtTop(m.content);
+        // A hairline, as on the Dock.
+        auto rim = g->compositor.CreateShapeVisual();
+        rim.Size({w, h + deep});
+        auto stroke = g->compositor.CreateSpriteShape(path(0.5f));
+        stroke.StrokeThickness(1);
+        stroke.StrokeBrush(SheetRim(m.light));
+        rim.Shapes().Append(stroke);
+        body.Children().InsertAtTop(rim);
+        m.root.Children().InsertAtTop(shadow);
+        m.root.Children().InsertAtTop(body);
+        DrawMenu();
+        m.target.Root(m.root);
+        fade(0, 1, 90);
+        ShowWindow(m.window, SW_SHOW);
+        SetForegroundWindow(m.window);
+        SetFocus(m.window);
+        SetCapture(m.window);  // a click anywhere else closes it
+        while (m.open && Pump()) {}
+        const bool quick = !m.chosen && !suite::AnimationsAllowed();
+        if (!g->quitting && !quick) {
+            m.open = false;
+            fade(1, 0, 110);
+            const ULONGLONG end = GetTickCount64() + 110;
+            ReleaseCapture();
+            EnableWindow(m.window, FALSE);
+            while (GetTickCount64() < end && !g_stop) DwmFlush();
+        }
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[dock10] menu 0x%08X %s", (unsigned)e.code().value, e.message().c_str());
+    }
+    g_menu = nullptr;
+    ReleaseCapture();
+    if (m.target) m.target.Root(nullptr), m.target.Close();
+    DestroyWindow(m.window);
+    return m.chosen;
+}
+
 void OpenMenu(int index) {
     Item* item = index >= 0 && index < (int)g->items.size() ? g->items[index].get() : nullptr;
-    HMENU menu = CreatePopupMenu();
+    std::vector<MenuRow> rows;
     enum { kOpen = 1, kKeep, kClose, kEmpty, kTasks, kSettings, kWindow = 100 };
     std::vector<HWND> windows;
     std::wstring id;
-    auto add = [&](int command, PCWSTR text) { AppendMenuW(menu, MF_STRING, command, text); };
-    auto line = [&] { if (GetMenuItemCount(menu)) AppendMenuW(menu, MF_SEPARATOR, 0, nullptr); };
+    auto add = [&](int command, PCWSTR text) { rows.push_back({command, text}); };
+    auto line = [&] { if (!rows.empty()) rows.push_back({}); };
     if (item && item->kind == Kind::app) {
         windows = item->windows, id = item->id;
         for (size_t i = 0; i < windows.size() && i < 20; i++) {
-            WCHAR title[80]{};
+            WCHAR title[160]{};
             InternalGetWindowText(windows[i], title, ARRAYSIZE(title));
-            std::wstring text;  // an & is a shortcut in a menu
-            for (PCWSTR p = title; *p; p++) text += *p == L'&' ? L"&&" : std::wstring(1, *p);
-            add(kWindow + (int)i, text.empty() ? item->name.c_str() : text.c_str());
+            add(kWindow + (int)i, *title ? title : item->name.c_str());
         }
         line();
         add(kOpen, windows.empty() ? suite::Tr(L"Abrir", L"Open") : suite::Tr(L"Nueva ventana", L"New Window"));
@@ -31740,7 +34270,7 @@ void OpenMenu(int index) {
         add(kOpen, suite::Tr(L"Abrir", L"Open"));
         if (item->kind == Kind::trash) {
             add(kEmpty, suite::Tr(L"Vaciar Papelera de reciclaje", L"Empty Recycle Bin"));
-            if (dock::g_trashFull == 0) EnableMenuItem(menu, kEmpty, MF_BYCOMMAND | MF_GRAYED);
+            rows.back().enabled = dock::g_trashFull != 0;
         }
     } else {
         add(kTasks, suite::Tr(L"Administrador de tareas", L"Task Manager"));
@@ -31751,19 +34281,22 @@ void OpenMenu(int index) {
 #endif
     POINT at{};
     GetCursorPos(&at);
-    if (item) at.x = g->screen.left + (int)item->icon.Offset().x;
+    if (item) at.x = g->screen.left + (int)std::round(item->at);  // where it stays as they shrink back
     at.y = g->screen.bottom - (int)Px(g_dockBottomGap + g_dockHeight + 6);
     const Kind kind = item ? item->kind : Kind::app;
+    const bool pointing = item != nullptr;
     g->menu = true;
     g->hover = -1;
     dock::HidePreviewNow();
     dock::g_previewWantedApp.clear();
     StartFrames();
     HWND before = g->front;
-    SetForegroundWindow(g->input);
-    const int chosen = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_CENTERALIGN | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON, at.x, at.y, g->input, nullptr);
-    DestroyMenu(menu);
+#ifdef DOCK10_HARNESS
+    at.y -= g_lift;
+#endif
+    const int chosen = ShowMenu(std::move(rows), at.x, at.y, pointing);
     g->menu = false;
+    if (g->quitting) return;
     if (!chosen && before && IsWindow(before) && !IsIconic(before)) SetForegroundWindow(before);
     // The row may have changed meanwhile: found again by its name.
     item = nullptr;
@@ -31804,7 +34337,13 @@ void Click(int index) {
     if (item.kind == Kind::launchpad) return OpenLaunchpad();
     if (item.kind == Kind::trash) return dock::ToggleRecycleBin();
     std::erase_if(item.windows, [](HWND w) { return !IsWindow(w); });
-    if (item.windows.empty()) return Launch(item);
+    if (item.windows.empty()) {  // clicked again while it starts, it would open twice
+        const ULONGLONG now = GetTickCount64();
+        if (now - item.launchedAt < 4000) return;
+        item.launchedAt = now;
+        return Launch(item);
+    }
+    item.launchedAt = 0;
     if (item.windows.size() > 1 && dock::g_ownPreview) {  // which one? The preview asks
         dock::g_previewClicked = item.id;
         dock::ShowPreview(item.id, g->screen.left + (int)item.icon.Offset().x);
@@ -31893,12 +34432,13 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             case WM_MOUSEMOVE: {
                 POINT p{};
                 GetCursorPos(&p);
-                if (g->away) {
-                    SetTimer(w, kTimerShow, std::max<UINT>(1, dock::g_showDelayMs), nullptr);
+                if (g->away) {  // (Moving along the edge doesn't start the wait again.)
+                    if (!std::exchange(g->waiting, true)) SetTimer(w, kTimerShow, std::max<UINT>(1, dock::g_showDelayMs), nullptr);
                     return 0;
                 }
                 g->pointer = (float)(p.x - g->screen.left);
                 if (!g->over) {
+                    if (!g->moving) CheckGlass();
                     g->over = true;
                     PlaceInput();
                     SetTimer(w, kTimerWatch, 60, nullptr);
@@ -31948,6 +34488,8 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                 if (wp == kTimerScan) {
                     KillTimer(w, wp);
                     Scan();
+                    // One that came to the front before it could be seen, as Store apps do.
+                    if (HWND now = GetForegroundWindow(); now && now != g->front && OnTaskbar(now)) g->front = now, WatchFront();
                     Decide();
                     BlankTaskbar();
                 } else if (wp == kTimerWatch) {
@@ -31963,6 +34505,20 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                 } else if (wp == kTimerSpring) {  // files held over an app: its window comes, to drop them there
                     KillTimer(w, wp);
                     if (g->dropping && g->hover >= 0 && g->hover < (int)g->items.size() && !g->items[g->hover]->windows.empty()) Activate(g->items[g->hover]->windows[0]);
+                } else if (wp == kTimerGlass || wp == kTimerGlassLate) {
+                    KillTimer(w, wp);
+                    CheckGlass();
+                } else if (wp == kTimerFresh) {
+                    FreshGlass();
+                } else if (wp == kTimerLens) {
+                    if (!g->lens || g->away) KillTimer(w, wp);
+                    if (g->lens && g->away) g->lens->Rest(true);
+                    else if (g->lens && g->lens->settling > 0) {
+                        g->lens->Refresh(true);
+                        SetTimer(w, wp, --g->lens->settling ? 150 : 1000, nullptr);
+                    }
+                    if (++g->lensCalm > 60) g->lensFailures = 0;
+                    g->lensLate = true;  // a window that moved on its own, unseen by the rest
                 } else if (wp == kTimerEdge) {
                     KillTimer(w, wp);
                     POINT p{};
@@ -31977,6 +34533,7 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                     }
                 } else if (wp == kTimerShow) {
                     KillTimer(w, wp);
+                    g->waiting = false;
                     POINT p{};
                     GetCursorPos(&p);
                     if (g->away && !g->fullscreen && p.y >= g->screen.bottom - 2) {
@@ -31987,11 +34544,45 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                     }
                 }
                 return 0;
+            case kMsgLens:
+                if (wp) {
+                    ShowLens();
+                } else if (g->lens && g->lens->closed) {  // the card was changed, or restarted
+                    g->lensFailures++, g->lensLost++, g->lensCalm = 0;
+                    ApplyLook();
+                    ShowLens();
+                }
+                return 0;
+            case kMsgFollow:
+                g->genieUntil = GetTickCount64() + wp;
+                StartFrames();
+                return 0;
+            case kMsgBring: {  // from the Launchpad: 1 if it was open, and it comes
+                for (auto& item : g->items) {
+                    std::erase_if(item->windows, [](HWND win) { return !IsWindow(win); });
+                    if (item->kind != Kind::app || item->windows.empty() || !SameId(item->id, (PCWSTR)lp)) continue;
+                    auto up = std::find_if(item->windows.begin(), item->windows.end(), [](HWND win) { return !IsIconic(win); });
+                    Activate(up != item->windows.end() ? *up : item->windows[0]);
+                    return 1;
+                }
+                return 0;
+            }
             case kMsgIcon: {
                 std::unique_ptr<IconDone> done((IconDone*)lp);
                 UseIcon(*done);
                 return 0;
             }
+#ifdef DOCK10_HARNESS
+            case kMsgBreakGlass: {  // as Windows leaves it
+                BOOL off = FALSE;
+                HRESULT hr = DwmSetWindowAttribute(g->glass, 17, &off, sizeof(off));
+                if (wp == 2) g_noGlass = true;
+                if (wp == 3) g_noGlass = false, GlassAgain();
+                else if (wp) g->back.Brush(g->compositor.CreateColorBrush(Argb(1, (int)(dock::kVividLift * 255), (int)(dock::kVividLift * 255), (int)(dock::kVividLift * 255))));
+                Wh_Log(L"glass broken 0x%08X", (unsigned)hr);
+                return 0;
+            }
+#endif
             case kMsgBadges: {
                 std::unique_ptr<std::unordered_map<std::wstring, std::wstring>> badges((std::unordered_map<std::wstring, std::wstring>*)lp);
                 g->badges = std::move(*badges);
@@ -32026,10 +34617,12 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                 }
                 PlaceWindows();
                 ApplyLook();
+                if (g->away) Slide(true);  // as far as its size needs now
                 Reserve(true);
                 Scan();
                 g->watched = nullptr;
                 WatchFront();
+                GlassAgain();
                 Decide();
                 StartFrames();
                 return 0;
@@ -32038,12 +34631,21 @@ LRESULT CALLBACK InputProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
                 if (wp == ABN_FULLSCREENAPP) g->fullscreen = lp != 0, Decide();
                 if (wp == ABN_POSCHANGED) Reserve(true);
                 return 0;
+            case WM_POWERBROADCAST:   // back from sleep
+            case WM_WTSSESSION_CHANGE:  // unlocked
+                GlassAgain();
+                return TRUE;
             case WM_DISPLAYCHANGE:
             case WM_DPICHANGED:
+                GlassAgain();
                 PostMessageW(w, kMsgSettings, 0, 0);
                 return 0;
             case WM_SETTINGCHANGE:
-                if (lp && !lstrcmpiW((PCWSTR)lp, L"ImmersiveColorSet")) ApplyLook();
+                GlassAgain();
+                if (lp && !lstrcmpiW((PCWSTR)lp, L"ImmersiveColorSet")) {
+                    ApplyLook();
+                    if (dock::g_iconCard == 1 || dock::g_iconCard == 3) PostMessageW(w, kMsgSettings, 0, 0);  // the cards are of its colour
+                }
                 return 0;
         }
     } catch (winrt::hresult_error const& e) {
@@ -32145,6 +34747,7 @@ LRESULT CALLBACK InboxProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
 // its own program is listened to: every window's moves would be thousands a second.
 void CALLBACK FrontMoved(HWINEVENTHOOK, DWORD, HWND w, LONG object, LONG, DWORD, DWORD) {
     if (!g || object != OBJID_WINDOW || w != g->front) return;
+    g->lensLate = true;
     if (IsIconic(w)) return;
     const bool zoomed = IsZoomed(w);
     if (zoomed == g->frontZoomed) return;
@@ -32165,6 +34768,51 @@ void WatchFront() {
     g->frontMoves = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, FrontMoved, pid, thread, WINEVENT_OUTOFCONTEXT);
 }
 
+// When the Dock starts or stops keeping its place while a maximized window is minimized, that
+// one comes back with another size, and some (Arke) go on drawing at the one they had: it is
+// told once more.
+void TellSize(HWND w, bool down) {
+    MONITORINFO info{sizeof(info)};
+    GetMonitorInfoW(MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST), &info);
+    const int now = info.rcWork.bottom - info.rcWork.top;
+    if (down) return void(g->room[w] = now);
+    auto it = g->room.find(w);
+    const bool same = it != g->room.end() && it->second == now;
+    if (it != g->room.end()) g->room.erase(it);
+    if (same || !IsZoomed(w)) return;
+    RECT client{};
+    const auto mine = SetThreadDpiAwarenessContext(GetWindowDpiAwarenessContext(w));  // in its own pixels
+    GetClientRect(w, &client);
+    SetThreadDpiAwarenessContext(mine);
+    PostMessageW(w, WM_SIZE, SIZE_MAXIMIZED, MAKELPARAM(client.right, client.bottom));
+}
+
+// The genie that flies between the icons and the glass, if there is one: the glass over it
+// would cover it. (Those that wait for their turn are there too, but cloaked.)
+bool IsGenie(HWND w) {
+    WCHAR name[16]{};
+    DWORD cloaked = 0;
+    return (GetWindowLongPtrW(w, GWL_EXSTYLE) & WS_EX_TOPMOST) && IsWindowVisible(w) && GetClassNameW(w, name, ARRAYSIZE(name)) && !_wcsicmp(name, L"Static") &&
+           SUCCEEDED(DwmGetWindowAttribute(w, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && !cloaked;
+}
+
+// (`behindToo`: or behind the glass, where it is while it is wide.)
+HWND GenieUnder(bool behindToo) {
+    HWND genie = nullptr, below = g->view;
+    for (int i = 0; i < 40 && (below = GetWindow(below, GW_HWNDNEXT)) && (behindToo || below != g->glass) && below != launchpad::g_wnd; i++) {
+        if (!(GetWindowLongPtrW(below, GWL_EXSTYLE) & WS_EX_TOPMOST)) break;
+        if (IsGenie(below)) genie = below;
+    }
+    return genie;
+}
+
+// The glass goes right under the icons, or under that genie. Whatever came in between (the
+// Launchpad, when it opened during one) would leave the Dock without it.
+void KeepGlass() {
+    HWND genie = GenieUnder(false), over = genie ? genie : g->view;
+    if (GetWindow(over, GW_HWNDNEXT) != g->glass) SetWindowPos(g->glass, over, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+}
+
 void CALLBACK WindowEvent(HWINEVENTHOOK, DWORD event, HWND w, LONG object, LONG child, DWORD, DWORD) {
     if (!g || object != OBJID_WINDOW || child != CHILDID_SELF || !w) return;
     if (event == EVENT_SYSTEM_FOREGROUND) {
@@ -32172,20 +34820,23 @@ void CALLBACK WindowEvent(HWINEVENTHOOK, DWORD event, HWND w, LONG object, LONG 
         GetClassNameW(w, cls, ARRAYSIZE(cls));
         if (!IsShellClass(cls) || !wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW")) g->front = OnTaskbar(w) ? w : wcscmp(cls, L"Progman") && wcscmp(cls, L"WorkerW") ? g->front : nullptr;
         WatchFront();
-        // (Not the glass while a genie flies between it and the icons: it would cover it.)
-        bool genie = false;
-        HWND below = g->view;
-        for (int i = 0; i < 40 && !genie && (below = GetWindow(below, GW_HWNDNEXT)) && (GetWindowLongPtrW(below, GWL_EXSTYLE) & WS_EX_TOPMOST); i++) {
-            WCHAR name[16]{};
-            genie = IsWindowVisible(below) && GetClassNameW(below, name, ARRAYSIZE(name)) && !_wcsicmp(name, L"Static");
-        }
-        for (HWND own : {genie ? nullptr : g->glass, g->view, g->input}) {
-            if (own) SetWindowPos(own, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        }
+        suite::RaiseOwnDock(g->input, g->view, GenieUnder(false) ? nullptr : g->glass);
+        KeepGlass();
     } else if (GetAncestor(w, GA_ROOT) != w) {
         return;  // a control of a window
     }
+    g->lensLate = true;
+    if (event == EVENT_SYSTEM_MINIMIZESTART || event == EVENT_SYSTEM_MINIMIZEEND) TellSize(w, event == EVENT_SYSTEM_MINIMIZESTART);
     SetTimer(g->input, kTimerScan, 60, nullptr);
+    // A genie behind the glass changes in every frame, and the glass has to follow it: late,
+    // the light of the window stayed around the icons after it had gone by.
+    if (event == EVENT_SYSTEM_MINIMIZESTART || event == EVENT_SYSTEM_MINIMIZEEND || (event != EVENT_OBJECT_DESTROY && IsGenie(w))) {
+        g->genieUntil = GetTickCount64() + 300;
+        StartFrames();
+    }
+    // While its animation lasts, and a little more.
+    if (g->fresh <= 0) SetTimer(g->input, kTimerFresh, 100, nullptr);
+    g->fresh = 12;
 }
 
 // ---- Life ----
@@ -32211,15 +34862,25 @@ bool OpenGraphics() {
 
     g->root = g->compositor.CreateContainerVisual();
     g->root.RelativeSizeAdjustment({1, 1});
+    g->slab = g->compositor.CreateContainerVisual();
+    g->slab.RelativeSizeAdjustment({1, 1});
     g->plate = g->compositor.CreateContainerVisual();
+    g->slab.Children().InsertAtTop(g->plate);
     g->shape = g->compositor.CreateRoundedRectangleGeometry();
     g->back = g->compositor.CreateSpriteVisual();
     g->tint = g->compositor.CreateSpriteVisual();
     auto glass = g->compositor.CreateContainerVisual();
     glass.RelativeSizeAdjustment({1, 1});
     glass.Clip(g->compositor.CreateGeometricClip(g->shape));
-    for (auto const& v : {g->back, g->tint}) v.RelativeSizeAdjustment({1, 1}), glass.Children().InsertAtTop(v);
+    g->core = g->compositor.CreateSpriteVisual();
+    g->shine = g->compositor.CreateSpriteVisual();
+    g->shade = g->compositor.CreateSpriteVisual();
+    for (auto const& v : {g->back, g->core, g->tint}) v.RelativeSizeAdjustment({1, 1}), glass.Children().InsertAtTop(v);
+    for (auto const& v : {g->back, g->core}) v.Size({0, 2});  // see NudgeGlass
+    g->plate.Children().InsertAtTop(g->shade);
     g->plate.Children().InsertAtTop(glass);
+    g->shine.RelativeSizeAdjustment({1, 1});
+    g->plate.Children().InsertAtTop(g->shine);
     g->rim = g->compositor.CreateShapeVisual();
     g->rimShape = g->compositor.CreateRoundedRectangleGeometry();
     g->rimShape.Offset({0.5f, 0.5f});
@@ -32231,45 +34892,50 @@ bool OpenGraphics() {
     g->divider = g->compositor.CreateSpriteVisual();
     g->root.Children().InsertAtTop(g->divider);
     g->root.Children().InsertAtTop(g->row);
-    g->glassTarget.Root(g->plate);
+    g->glassTarget.Root(g->slab);
     g->target.Root(g->root);
     return true;
 }
 
-void Loop() {
+// One turn: what has come, and a frame if something moves. False: it is over.
+bool Pump() {
     MSG msg;
-    for (;;) {
-        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
-            if (msg.message == WM_QUIT || (!msg.hwnd && msg.message == kMsgQuit)) return;
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        }
-        if (g_stop) return;
-        if (g->moving) {
-#ifdef DOCK10_HARNESS
-            LARGE_INTEGER a, z, hz;
-            QueryPerformanceFrequency(&hz);
-            QueryPerformanceCounter(&a);
-            const float since = (a.QuadPart - g->last.QuadPart) * 1000.0f / hz.QuadPart;
-            Frame();
-            QueryPerformanceCounter(&z);
-            g_times.push_back({since, (z.QuadPart - a.QuadPart) * 1000.0f / hz.QuadPart});
-            if (FAILED(DwmFlush())) Sleep(8);
-            continue;
-#endif
-            try { Frame(); } catch (winrt::hresult_error const& e) {
-                Wh_Log(L"[dock10] frame 0x%08X", (unsigned)e.code().value);
-                g->moving = false;
-            }
-            if (FAILED(DwmFlush())) Sleep(8);
-            if (dock::g_previewFrames) dock::PreviewTick();
-        } else if (dock::g_previewFrames && dock::g_preview) {
-            try { dock::PreviewTick(); } catch (...) { dock::HidePreviewNow(); }
-            if (FAILED(DwmFlush())) Sleep(8);
-        } else {
-            MsgWaitForMultipleObjectsEx(0, nullptr, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-        }
+    while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+        if (msg.message == WM_QUIT || (!msg.hwnd && msg.message == kMsgQuit)) return !(g->quitting = true);
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
     }
+    if (g_stop) return !(g->quitting = true);
+    if (g->lens && !g->moving && !g->away && std::exchange(g->lensLate, false)) g->lens->Refresh();
+    if (g->moving) {
+#ifdef DOCK10_HARNESS
+        LARGE_INTEGER a, z, hz;
+        QueryPerformanceFrequency(&hz);
+        QueryPerformanceCounter(&a);
+        const float since = (a.QuadPart - g->last.QuadPart) * 1000.0f / hz.QuadPart;
+        Frame();
+        QueryPerformanceCounter(&z);
+        g_times.push_back({since, (z.QuadPart - a.QuadPart) * 1000.0f / hz.QuadPart});
+        if (FAILED(DwmFlush())) Sleep(8);
+        return true;
+#endif
+        try { Frame(); } catch (winrt::hresult_error const& e) {
+            Wh_Log(L"[dock10] frame 0x%08X", (unsigned)e.code().value);
+            g->moving = false;
+        }
+        if (FAILED(DwmFlush())) Sleep(8);
+        if (dock::g_previewFrames) dock::PreviewTick();
+    } else if (dock::g_previewFrames && dock::g_preview) {
+        try { dock::PreviewTick(); } catch (...) { dock::HidePreviewNow(); }
+        if (FAILED(DwmFlush())) Sleep(8);
+    } else {
+        MsgWaitForMultipleObjectsEx(0, nullptr, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+    }
+    return true;
+}
+
+void Loop() {
+    while (!g->quitting && Pump()) {}
 }
 
 struct QueueOptions { DWORD size; int thread, apartment; };
@@ -32278,6 +34944,11 @@ DWORD WINAPI Thread(void*) {
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     // Explorer may still be starting: the Dock comes when there is a taskbar to put away.
     for (int i = 0; i < 600 && !g_stop && !FindWindowW(L"Shell_TrayWnd", nullptr); i++) Sleep(100);
+#ifndef DOCK10_HARNESS
+    // And only to the Explorer that has the desktop, if there are two starting.
+    for (int i = 0; i < 600 && !g_stop && !GetShellWindow(); i++) Sleep(50);
+    if (DWORD pid = 0; GetWindowThreadProcessId(GetShellWindow(), &pid) && pid != GetCurrentProcessId()) return 0;
+#endif
     if (g_stop) return 0;
     winrt::init_apartment(winrt::apartment_type::single_threaded);
     IUnknown* queue = nullptr;
@@ -32296,6 +34967,8 @@ DWORD WINAPI Thread(void*) {
     WNDCLASSEXW edge = view;
     edge.lpfnWndProc = EdgeProc, edge.lpszClassName = kEdgeClass;
     RegisterClassExW(&edge);
+    edge.lpfnWndProc = MenuProc, edge.lpszClassName = kMenuClass;
+    RegisterClassExW(&edge);
     input.lpfnWndProc = InputProc, input.hInstance = module, input.lpszClassName = kOwnDockInput;
     inbox.lpfnWndProc = InboxProc, inbox.hInstance = module, inbox.lpszClassName = dock::kWindowClass;
     RegisterClassExW(&view), RegisterClassExW(&glass), RegisterClassExW(&input), RegisterClassExW(&inbox);
@@ -32307,15 +34980,7 @@ DWORD WINAPI Thread(void*) {
     if (g->view && g->glass && g->input) {
         for (HWND w : {g->view, g->glass}) SetLayeredWindowAttributes(w, 0, 255, LWA_ALPHA);
         SetLayeredWindowAttributes(g->input, 0, 1, LWA_ALPHA);  // not seen, but it takes the mouse
-        BOOL on = TRUE;
-        if (FAILED(DwmSetWindowAttribute(g->glass, 17 /* DWMWA_USE_HOSTBACKDROPBRUSH */, &on, sizeof(on)))) {
-            // Before Windows 11, asked for this way.
-            struct Accent { int state, flags; DWORD color; int animation; } accent{5, 0, 0, 0};
-            struct Attribute { int id; void* data; UINT size; } attribute{19, &accent, sizeof(accent)};
-            if (auto set = (BOOL(WINAPI*)(HWND, Attribute*))GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute")) {
-                Wh_Log(L"[dock10] glass, the old way: %d", set(g->glass, &attribute));
-            }
-        }
+        AllowGlass(g->glass);
         bool ok = false;
         try {
             CoCreateInstance(suite::kAppResolverClass, nullptr, CLSCTX_INPROC_SERVER, suite::kAppResolverIid, g->resolver.put_void());
@@ -32357,6 +35022,10 @@ DWORD WINAPI Thread(void*) {
                 CoTaskMemFree(bin);
             }
             CheckBin();
+            SetTimer(g->input, kTimerGlass, 2500, nullptr);
+            SetTimer(g->input, kTimerGlassLate, 20000, nullptr);  // while the PC finishes starting
+            HMODULE sessions = LoadLibraryExW(L"wtsapi32.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+            if (auto tell = sessions ? (BOOL(WINAPI*)(HWND, DWORD))GetProcAddress(sessions, "WTSRegisterSessionNotification") : nullptr) tell(g->input, 0);
             ole = SUCCEEDED(OleInitialize(nullptr));
             if (ole) RegisterDragDrop(g->input, winrt::make<DropHere>().get());
             g_badgeStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -32376,6 +35045,9 @@ DWORD WINAPI Thread(void*) {
             g_badgeThread = g_badgeStop = nullptr;
         }
         if (ole) RevokeDragDrop(g->input), OleUninitialize();
+        if (HMODULE sessions = GetModuleHandleW(L"wtsapi32.dll")) {
+            if (auto stop = (BOOL(WINAPI*)(HWND))GetProcAddress(sessions, "WTSUnRegisterSessionNotification")) stop(g->input);
+        }
         if (g->frontMoves) UnhookWinEvent(g->frontMoves);
         if (g->binNotify) SHChangeNotifyDeregister(g->binNotify);
         Reserve(false);
@@ -32388,15 +35060,18 @@ DWORD WINAPI Thread(void*) {
     while (g->input && PeekMessageW(&msg, g->input, kMsgIcon, kMsgIcon, PM_REMOVE)) delete (IconDone*)msg.lParam;
     while (g->input && PeekMessageW(&msg, g->input, kMsgBadges, kMsgBadges, PM_REMOVE)) delete (std::unordered_map<std::wstring, std::wstring>*)msg.lParam;
     for (HWND w : g->edges) DestroyWindow(w);
+    try { DropLens(); } catch (...) {}
+    try { DropSheet(); } catch (...) {}
     for (auto& target : {g->target, g->glassTarget}) if (target) target.Root(nullptr), target.Close();
-    if (g->view) RemovePropW(g->view, suite::kOwnDockIcons);
+    if (g->view) RemovePropW(g->view, kLensProp), RemovePropW(g->view, suite::kOwnDockIcons), RemovePropW(g->view, suite::kOwnDockRoom);
     if (g->compositor) g->compositor.Close();
     dock::DestroyPreview();
     dock::g_pointerOver = false;
+    if (g->glass) RemovePropW(g->glass, kLensWhyProp);
     for (HWND w : {g->input, g->view, g->glass, g->inbox}) if (w) DestroyWindow(w);
     g = nullptr;
     state = {};
-    for (PCWSTR cls : {kOwnDockClass, kOwnDockPlate, kOwnDockInput, kEdgeClass, dock::kWindowClass}) UnregisterClassW(cls, module);
+    for (PCWSTR cls : {kOwnDockClass, kOwnDockPlate, kOwnDockInput, kEdgeClass, kMenuClass, dock::kWindowClass}) UnregisterClassW(cls, module);
     if (queue) queue->Release();
     winrt::uninit_apartment();
     return 0;
@@ -32413,6 +35088,17 @@ void AfterInit() {
     g_stop = false;
     g_thread = CreateThread(nullptr, 0, Thread, nullptr, 0, (DWORD*)nullptr);
     g_threadId = g_thread ? GetThreadId(g_thread) : 0;
+}
+
+bool BringIfOpen(std::wstring const& id) {
+    DWORD_PTR came = 0;
+    HWND input = g_input;
+    return input && SendMessageTimeoutW(input, kMsgBring, 0, (LPARAM)id.c_str(), SMTO_ABORTIFHUNG, 600, &came) && came;
+}
+
+// What is behind is about to change in every frame, for a while.
+void FollowBehind(UINT ms) {
+    if (HWND input = g_input) PostMessageW(input, kMsgFollow, ms, 0);
 }
 
 void SettingsChanged() {
@@ -32437,6 +35123,668 @@ void BeforeUninit() {
     }
 }
 }  // namespace dock10
+
+// ===========================================================================
+// What the top bar is seen over: a window right under it, with the same glasses as the Dock.
+// (The bar itself is a picture made by hand, and can have nothing behind.) Its thread's.
+// ===========================================================================
+namespace barplate {
+namespace wuc = winrt::Windows::UI::Composition;
+using dock10::Lens, dock10::kMsgLens, dock10::kTimerLens;
+constexpr WCHAR kClass[] = L"MacSuite.TopPlate";
+constexpr UINT kMsgLate = WM_APP + 1, kMsgFollow = WM_APP + 2;
+constexpr UINT_PTR kTimerFollow = 1, kTimerPieces = 2;
+constexpr float kBelow = 8;  // under the bar, for the shadow of its pieces
+
+struct State {
+    HWND window = nullptr, bar = nullptr, front = nullptr;
+    IUnknown* queue = nullptr;
+    wuc::Compositor compositor{nullptr};
+    wuc::Desktop::DesktopWindowTarget target{nullptr};
+    wuc::ContainerVisual root{nullptr};
+    wuc::SpriteVisual back{nullptr}, tint{nullptr};
+    std::unique_ptr<Lens> lens;
+    std::vector<HWINEVENTHOOK> hooks;
+    HWINEVENTHOOK frontMoves = nullptr;
+    dock::Material material{};
+    int style = 0, failures = 0, calm = 0;
+    bool light = false, shown = false, wanted = false, covered = false, late = false, broken = false;
+    float scale = 1;
+    ULONGLONG until = 0;
+    // Of Liquid Glass the bar is not a strip: each group of its things is on a piece of its own.
+    wuc::ContainerVisual cut{nullptr};
+    std::vector<D2D1_RECT_F> pieces, from, to;  // as they are now, and on the way from and to
+    ULONGLONG since = 0;
+};
+State* s = nullptr;
+std::atomic<HWND> g_window{nullptr};
+
+// The user's switch, or Windows saving energy: then there is nothing to be seen through it.
+bool GlassAllowed() {
+    SYSTEM_POWER_STATUS power{};
+    if (GetSystemPowerStatus(&power) && power.SystemStatusFlag == 1) return false;
+    DWORD on = 1, size = sizeof(on);
+    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"EnableTransparency", RRF_RT_REG_DWORD, nullptr, &on, &size);
+    return on != 0;
+}
+
+void Follow();
+wuc::CompositionBrush Blurred(dock::Material const& m) {
+    const wuc::CompositionEffectSourceParameter behind(L"Behind");
+    const bool own = dock10::OwnBlur();
+    winrt::Windows::Graphics::Effects::IGraphicsEffectSource from = behind;
+    if (own && m.blur >= 0.3f) from = winrt::make<dock::GaussianBlurEffect>(m.blur * s->scale, behind);
+    auto brush = s->compositor.CreateEffectFactory(winrt::make<dock::VividEffect>(from, m.saturation, m.gain, m.lift)).CreateBrush();
+    if (own) brush.SetSourceParameter(L"Behind", s->compositor.CreateBackdropBrush());
+    else brush.SetSourceParameter(L"Behind", s->compositor.CreateHostBackdropBrush());
+    return brush;
+}
+
+// The same pieces where there is no lens: cut out of the softened picture.
+void Cut(wuc::ContainerVisual const& in, std::vector<D2D1_RECT_F> const& pieces, float corner, dock::Material const& m) {
+    in.Children().RemoveAll();
+    const auto back = Blurred(m);
+    const auto tint = s->compositor.CreateColorBrush({(uint8_t)std::clamp(m.tint * 255, 0.0f, 255.0f), (uint8_t)m.r, (uint8_t)m.g, (uint8_t)m.b});
+    for (auto const& r : pieces) {
+        const winrt::Windows::Foundation::Numerics::float2 size{r.right - r.left, r.bottom - r.top};
+        const float round = std::min(corner, std::min(size.x, size.y) / 2);
+        auto one = s->compositor.CreateContainerVisual();
+        auto shape = s->compositor.CreateRoundedRectangleGeometry();
+        shape.Size(size), shape.CornerRadius({round, round});
+        one.Size(size), one.Offset({r.left, r.top, 0});
+        one.Clip(s->compositor.CreateGeometricClip(shape));
+        for (wuc::CompositionBrush const& brush : {wuc::CompositionBrush(back), wuc::CompositionBrush(tint)}) {
+            auto layer = s->compositor.CreateSpriteVisual();
+            layer.RelativeSizeAdjustment({1, 1});
+            layer.Brush(brush);
+            one.Children().InsertAtTop(layer);
+        }
+        in.Children().InsertAtTop(one);
+    }
+}
+
+void DropLens() {
+    if (!s->lens) return;
+    KillTimer(s->window, kTimerLens);
+    try { if (s->lens->visual) s->root.Children().Remove(s->lens->visual); } catch (...) {}
+    s->lens = nullptr;
+}
+
+void ShowLens() {
+    const bool on = s->lens && s->lens->ready && !s->lens->closed;
+    if (s->lens) s->lens->visual.IsVisible(on);
+    const bool bends = s->style == 1;
+    s->back.Brush(on || bends ? nullptr : Blurred(s->material));
+    s->tint.IsVisible(!bends);
+    s->cut.IsVisible(bends && !on);
+    if (bends && !on) Cut(s->cut, s->pieces, 99 * s->scale, s->material);
+}
+
+// The same lens as the Dock's. Blurred, it is all of the bar; Liquid Glass is in pieces.
+void SetLens() {
+    if (!dock10::OwnBlur() || s->failures > 2) return DropLens();
+    RECT bar{};
+    GetWindowRect(s->window, &bar);
+    const bool bends = s->style == 1;
+    const float f = s->scale, blur = std::max(s->material.blur, 0.2f) * f, high = (float)(bar.bottom - bar.top), wide = (float)(bar.right - bar.left);
+    const float edge = bends ? std::min(blur, 0.7f * f) : blur;
+    // (What is a little below shows through too, as far as the blur reaches.)
+    const RECT area{bar.left, bar.top, bar.right, bar.bottom + (LONG)std::clamp(2 * blur + 8, 16.0f, 110.0f)};
+    if (s->lens && (!EqualRect(&area, &s->lens->area) || s->lens->blur != blur || s->lens->blurEdge != edge || s->lens->closed)) DropLens();
+    try {
+        const bool fresh = !s->lens;
+        if (fresh) s->lens = std::make_unique<Lens>();
+        auto& l = *s->lens;
+        {
+            std::lock_guard hold(l.lock);
+            auto const& m = s->material;
+            const float shape[]{bends ? 99 * f : 0, 9 * f, 15 * f, bends ? 1.5f : 1.0f};
+            const float even[]{m.saturation, m.gain, m.lift, 0}, tint[]{m.r / 255.0f, m.g / 255.0f, m.b / 255.0f, m.tint};
+            std::copy_n(shape, 4, l.look.shape), std::copy_n(even, 4, l.look.edge), std::copy_n(even, 4, l.look.core);
+            l.look.size[0] = wide, l.look.size[1] = (float)(area.bottom - area.top), l.look.size[3] = bends ? 7 * f : 0.01f;
+            if (bends) {
+                std::copy_n(tint, 4, l.look.tint);
+                l.look.edge[3] = 0.09f, l.look.core[3] = 6 * f, l.look.step[3] = 0.6f * f, l.look.many[1] = 0.26f;
+                l.look.Cut(s->pieces);
+            }
+        }
+        if (fresh) {
+            l.Open(s->window, s->window, area, blur, edge, s->compositor);
+            l.Slow(true);  // hardly anything moves under it
+            s->root.Children().InsertAbove(l.visual, s->back);
+            SetTimer(s->window, kTimerLens, 1000, nullptr);
+        }
+        if (bends) l.Place(0, 0, wide, high, 0);
+        else l.Place(-60, -60, wide + 120, high + 60, 0);
+        if (s->covered) l.Rest(true);
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[topbar] no lens: 0x%08X %s", (unsigned)e.code().value, e.message().c_str());
+        s->failures++;
+        DropLens();
+    }
+}
+
+// What is behind isn't where it was: looked at again once this thread has a moment.
+void Late() {
+    if (s && s->lens && !s->covered && !std::exchange(s->late, true)) PostMessageW(s->window, kMsgLate, 0, 0);
+}
+
+void CALLBACK FrontMoved(HWINEVENTHOOK, DWORD, HWND w, LONG object, LONG, DWORD, DWORD) {
+    if (s && object == OBJID_WINDOW && w == s->front) Late();
+}
+
+void CALLBACK Changed(HWINEVENTHOOK, DWORD event, HWND w, LONG object, LONG child, DWORD, DWORD) {
+    if (!s || object != OBJID_WINDOW || child != CHILDID_SELF || !w || (event != EVENT_OBJECT_DESTROY && GetAncestor(w, GA_ROOT) != w)) return;
+    if (event == EVENT_SYSTEM_FOREGROUND && w != s->front) {
+        if (s->frontMoves) UnhookWinEvent(s->frontMoves);
+        s->front = w;
+        DWORD pid = 0;
+        const DWORD thread = GetWindowThreadProcessId(w, &pid);
+        s->frontMoves = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, FrontMoved, pid, thread, WINEVENT_OUTOFCONTEXT);
+    }
+    Late();
+}
+
+void ShowPieces() {
+    if (s->style != 1) return;
+    if (s->lens) {  // (also one that isn't ready yet: it has to know when it is)
+        std::lock_guard hold(s->lens->lock);
+        s->lens->look.Cut(s->pieces);
+    }
+    if (!s->lens || !s->lens->ready || s->lens->closed) return ShowLens();
+    auto& l = *s->lens;
+    l.Place(l.look.plate[0], l.look.plate[1], l.look.plate[2], l.look.plate[3], 0);
+}
+
+// One step of the way: they stretch to what they carry, quick at first.
+void Stretch() {
+    const float t = std::min((GetTickCount64() - s->since) / 170.0f, 1.0f), left = 1 - t, p = 1 - left * left * left;
+    auto mix = [&](float a, float b) { return a + (b - a) * p; };
+    for (size_t i = 0; i < s->to.size(); i++) {
+        auto const &a = s->from[i], &b = s->to[i];
+        s->pieces[i] = {mix(a.left, b.left), mix(a.top, b.top), mix(a.right, b.right), mix(a.bottom, b.bottom)};
+    }
+    if (t >= 1) KillTimer(s->window, kTimerPieces);
+    ShowPieces();
+}
+
+// Where the things of the bar are, in dips.
+void Pieces(std::vector<D2D1_RECT_F> now) {
+    if (!s || s->broken || s->style != 1) return;
+    for (auto& r : now) r = {r.left * s->scale, r.top * s->scale, r.right * s->scale, r.bottom * s->scale};
+    auto same = [](D2D1_RECT_F const& a, D2D1_RECT_F const& b) { return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom; };
+    if (std::equal(now.begin(), now.end(), s->to.begin(), s->to.end(), same)) return;
+    const bool moves = now.size() == s->pieces.size() && s->shown;
+    s->from = moves ? s->pieces : now, s->to = now;
+    s->since = GetTickCount64();
+    if (!moves) s->pieces = now;
+    else SetTimer(s->window, kTimerPieces, 8, nullptr);
+    try { ShowPieces(); } catch (winrt::hresult_error const&) {}
+}
+
+LRESULT CALLBACK Proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
+    if (!s || w != s->window) return DefWindowProcW(w, msg, wp, lp);
+    try {
+        switch (msg) {
+            case kMsgLate:
+                s->late = false;
+                if (s->lens && !s->covered) s->lens->Refresh();
+                return 0;
+            case kMsgFollow:
+                s->until = GetTickCount64() + wp;
+                SetTimer(w, kTimerFollow, 10, nullptr);
+                return 0;
+            case kMsgLens:
+                if (!wp && s->lens && s->lens->closed) {
+                    s->failures++, s->calm = 0;
+                    SetLens();
+                }
+                ShowLens();
+                return 0;
+            case WM_TIMER:
+                if (wp == kTimerPieces) return Stretch(), 0;
+                if (wp == kTimerFollow && GetTickCount64() >= s->until) KillTimer(w, wp);
+                if (wp == kTimerLens) {
+                    if (!s->lens) return KillTimer(w, wp), 0;
+                    if (++s->calm > 60) s->failures = 0;
+                    if (s->lens->settling > 0 && !s->covered) {
+                        s->lens->Refresh(true);
+                        SetTimer(w, wp, --s->lens->settling ? 150 : 1000, nullptr);
+                        return 0;
+                    }
+                }
+                Late();
+                return 0;
+        }
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[topbar] plate 0x%08X", (unsigned)e.code().value);
+    }
+    return DefWindowProcW(w, msg, wp, lp);
+}
+
+bool Open() {
+    if (s) return !s->broken;
+    s = new State;
+    s->broken = true;  // until it is all there
+    if (HMODULE core = LoadLibraryExW(L"CoreMessaging.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+        if (auto create = (HRESULT(WINAPI*)(dock10::QueueOptions, IUnknown**))GetProcAddress(core, "CreateDispatcherQueueController")) {
+            create({sizeof(dock10::QueueOptions), 2, 0}, &s->queue);
+        }
+    }
+    WNDCLASSEXW wc{sizeof(wc)};
+    wc.lpfnWndProc = Proc, wc.hInstance = dock::ModuleInstance(), wc.lpszClassName = kClass;
+    RegisterClassExW(&wc);
+    s->window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP,
+                                kClass, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, wc.hInstance, nullptr);
+    if (!s->window) return false;
+    SetLayeredWindowAttributes(s->window, 0, 255, LWA_ALPHA);
+    if (!dock10::OwnBlur()) dock10::AllowGlass(s->window);
+    s->compositor = wuc::Compositor();
+    winrt::check_hresult(s->compositor.as<ICompositorDesktopInterop>()->CreateDesktopWindowTarget(s->window, TRUE, winrt::put_abi(s->target)));
+    s->root = s->compositor.CreateContainerVisual();
+    s->root.RelativeSizeAdjustment({1, 1});
+    s->back = s->compositor.CreateSpriteVisual();
+    s->tint = s->compositor.CreateSpriteVisual();
+    for (auto const& v : {s->back, s->tint}) v.RelativeSizeAdjustment({1, 1}), s->root.Children().InsertAtTop(v);
+    s->cut = s->compositor.CreateContainerVisual();
+    s->root.Children().InsertAtTop(s->cut);
+    s->target.Root(s->root);
+    for (auto [from, to] : {std::pair<DWORD, DWORD>{EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND}, {EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND},
+                            {EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE}, {EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED}}) {
+        s->hooks.push_back(SetWinEventHook(from, to, nullptr, Changed, 0, 0, WINEVENT_OUTOFCONTEXT));
+    }
+    g_window = s->window;
+    return !(s->broken = false);
+}
+
+// ---- The panels that come down from it ----
+
+struct Pane {
+    HWND window = nullptr, over = nullptr;
+    wuc::Desktop::DesktopWindowTarget target{nullptr};
+    wuc::ContainerVisual root{nullptr}, cut{nullptr};  // `cut`: until there is a lens, that draws its own shape
+    std::vector<D2D1_RECT_F> pieces;  // empty: all of it
+    std::unique_ptr<Lens> lens;
+    dock::Material material{};
+    float scale = 1, corner = 8;
+    bool bends = false, light = false;
+    RECT at{};
+    BYTE alpha = 0;
+};
+std::vector<std::unique_ptr<Pane>> g_panes;  // its thread's
+constexpr WCHAR kPaneClass[] = L"MacSuite.TopPane";
+
+// There is text on them to be read over anything: more of a colour, and what is behind dimmer
+// (or, under dark letters, paler) than on the bar.
+dock::Material PaneMaterial(int style, int amount, int blur, bool light) {
+    const float soft = std::clamp(blur, 0, 100) / 50.0f, much = std::clamp(amount, 0, 100) / 100.0f;
+    dock::Material m = light ? dock::Material{24, 1.6f, 1.0f, 0.10f, 0.52f, 248, 248, 251} : dock::Material{24, 1.6f, 0.70f, 0.02f, 0.38f, 28, 28, 33};
+    if (style == 1 && suite::g_themeWanted) {
+        // A colour was chosen, whatever is behind: brought closer to it, so that dark letters are
+        // read over black, and white ones over white.
+        return light ? dock::Material{1.5f + 3.5f * soft, 1.5f, 0.60f, 0.36f, 0.28f, 255, 255, 255} : dock::Material{1.5f + 3.5f * soft, 1.5f, 0.56f, 0.02f, 0.18f, 20, 22, 28};
+    }
+    if (style == 1) {  // as clear as it can be read on: its letters go by what is behind
+        return light ? dock::Material{1.5f + 3.5f * soft, 1.45f, 0.90f, 0.12f, 0.22f, 255, 255, 255} : dock::Material{1.5f + 3.5f * soft, 1.45f, 0.66f, 0.03f, 0.18f, 20, 22, 28};
+    }
+    if (style == 3) m.blur = 0, m.saturation = 1, m.tint = 0.68f + 0.27f * much;
+    else m.blur = 6 + 22 * soft;
+    return m;
+}
+
+LRESULT CALLBACK PaneProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
+    auto it = std::find_if(g_panes.begin(), g_panes.end(), [&](auto const& p) { return p->window == w; });
+    if (s && it != g_panes.end()) {
+        auto& p = **it;
+        try {
+            if (msg == kMsgLens && p.lens) {
+                const bool on = p.lens->ready && !p.lens->closed;
+                p.lens->visual.IsVisible(on);
+                p.cut.IsVisible(!on);
+                return 0;
+            }
+            if (msg == WM_TIMER && wp == kTimerLens && p.lens) {
+                const bool again = p.lens->settling > 0;
+                p.lens->Refresh(again);
+                if (again) --p.lens->settling;
+                SetTimer(w, wp, p.lens->settling > 0 ? 150 : 500, nullptr);
+                return 0;
+            }
+        } catch (winrt::hresult_error const&) {
+        }
+    }
+    return DefWindowProcW(w, msg, wp, lp);
+}
+
+void PlacePane(Pane& p) {
+    RECT at{};
+    BYTE alpha = 255;
+    COLORREF key;
+    DWORD flags;
+    GetWindowRect(p.over, &at);
+    GetLayeredWindowAttributes(p.over, &key, &alpha, &flags);
+    if (alpha != p.alpha) SetLayeredWindowAttributes(p.window, 0, p.alpha = alpha, LWA_ALPHA);
+    if (EqualRect(&at, &p.at)) return;
+    const bool sized = at.right - at.left != p.at.right - p.at.left || at.bottom - at.top != p.at.bottom - p.at.top;
+    p.at = at;
+    const int around = (int)std::ceil(30 * p.scale);  // for its shadow
+    RECT whole = at;
+    InflateRect(&whole, around, around);
+    SetWindowPos(p.window, p.over, whole.left, whole.top, whole.right - whole.left, whole.bottom - whole.top, SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
+    const float w = (float)(at.right - at.left), h = (float)(at.bottom - at.top);
+    std::vector<D2D1_RECT_F> pieces = p.pieces;
+    for (auto& r : pieces) r = {r.left * p.scale, r.top * p.scale, r.right * p.scale, r.bottom * p.scale};
+    if (sized) {
+        p.cut.Offset({(float)around, (float)around, 0});
+        Cut(p.cut, pieces.empty() ? std::vector<D2D1_RECT_F>{{0, 0, w, h}} : pieces, p.corner * p.scale, p.material);
+    }
+    // It comes in from ten points above: a lens for the place it ends in, wide enough for the way.
+    if (!dock10::OwnBlur()) return;
+    if (p.lens && (sized || p.lens->closed)) {
+        p.root.Children().Remove(p.lens->visual);
+        p.lens = nullptr;
+        p.cut.IsVisible(true);
+    }
+    const int room = (int)std::ceil(12 * p.scale);
+    try {
+        if (!p.lens) {
+            const RECT area{whole.left, whole.top - room, whole.right, whole.bottom + room};
+            const float blur = std::max(p.material.blur, 0.2f) * p.scale;
+            p.lens = std::make_unique<Lens>();
+            auto& l = *p.lens;
+            auto const& m = p.material;
+            const float shape[]{p.corner * p.scale, (pieces.empty() ? 18 : 15) * p.scale, 26 * p.scale, p.bends ? 1.5f : 1.0f}, tint[]{m.r / 255.0f, m.g / 255.0f, m.b / 255.0f, m.tint}, even[]{m.saturation, m.gain, m.lift, 0}, edge[]{m.saturation, m.gain * 1.05f, m.lift, 0.02f};
+            std::copy_n(shape, 4, l.look.shape), std::copy_n(p.bends ? edge : even, 4, l.look.edge), std::copy_n(even, 4, l.look.core);
+            std::copy_n(tint, 4, l.look.tint);
+            l.look.core[3] = (pieces.empty() ? 22 : 12) * p.scale, l.look.step[3] = (p.bends ? 0.7f : 0.5f) * p.scale;
+            l.look.many[1] = p.bends ? 0.34f : 0.40f;
+            l.look.Cut(pieces);
+            l.look.size[0] = (float)(area.right - area.left), l.look.size[1] = (float)(area.bottom - area.top), l.look.size[3] = p.bends ? 16 * p.scale : 0.01f;
+            l.Open(p.window, p.window, area, blur, p.bends ? std::min(blur, 1.1f * p.scale) : blur, s->compositor);
+            l.Slow(true);
+            p.root.Children().InsertAtBottom(l.visual);
+            SetTimer(p.window, kTimerLens, 60, nullptr);
+        }
+        const RECT& has = p.lens->area;
+        p.lens->visual.Offset({(float)(has.left - whole.left), (float)(has.top - whole.top), 0});
+        p.lens->Place((float)(at.left - has.left), (float)(at.top - has.top), w, h, 0);
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[topbar] a panel without lens: 0x%08X", (unsigned)e.code().value);
+        p.lens = nullptr;
+    }
+}
+
+void DropPane(Pane& p) {
+    p.lens = nullptr;
+    try { if (p.target) p.target.Root(nullptr), p.target.Close(); } catch (...) {}
+    if (HWND w = std::exchange(p.window, nullptr)) DestroyWindow(w);
+}
+
+void Follow() {
+    for (size_t i = 0; i < g_panes.size();) {
+        auto& p = *g_panes[i];
+        if (!IsWindow(p.over)) {
+            auto gone = std::move(g_panes[i]);
+            g_panes.erase(g_panes.begin() + i);
+            DropPane(*gone);
+            continue;
+        }
+        try { PlacePane(p); } catch (winrt::hresult_error const&) {}
+        i++;
+    }
+}
+
+// `pieces`: those it is in, in dips; none, if it is all one.
+bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std::vector<D2D1_RECT_F> pieces) {
+    if (!style || !GlassAllowed()) return false;
+    try {
+        if (!Open()) return false;
+        static const ATOM made = [] {
+            WNDCLASSEXW wc{sizeof(wc)};
+            wc.lpfnWndProc = PaneProc, wc.hInstance = dock::ModuleInstance(), wc.lpszClassName = kPaneClass;
+            return RegisterClassExW(&wc);
+        }();
+        auto p = std::make_unique<Pane>();
+        p->over = over, p->scale = dpi / 96.0f, p->bends = style == 1, p->light = light, p->material = PaneMaterial(style, amount, blur, light);
+        p->corner = pieces.empty() ? (p->bends ? 16.0f : 8.0f) : 20.0f, p->pieces = std::move(pieces);
+        p->window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP, kPaneClass, L"",
+                                    WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, dock::ModuleInstance(), nullptr);
+        if (!made || !p->window) return false;
+        SetLayeredWindowAttributes(p->window, 0, 0, LWA_ALPHA);
+        if (!dock10::OwnBlur()) dock10::AllowGlass(p->window);
+        winrt::check_hresult(s->compositor.as<ICompositorDesktopInterop>()->CreateDesktopWindowTarget(p->window, TRUE, winrt::put_abi(p->target)));
+        p->root = s->compositor.CreateContainerVisual();
+        p->root.RelativeSizeAdjustment({1, 1});
+        p->cut = s->compositor.CreateContainerVisual();
+        p->root.Children().InsertAtTop(p->cut);
+        p->target.Root(p->root);
+        g_panes.push_back(std::move(p));
+        PlacePane(*g_panes.back());
+        return true;
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[topbar] no panel glass: 0x%08X", (unsigned)e.code().value);
+        return false;
+    }
+}
+
+bool Seen() { return s && s->shown; }
+
+void Hide() {
+    if (!Seen()) return;
+    s->shown = false;
+    ShowWindow(s->window, SW_HIDE);
+    DropLens();
+}
+
+// Always right under the bar.
+void Below(HWND bar) {
+    if (Seen() && GetWindow(bar, GW_HWNDNEXT) != s->window) {
+        SetWindowPos(s->window, bar, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
+}
+
+// `style`: 1 Liquid Glass, 2 blur; nothing for the others. `light`: its letters are dark.
+void Place(HWND bar, RECT const& at, UINT dpi, int style, int amount, int blur, bool light) {
+    const bool wanted = style == 1 || style == 2;
+    try {
+        if (!wanted || !GlassAllowed() || !Open()) {
+            Hide();
+            if (s) s->wanted = wanted;
+            return;
+        }
+        s->wanted = true, s->bar = bar, s->style = style, s->light = light, s->scale = dpi / 96.0f;
+        s->material = dock::MaterialFor(7, std::clamp(amount, 0, 100), std::clamp(blur, 0, 100), light);
+        if (style == 1) {
+            const float soft = 0.6f + 1.8f * std::clamp(blur, 0, 100) / 50.0f;  // hardly any: it is to be seen that it bends
+            s->material = light ? dock::Material{soft, 1.4f, 0.96f, 0.07f, 0.16f, 255, 255, 255} : dock::Material{soft, 1.4f, 0.80f, 0.04f, 0.10f, 20, 22, 28};
+            if (suite::g_themeWanted) s->material.tint = 0.30f;
+        }
+        auto const& m = s->material;
+        s->tint.Brush(s->compositor.CreateColorBrush({(uint8_t)std::clamp(m.tint * 255, 0.0f, 255.0f), (uint8_t)m.r, (uint8_t)m.g, (uint8_t)m.b}));
+        SetWindowPos(s->window, bar, at.left, at.top, at.right - at.left, at.bottom - at.top + (style == 1 ? (int)(kBelow * s->scale) : 0), SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
+        s->shown = true;
+        SetLens();
+        ShowLens();
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[topbar] no plate: 0x%08X %s", (unsigned)e.code().value, e.message().c_str());
+        if (s) Hide();
+    }
+}
+
+// Whether glass can be had has changed since: to be placed again.
+bool Changed() { return s && !s->broken && s->wanted && s->shown != GlassAllowed(); }
+
+// The bar has a colour of its own over all of it: nothing to draw meanwhile.
+void Covered(bool on) {
+    if (!s || s->covered == on) return;
+    s->covered = on;
+    if (s->lens) s->lens->Rest(on);
+}
+
+// The bar is taking a window's colour: its pieces go, and with them the shadow under it.
+void Fade(float left) {
+    if (!s || s->broken || !s->root) return;
+    if (s->style != 1) left = 1;
+    if (s->root.Opacity() != left) s->root.Opacity(left);
+}
+
+void FollowBehind(UINT ms) {
+    if (HWND w = g_window) PostMessageW(w, kMsgFollow, ms, 0);
+}
+
+void Shut() {
+    if (!s) return;
+    g_window = nullptr;
+    for (HWINEVENTHOOK hook : s->hooks) UnhookWinEvent(hook);
+    if (s->frontMoves) UnhookWinEvent(s->frontMoves);
+    for (auto& p : g_panes) DropPane(*p);
+    g_panes.clear();
+    DropLens();
+    try {
+        if (s->target) s->target.Root(nullptr), s->target.Close();
+        if (s->compositor) s->compositor.Close();
+    } catch (...) {}
+    HWND w = s->window;
+    IUnknown* queue = s->queue;
+    delete std::exchange(s, nullptr);
+    if (w) DestroyWindow(w);
+    if (queue) queue->Release();
+    UnregisterClassW(kClass, dock::ModuleInstance());
+    UnregisterClassW(kPaneClass, dock::ModuleInstance());
+}
+}  // namespace barplate
+
+// Two pictures and the compositor (see the Launchpad's Motion). The Launchpad's thread only.
+namespace lpmotion {
+namespace wuc = winrt::Windows::UI::Composition;
+constexpr WCHAR kClass[] = L"MacSuite.LaunchpadMotion";
+struct State {
+    HWND window = nullptr;
+    IUnknown* queue = nullptr;
+    winrt::com_ptr<ID3D11Device> device;
+    wuc::Compositor compositor{nullptr};
+    wuc::CompositionGraphicsDevice graphics{nullptr};
+    wuc::Desktop::DesktopWindowTarget target{nullptr};
+    wuc::ContainerVisual root{nullptr};
+    wuc::SpriteVisual back{nullptr}, front{nullptr};
+    RECT area{};
+    bool failed = false;
+};
+[[clang::no_destroy]] State s;
+
+bool Open(ID3D11Device* device, RECT const& area) {
+    if (s.failed || !device) return false;
+    try {
+        if (!s.compositor) {
+            s.failed = true;  // until it is all there
+            if (HMODULE core = LoadLibraryExW(L"CoreMessaging.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+                auto create = (HRESULT(WINAPI*)(dock10::QueueOptions, IUnknown**))GetProcAddress(core, "CreateDispatcherQueueController");
+                if (create) create({sizeof(dock10::QueueOptions), 2, 0}, &s.queue);
+            }
+            HINSTANCE module = dock::ModuleInstance();
+            WNDCLASSEXW wc{sizeof(wc)};
+            wc.lpfnWndProc = DefWindowProcW, wc.hInstance = module, wc.lpszClassName = kClass;
+            RegisterClassExW(&wc);
+            s.window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP,
+                                       kClass, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, module, nullptr);
+            if (!s.window) return false;
+            SetLayeredWindowAttributes(s.window, 0, 255, LWA_ALPHA);
+            SetPropW(s.window, L"NonRudeHWND", (HANDLE)TRUE);
+            BOOL off = TRUE;
+            DwmSetWindowAttribute(s.window, DWMWA_TRANSITIONS_FORCEDISABLED, &off, sizeof(off));
+            s.compositor = wuc::Compositor();
+            winrt::check_hresult(s.compositor.as<ICompositorDesktopInterop>()->CreateDesktopWindowTarget(s.window, TRUE, winrt::put_abi(s.target)));
+            s.root = s.compositor.CreateContainerVisual();
+            s.root.RelativeSizeAdjustment({1, 1});
+            s.back = s.compositor.CreateSpriteVisual();
+            s.front = s.compositor.CreateSpriteVisual();
+            for (auto const& v : {s.back, s.front}) v.RelativeSizeAdjustment({1, 1}), s.root.Children().InsertAtTop(v);
+            s.target.Root(s.root);
+            s.failed = false;
+        }
+        if (s.device.get() != device) {  // the first time, or the card was lost
+            s.graphics = nullptr;
+            winrt::com_ptr<ABI::Windows::UI::Composition::ICompositionGraphicsDevice> raw;
+            winrt::check_hresult(s.compositor.as<ABI::Windows::UI::Composition::ICompositorInterop>()->CreateGraphicsDevice(device, raw.put()));
+            winrt::attach_abi(s.graphics, (void*)raw.detach());
+            s.device.copy_from(device);
+        }
+        s.area = area;
+        return true;
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[launchpad] no motion: 0x%08X %s", (unsigned)e.code().value, e.message().c_str());
+        s.failed = true;
+        return false;
+    }
+}
+
+bool Layer(bool front, ID3D11DeviceContext* context, ID3D11Texture2D* from, int width, int height) {
+    try {
+        auto surface = s.graphics.CreateDrawingSurface({(float)width, (float)height}, winrt::Windows::Graphics::DirectX::DirectXPixelFormat::B8G8R8A8UIntNormalized,
+                                                       winrt::Windows::Graphics::DirectX::DirectXAlphaMode::Premultiplied);
+        auto raw = surface.as<ICompositionDrawingSurfaceInterop>();
+        winrt::com_ptr<ID3D11Texture2D> to;
+        POINT at{};
+        winrt::check_hresult(raw->BeginDraw(nullptr, __uuidof(ID3D11Texture2D), to.put_void(), &at));
+        const D3D11_BOX box{0, 0, 0, (UINT)width, (UINT)height, 1};
+        context->CopySubresourceRegion(to.get(), 0, at.x, at.y, 0, from, 0, &box);
+        to = nullptr;
+        winrt::check_hresult(raw->EndDraw());
+        auto brush = s.compositor.CreateSurfaceBrush(surface);
+        brush.Stretch(wuc::CompositionStretch::None);
+        brush.HorizontalAlignmentRatio(0);
+        brush.VerticalAlignmentRatio(0);
+        brush.BitmapInterpolationMode(wuc::CompositionBitmapInterpolationMode::Linear);
+        (front ? s.front : s.back).Brush(brush);
+        return true;
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"[launchpad] no layer: 0x%08X %s", (unsigned)e.code().value, e.message().c_str());
+        return false;
+    }
+}
+
+float ScaleAt(float shown) { return 1.10f - 0.10f * shown; }  // as on macOS, the icons settle back from slightly larger
+
+void Show(HWND under, float at) {
+    const int w = s.area.right - s.area.left, h = s.area.bottom - s.area.top;
+    s.root.StopAnimation(L"Opacity");
+    s.front.StopAnimation(L"Scale");
+    s.root.Opacity(at);
+    s.front.CenterPoint({w / 2.0f, h / 2.0f, 0});
+    s.front.Scale({ScaleAt(at), ScaleAt(at), 1});
+    SetWindowPos(s.window, under ? under : HWND_TOPMOST, s.area.left, s.area.top, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+}
+
+void Run(std::vector<float> const& path, float seconds) {
+    auto opacity = s.compositor.CreateScalarKeyFrameAnimation();
+    auto scale = s.compositor.CreateVector3KeyFrameAnimation();
+    auto straight = s.compositor.CreateLinearEasingFunction();
+    for (size_t i = 0; i < path.size(); i++) {
+        const float t = (float)i / (path.size() - 1), size = ScaleAt(path[i]);
+        opacity.InsertKeyFrame(t, path[i], straight);
+        scale.InsertKeyFrame(t, {size, size, 1}, straight);
+    }
+    for (wuc::KeyFrameAnimation const& a : {opacity.as<wuc::KeyFrameAnimation>(), scale.as<wuc::KeyFrameAnimation>()}) {
+        a.Duration(std::chrono::microseconds{std::max(1000LL, (long long)(seconds * 1e6f))});
+    }
+    s.root.StartAnimation(L"Opacity", opacity);
+    s.front.StartAnimation(L"Scale", scale);
+}
+
+void Hide() {
+    if (!s.window || !IsWindowVisible(s.window)) return;
+    ShowWindow(s.window, SW_HIDE);
+    for (auto const& v : {s.back, s.front}) v.Brush(nullptr);  // a screenful each
+}
+
+void Shut() {
+    if (s.target) s.target.Root(nullptr), s.target.Close();
+    if (s.compositor) s.compositor.Close();
+    if (s.window) DestroyWindow(s.window), UnregisterClassW(kClass, dock::ModuleInstance());
+    if (s.queue) s.queue->Release();
+    s = {};
+}
+}  // namespace lpmotion
 
 // Whichever of the two Docks goes on this Windows.
 namespace dockpart {
@@ -32523,7 +35871,7 @@ struct ModSettings {
     int cornerRadiusDip = 28;
     int shoulderDip = 12;
     int topOffsetDip = 10;
-    bool glassBackdrop = true;
+    int style = 1;  // 1 Liquid Glass, 2 blur, 3 see-through, 4 solid
     bool ambientMode = true;
     bool hasCustomTint = false;
     Rgba customTintColor{0x1C, 0x1C, 0x1E, 0x80};
@@ -32583,6 +35931,11 @@ void LoadSettings() {
     // Under the menu bar when there is one, so the island never covers it.
     const bool bar = Wh_GetIntSetting(L"general.topbar") != 0;
     s.topOffsetDip = bar ? std::clamp((int)Wh_GetIntSetting(L"topbar.height"), 20, 48) + 8 : 10;
+
+    PCWSTR look = Wh_GetStringSetting(L"notify.style");
+    s.style = !wcscmp(look, L"blur") ? 2 : !wcscmp(look, L"semi") ? 3 : !wcscmp(look, L"solid") ? 4 : 1;
+    Wh_FreeStringSetting(look);
+    if (const int all = suite::g_lookWanted) s.style = all;
 
     s.soundMode = SoundMode::WindowsDefault;  // always Windows' own sound
 
@@ -33280,6 +36633,7 @@ namespace NotifyIsland {
 constexpr UINT WM_APP_NOTIFY = WM_APP + 101;
 constexpr UINT WM_APP_ANIM_DONE = WM_APP + 102;
 constexpr UINT WM_APP_SETTINGS = WM_APP + 103;
+constexpr UINT WM_APP_GLIDE = WM_APP + 104;
 
 constexpr UINT_PTR TIMER_EXPIRE = 1;
 constexpr UINT_PTR TIMER_SETTLE_FALLBACK = 2;
@@ -34549,10 +37903,11 @@ struct NotchRenderer {
 
     ResolvedTheme ResolveTheme(const ModSettings& s) {
         ResolvedTheme t;
-        t.useGlass = s.glassBackdrop && IsTransparencyEnabled();
+        t.useGlass = s.style <= 2 && IsTransparencyEnabled();
         t.accent = s.accentColor;
 
-        switch (s.themeMode) {
+        const int chosen = suite::g_themeWanted;
+        switch (chosen == 1 ? ThemeMode::Dark : chosen == 2 ? ThemeMode::Light : ThemeMode::Auto) {
             case ThemeMode::Light:
                 t.isLight = true;
                 break;
@@ -34561,7 +37916,8 @@ struct NotchRenderer {
                 break;
             case ThemeMode::Auto:
             default:
-                t.isLight = IsWindowsLightTheme();
+                // On clear glass, by what is behind it: that is what it is read over.
+                t.isLight = s.style == 1 && ground >= 0 ? ground > 0.5f : IsWindowsLightTheme();
                 break;
         }
 
@@ -34799,7 +38155,7 @@ struct NotchRenderer {
             }
         } else {
             Rgba solid = activeTheme.tint;
-            solid.a = static_cast<uint8_t>(std::max<int>(solid.a, 0xEE));
+            solid.a = GetSettingsCopy().style == 3 ? 0xB4 : 0xF2;
             auto back = compositor.CreateColorBrush(ToWinrtColor(solid));
             backdrop.Brush(back);
             tint.Brush(nullptr);
@@ -34808,6 +38164,133 @@ struct NotchRenderer {
                 shoulderTint[i].Brush(nullptr);
             }
         }
+    }
+
+    // ---- Liquid Glass: the lens of the Dock and the top bar, under the island ----
+    // It goes where the island goes: the same springs, worked out here for each frame.
+
+    std::unique_ptr<dock10::Lens> lens;
+    struct Run { float at = 0, speed = 0, to = 0; } runs[5];  // width, height, left, top, corner
+    float spring = 60;  // how stiff
+    LARGE_INTEGER stepped{};
+    bool flying = false;
+    int above = 0;
+    float ground = -1;  // how light what is behind is
+    static inline std::atomic<int> beats{0};
+
+    ~NotchRenderer() {
+        for (int i = 0; i < 500 && beats > 0; i++) Sleep(2);
+    }
+
+    void OpenLens(ModSettings const& s) {
+        if (s.style != 1 || !activeTheme.useGlass || !dock10::OwnBlur() || !barplate::GlassAllowed()) return DropLens();
+        // Higher than the screen: as it comes in it is smaller, and its top would be seen cut.
+        RECT area = frameRect;
+        area.top -= above = (int)std::ceil(24 * scale);
+        if (lens && !lens->closed && EqualRect(&lens->area, &area)) {
+            TellLens();
+            return;
+        }
+        DropLens();
+        try {
+            lens = std::make_unique<dock10::Lens>();
+            const dock::Material m = TellLens();
+            lens->Open(hwnd, hwnd, area, m.blur * scale, std::min(m.blur, 1.1f) * scale, compositor);
+            lens->visual.Offset({0, (float)-above, 0});
+            root.Children().InsertAtBottom(lens->visual);
+            SetTimer(hwnd, dock10::kTimerLens, 60, nullptr);
+        } catch (winrt::hresult_error const& e) {
+            Wh_Log(L"[notify] no lens: 0x%08X", (unsigned)e.code().value);
+            DropLens();
+        }
+    }
+
+    dock::Material TellLens() {
+        const dock::Material m = barplate::PaneMaterial(1, 0, 50, activeTheme.isLight);
+        std::lock_guard hold(lens->lock);
+        auto& l = lens->look;
+        const float shape[]{l.shape[0], 16 * scale, 25 * scale, 1.5f}, light[]{m.saturation, m.gain, m.lift, 0}, tint[]{m.r / 255.0f, m.g / 255.0f, m.b / 255.0f, m.tint};
+        std::copy_n(shape, 4, l.shape), std::copy_n(light, 4, l.edge), std::copy_n(light, 4, l.core), std::copy_n(tint, 4, l.tint);
+        l.edge[3] = 0.09f, l.core[3] = 9 * scale, l.step[3] = 0.7f * scale, l.many[1] = 0.32f;
+        l.size[0] = (float)(frameRect.right - frameRect.left), l.size[1] = (float)(frameRect.bottom - frameRect.top + above), l.size[3] = 13 * scale;
+        l.many[2] = above + 3 * scale;
+        return m;
+    }
+
+    void ShowLens() {
+        const bool on = lens && lens->ready && !lens->closed;
+        if (lens) lens->visual.IsVisible(on);
+        backdrop.IsVisible(!on), tint.IsVisible(!on);
+    }
+
+    void DropLens() {
+        if (lens) {
+            KillTimer(hwnd, dock10::kTimerLens);
+            try { if (lens->visual) root.Children().Remove(lens->visual); } catch (...) {}
+            lens = nullptr;
+        }
+        flying = false;
+        ShowLens();
+    }
+
+    void OnLensTimer() {
+        if (!lens) return;
+        const bool again = lens->settling > 0;
+        lens->Refresh(again);
+        if (again) --lens->settling;
+        SetTimer(hwnd, dock10::kTimerLens, 100, nullptr);
+    }
+
+    // Off to there. `at_once`: it is there already.
+    void Glide(float w, float h, float left, float top, float corner, int64_t period100ns, bool at_once = false) {
+        const float to[]{w, h, left, top, corner};
+        for (int i = 0; i < 5; i++) {
+            runs[i].to = to[i];
+            if (at_once) runs[i].at = to[i], runs[i].speed = 0;
+        }
+        spring = 1e7f / period100ns;  // (what Windows calls its period isn't a whole swing: measured)
+        if (!lens) return;
+        if (!flying) QueryPerformanceCounter(&stepped);
+        PutLens();
+        if (!at_once && !std::exchange(flying, true)) Beat();
+    }
+
+    void PutLens() {
+        {
+            std::lock_guard hold(lens->lock);
+            lens->look.shape[0] = runs[4].at;
+        }
+        lens->Place(runs[2].at, runs[3].at + above, runs[0].at, runs[1].at, 0);
+    }
+
+    // Once for each frame of the screen, waited for outside this thread.
+    void Beat() {
+        ++beats;
+        const HWND to = hwnd;
+        const bool asked = TrySubmitThreadpoolCallback([](PTP_CALLBACK_INSTANCE, void* w) {
+            DwmFlush();
+            PostMessageW((HWND)w, WM_APP_GLIDE, 0, 0);
+            --beats;
+        }, to, nullptr);
+        if (!asked) --beats, flying = false;
+    }
+
+    void OnBeat() {
+        if (!flying || !lens) return;
+        LARGE_INTEGER now, second;
+        QueryPerformanceCounter(&now);
+        QueryPerformanceFrequency(&second);
+        float left = std::min((float)(now.QuadPart - stepped.QuadPart) / second.QuadPart, 0.1f);
+        stepped = now;
+        for (; left > 0; left -= 0.0005f) {
+            const float dt = std::min(left, 0.0005f);
+            for (Run& r : runs) r.speed += (spring * spring * (r.to - r.at) - 2 * SPRING_DAMPING * spring * r.speed) * dt, r.at += r.speed * dt;
+        }
+        const bool still = std::all_of(std::begin(runs), std::end(runs), [](Run const& r) { return std::fabs(r.to - r.at) < 0.05f && std::fabs(r.speed) < 2; });
+        if (still) for (Run& r : runs) r.at = r.to, r.speed = 0;
+        PutLens();
+        flying = !still;
+        if (flying) Beat();
     }
 
     void UpdateShoulders(float shoulderPx) {
@@ -35485,8 +38968,13 @@ struct NotchRenderer {
             KillTimer(hwnd, TIMER_EXPIRE);
 
             auto s = GetSettingsCopy();
-            ApplyTheme();
             ComputeMetricsAndPlacement(s);
+            if (wasHidden) {
+                const LONG left = frameRect.left + (LONG)curMarginX, top = frameRect.top + (LONG)curTopY;
+                ground = topbar::LightOf({left, top, left + (LONG)curTotalW, top + (LONG)curTotalH});
+            }
+            ApplyTheme();
+            OpenLens(s);
             UpdateShoulders(curShPx);
 
             currentAmbientColor = ExtractAmbientColor(item);
@@ -35530,6 +39018,7 @@ struct NotchRenderer {
                 float startR = pillR;
 
                 StopAllNotchAnimations();
+                Glide(startW, startH, startOffX, startY, startR, SPRING_PERIOD_ICON_100NS, true);
 
                 island.Size({startW, startH});
                 island.Offset({startOffX, startY, 0.0f});
@@ -35563,6 +39052,7 @@ struct NotchRenderer {
                 MakeWindowInteractive(true);
 
                 // Stage 1: compact rounded icon pill drops straight to curTopY
+                Glide(curPillW, curPillH, pillOffX, curTopY, pillR, SPRING_PERIOD_ICON_100NS);
                 island.StartAnimation(
                     L"Size",
                     Spring2({curPillW, curPillH}, SPRING_PERIOD_ICON_100NS));
@@ -35600,6 +39090,7 @@ struct NotchRenderer {
                     float iconY = (curTotalH - curIconSizePx) * 0.5f;
 
                     StopAllNotchAnimations();
+                    Glide(startW, startH, startOffX, startY, startR, SPRING_PERIOD_ICON_100NS, true);
 
                     island.Size({startW, startH});
                     island.Offset({startOffX, startY, 0.0f});
@@ -35653,6 +39144,7 @@ struct NotchRenderer {
             textVisual.Offset({textX + 14.0f * scale, 0.0f, 0.0f});
         }
 
+        Glide(curTotalW, curTotalH, curMarginX, curTopY, curRadiusPx, SPRING_PERIOD_EXPAND_100NS);
         island.StartAnimation(
             L"Size",
             Spring2({curTotalW, curTotalH}, SPRING_PERIOD_EXPAND_100NS));
@@ -35724,6 +39216,7 @@ struct NotchRenderer {
             float iconCenterX = (curPillW - curIconSizePx) * 0.5f;
             float iconCenterY = (curPillH - curIconSizePx) * 0.5f;
 
+            Glide(curPillW, curPillH, pillOffX, curTopY, pillR, SPRING_PERIOD_RETRACT_100NS);
             closeVisual.StartAnimation(L"Opacity", Fade(0.0f, 120));
             textVisual.StartAnimation(L"Opacity", Fade(0.0f, 150));
             island.StartAnimation(
@@ -35787,6 +39280,7 @@ struct NotchRenderer {
             iconVisual.Offset({iconCenterX, iconCenterY, 0.0f});
         }
 
+        Glide(endW, endH, endOffX, endY, endR, SPRING_PERIOD_CLOSE_100NS);
         auto batch = compositor.CreateScopedBatch(
             wuc::CompositionBatchTypes::Animation);
         closeVisual.StartAnimation(L"Opacity", Fade(0.0f, 100));
@@ -35832,6 +39326,7 @@ struct NotchRenderer {
         KillTimer(hwnd, TIMER_CURSOR_POLL);
         UpdateTransparentHitState(false);
         ShowWindow(hwnd, SW_HIDE);
+        DropLens();
 
         if (!queue.empty()) {
             auto next = std::move(queue.front());
@@ -36024,12 +39519,21 @@ LRESULT CALLBACK NotchWndProc(HWND hWnd,
         case WM_APP_ANIM_DONE:
             if (g_renderer) g_renderer->FinishHide();
             return 0;
+        case WM_APP_GLIDE:
+            if (g_renderer) g_renderer->OnBeat();
+            return 0;
+        case dock10::kMsgLens:
+            if (g_renderer) g_renderer->ShowLens();
+            return 0;
         case WM_APP_SETTINGS:
         case WM_SETTINGCHANGE:
             if (g_renderer) {
                 g_renderer->ApplyTheme();
                 if (g_renderer->phase != NotchRenderer::Phase::Hidden) {
                     auto curS = GetSettingsCopy();
+                    g_renderer->OpenLens(curS);
+                    g_renderer->Glide(g_renderer->runs[0].to, g_renderer->runs[1].to, g_renderer->runs[2].to, g_renderer->runs[3].to, g_renderer->runs[4].to,
+                                      NotchRenderer::SPRING_PERIOD_EXPAND_100NS);
                     g_renderer->currentAmbientColor =
                         g_renderer->ExtractAmbientColor(g_renderer->currentItem);
                     g_renderer->DrawAmbientLayer(curS);
@@ -36045,6 +39549,7 @@ LRESULT CALLBACK NotchWndProc(HWND hWnd,
                 return 0;
             }
             if (g_renderer) {
+                if (wParam == dock10::kTimerLens) g_renderer->OnLensTimer();
                 if (wParam == TIMER_EXPIRE) g_renderer->OnExpireTimer();
                 if (wParam == TIMER_SETTLE_FALLBACK) g_renderer->FinishHide();
                 if (wParam == TIMER_MORPH_EXPAND &&
@@ -36532,6 +40037,11 @@ bool IsExplorer() {
 // An Explorer started for one errand (a folder, Win+R from the Launchpad), next to the one
 // that has the desktop. With the mod whole in it, it put up a second top bar.
 bool IsSpareExplorer() {
+    // By what it was started for, first: while Explorer restarts there is no desktop to tell
+    // them apart, and each put up its Dock, one over the other.
+    std::wstring command = GetCommandLineW();
+    for (auto& c : command) c = towlower(c);
+    for (PCWSTR errand : {L"/factory", L"-embedding", L"/separate"}) if (command.find(errand) != std::wstring::npos) return true;
     HWND desktop = GetShellWindow();
     DWORD pid = 0;
     return desktop && GetWindowThreadProcessId(desktop, &pid) && pid != GetCurrentProcessId();
@@ -36562,6 +40072,7 @@ BOOL Wh_ModInit() {
     if (IsFrozenStoreApp() || IsConsoleOnlyProcess()) return FALSE;
     g_wanted = ReadParts();
     g_active = {};
+    LoadLook();
 #ifdef MACSUITE_APP
     if (IsExplorer()) Wh_Log(L"Windows %lu, own Dock %d", WindowsBuild(), OwnDock());
 #endif
@@ -36793,6 +40304,7 @@ void ApplySettings() {
         const bool switched = wanted.dock != before.dock || wanted.minimize != before.minimize ||
                               wanted.launchpad != before.launchpad || wanted.topbar != before.topbar ||
                               wanted.notify != before.notify;
+        const bool look = LoadLook();
         if (switched) SwitchParts(wanted);
         if (g_active.dock && hidTray != g_hideWindowsTray) dockpart::RefreshTray();
         // One that has just started has read them already.
@@ -36804,9 +40316,9 @@ void ApplySettings() {
                 dockpart::WatchForGenie();
             }
         }
-        if (g_active.dock && were.dock && in({L"dock", L"behavior", L"magnification", L"items", L"styleMac"})) dockpart::SettingsChanged();
-        if (g_active.launchpad && were.launchpad && in({L"launchpad", L"items"})) launchpad::SettingsChanged();
-        if (g_active.topbar && were.topbar && in({L"topbar"})) topbar::SettingsChanged();
+        if (g_active.dock && were.dock && (look || in({L"dock", L"behavior", L"magnification", L"items", L"styleMac"}))) dockpart::SettingsChanged();
+        if (g_active.launchpad && were.launchpad && (look || in({L"launchpad", L"items"}))) launchpad::SettingsChanged();
+        if (g_active.topbar && were.topbar && (look || in({L"topbar"}))) topbar::SettingsChanged();
         if (g_active.notify && were.notify && in({L"notify", L"topbar", L"general"})) notify::SettingsChanged();
     }
 }
