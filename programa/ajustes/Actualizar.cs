@@ -15,7 +15,7 @@ namespace MacSuite
     // lo que lleve la firma de clave-publica.xml (la privada la tiene quien publica; ver publicar.py).
     static class Actualizar
     {
-        const string Repo = "https://github.com/nchavezs/macos-suite", Instalador = "macOS-Suite-Instalar.exe";
+        const string Repo = "https://github.com/nchavezs/glasello", Instalador = "macOS-Suite-Instalar.exe";
         public static string Fuente;  // --fuente http://localhost:…/ : para probar antes de publicar
         public static readonly Version Actual = Assembly.GetExecutingAssembly().GetName().Version;
         public static string Texto => Actual.ToString(3);

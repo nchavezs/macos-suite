@@ -61,13 +61,13 @@ tiene su interruptor en **1 · Activar o desactivar**.
 
 | Parte | Vista previa |
 |---|:---:|
-| **Barra superior y Dock** | ![Barra superior y Dock](https://raw.githubusercontent.com/nchavezs/macos-suite/main/docs/previews/desktop.jpg) |
-| **Genie** | ![Genie](https://raw.githubusercontent.com/nchavezs/macos-suite/main/docs/previews/genie.webp) |
-| **Dock ampliado** | ![Dock ampliado](https://raw.githubusercontent.com/nchavezs/macos-suite/main/docs/previews/dock.jpg) |
-| **Launchpad** | ![Launchpad](https://raw.githubusercontent.com/nchavezs/macos-suite/main/docs/previews/launchpad.jpg) |
-| **Notificaciones** | ![Notificaciones](https://raw.githubusercontent.com/nchavezs/macos-suite/main/docs/previews/notification.jpg) |
-| **Centro de control** | ![Centro de control](https://raw.githubusercontent.com/nchavezs/macos-suite/main/docs/previews/control-center.jpg) |
-| **Calendario** | ![Calendario](https://raw.githubusercontent.com/nchavezs/macos-suite/main/docs/previews/calendar.jpg) |
+| **Barra superior y Dock** | ![Barra superior y Dock](https://raw.githubusercontent.com/nchavezs/glasello/main/docs/previews/desktop.jpg) |
+| **Genie** | ![Genie](https://raw.githubusercontent.com/nchavezs/glasello/main/docs/previews/genie.webp) |
+| **Dock ampliado** | ![Dock ampliado](https://raw.githubusercontent.com/nchavezs/glasello/main/docs/previews/dock.jpg) |
+| **Launchpad** | ![Launchpad](https://raw.githubusercontent.com/nchavezs/glasello/main/docs/previews/launchpad.jpg) |
+| **Notificaciones** | ![Notificaciones](https://raw.githubusercontent.com/nchavezs/glasello/main/docs/previews/notification.jpg) |
+| **Centro de control** | ![Centro de control](https://raw.githubusercontent.com/nchavezs/glasello/main/docs/previews/control-center.jpg) |
+| **Calendario** | ![Calendario](https://raw.githubusercontent.com/nchavezs/glasello/main/docs/previews/calendar.jpg) |
 
 ## Barra superior (sección 2)
 

@@ -6,7 +6,7 @@
 
 Aspecto de macOS para Windows 10 y 11: barra de menús, Dock, Launchpad, animación Genie y notificaciones en una isla.
 
-**[Descargar](https://github.com/nchavezs/macos-suite/releases/latest/download/Glasello-Instalar.exe)** · [Novedades](https://github.com/nchavezs/macos-suite/releases/latest) · [English](README.md)
+**[Descargar](https://github.com/nchavezs/glasello/releases/latest/download/Glasello-Instalar.exe)** · [Novedades](https://github.com/nchavezs/glasello/releases/latest) · [English](README.md)
 
 ![Escritorio con la barra y el Dock](docs/previews/desktop.jpg)
 
@@ -30,7 +30,7 @@ Cada parte se enciende o se apaga por separado. El aspecto puede ser Liquid Glas
 
 ## Instalar
 
-1. Descarga [Glasello-Instalar.exe](https://github.com/nchavezs/macos-suite/releases/latest/download/Glasello-Instalar.exe) y ábrelo. Pide permiso de administrador.
+1. Descarga [Glasello-Instalar.exe](https://github.com/nchavezs/glasello/releases/latest/download/Glasello-Instalar.exe) y ábrelo. Pide permiso de administrador.
 2. El instalador no lleva un certificado de pago, así que Windows puede decir «Windows protegió su PC»: *Más información → Ejecutar de todas formas*.
 3. Los ajustes están en el primer menú de la barra y en Inicio.
 
@@ -41,7 +41,7 @@ En Windows 10, Liquid Glass no curva lo que tiene detrás, y está menos probado
 **Actualizar:** *Ajustes → Acerca de → Buscar ahora*. Solo busca cuando se lo pides y solo instala lo que lleva la firma del proyecto.
 **Desinstalar:** *Configuración de Windows → Aplicaciones → Glasello*. Windows vuelve a su aspecto de siempre.
 
-¿Algo falla? [Cuéntalo aquí](https://github.com/nchavezs/macos-suite/issues) con tu versión de Windows y lo que estabas haciendo.
+¿Algo falla? [Cuéntalo aquí](https://github.com/nchavezs/glasello/issues) con tu versión de Windows y lo que estabas haciendo.
 
 ## Compilar
 

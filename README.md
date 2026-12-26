@@ -6,7 +6,7 @@
 
 A macOS look for Windows 10 and 11: menu bar, Dock, Launchpad, Genie animation and island notifications.
 
-**[Download](https://github.com/nchavezs/macos-suite/releases/latest/download/Glasello-Instalar.exe)** · [What's new](https://github.com/nchavezs/macos-suite/releases/latest) · [Español](README.es.md)
+**[Download](https://github.com/nchavezs/glasello/releases/latest/download/Glasello-Instalar.exe)** · [What's new](https://github.com/nchavezs/glasello/releases/latest) · [Español](README.es.md)
 
 ![Desktop with the menu bar and the Dock](docs/previews/desktop.jpg)
 
@@ -30,7 +30,7 @@ Each part can be turned on or off on its own. The look can be Liquid Glass, blur
 
 ## Install
 
-1. Download [Glasello-Instalar.exe](https://github.com/nchavezs/macos-suite/releases/latest/download/Glasello-Instalar.exe) and open it. It asks for administrator permission.
+1. Download [Glasello-Instalar.exe](https://github.com/nchavezs/glasello/releases/latest/download/Glasello-Instalar.exe) and open it. It asks for administrator permission.
 2. The installer isn't signed with a paid certificate, so Windows may say "Windows protected your PC": *More info → Run anyway*.
 3. The settings are in the first menu of the bar and in Start.
 
@@ -41,7 +41,7 @@ On Windows 10, Liquid Glass doesn't bend what is behind it, and it has been test
 **Update:** *Settings → About → Check now*. It only looks when you ask, and only installs what carries this project's signature.
 **Uninstall:** *Windows Settings → Apps → Glasello*. Windows goes back to its usual look.
 
-Something wrong? [Open an issue](https://github.com/nchavezs/macos-suite/issues) with your Windows version and what you were doing.
+Something wrong? [Open an issue](https://github.com/nchavezs/glasello/issues) with your Windows version and what you were doing.
 
 ## Build
 

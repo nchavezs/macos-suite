@@ -16,7 +16,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-REPO = "nchavezs/macos-suite"
+REPO = "nchavezs/glasello"
 CORREO = "nchavezs@users.noreply.github.com"
 VAN = [".gitattributes", "mods/macos-style-dock.wh.cpp", "herramientas/ajustes_en.py", "herramientas/compilar.ps1", "docs/previews", "programa"]
 NOMBRE, VISIBLE = "macOS-Suite-Instalar.exe", "Glasello-Instalar.exe"  # el mismo: el primero lo piden las versiones instaladas

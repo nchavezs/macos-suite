@@ -19,7 +19,7 @@ namespace MacSuite
 {
     class Ventana : Window
     {
-        const string Donar = "https://buymeacoffee.com/nchavezs", Autor = "nchavezs", Perfil = "https://github.com/nchavezs", Casa = Perfil + "/macos-suite", PaginaArke = "https://github.com/Koimsurai/Arke";
+        const string Donar = "https://buymeacoffee.com/nchavezs", Autor = "nchavezs", Perfil = "https://github.com/nchavezs", Casa = Perfil + "/glasello", PaginaArke = "https://github.com/Koimsurai/Arke";
         static readonly Pagina Inicio = new Pagina { clave = "inicio", es = "Inicio", en = "Home", glifo = "E80F", color = "#34C759", resumenEs = "Enciende solo lo que quieras usar. Los cambios se aplican al momento.", resumenEn = "Turn on only what you want to use. Changes apply right away." };
         static readonly Pagina Apps = new Pagina { clave = "apps", es = "Apps", en = "Apps", glifo = "E71D", color = "#30B0C7", resumenEs = "Recomendadas: programas de otros proyectos que combinan bien con Glasello.", resumenEn = "Recommended: programs from other projects that go well with Glasello." };
         static readonly Pagina Acerca = new Pagina { clave = "acerca", es = "Acerca de", en = "About", glifo = "E946", color = "#8E8E93" };
