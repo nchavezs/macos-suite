@@ -162,7 +162,7 @@ trabajo de:
   - minimize: true
     $name: "Animación Genie al minimizar"
     $description: "Animación de minimizar y restaurar estilo macOS. Opciones en la sección 9."
-  - theme: auto
+  - theme: dark
     $name: "Tema"
     $description: "Claro u oscuro, para todo macOS Suite."
     $options:
@@ -182,16 +182,16 @@ trabajo de:
 - topbar:
   - height: 24
     $name: "Alto (20-48 px)"
-  - style: clear
+  - style: blur
     $name: "Fondo de la barra"
     $options:
     - clear: Transparente (macOS Tahoe)
     - glass: Liquid Glass
     - blur: Blur
     - semi: Franja translúcida
-  - opacity: 35
+  - opacity: 36
     $name: "Intensidad del fondo (0-100)"
-  - blurAmount: 50
+  - blurAmount: 35
     $name: "Desenfoque del fondo (0-100)"
   - adaptive: true
     $name: "Tomar el color de la ventana maximizada"
@@ -208,6 +208,13 @@ trabajo de:
     $description: "h:mm tt da 12:30 p. m.; HH:mm da 24 horas."
   - animations: true
     $name: "Animaciones"
+  - hud: classic
+    $name: "Indicador de volumen y brillo"
+    $description: "El que sale con las teclas del teclado."
+    $options:
+    - classic: Cuadrado, como el clásico de macOS
+    - compact: Compacto, arriba a la derecha
+    - windows: El de Windows
   - trayInBar: 0
     $name: "Iconos de notificación sueltos en la barra (0-30)"
     $description: "0 los agrupa todos en su sección, con el botón de expulsar, como MyDockFinder."
@@ -259,7 +266,7 @@ trabajo de:
   - amount: 50
     $name: Cantidad de color (0-100)
     $description: "50 es lo propio de cada estilo; 100, un color liso."
-  - blurAmount: 50
+  - blurAmount: 13
     $name: Desenfoque (0-100)
     $description: "50 es lo propio de cada estilo; 0, nada; 100, lo más borroso."
   $name: "3 · Dock — Apariencia"
@@ -311,13 +318,13 @@ trabajo de:
   - recycleBin: true
     $name: Papelera de Reciclaje
     $description: "Muestra la Papelera de Reciclaje al extremo derecho del dock tras un separador."
-  - nameLabels: true
+  - nameLabels: false
     $name: "Mostrar el nombre de la app al pasar el ratón"
     $description: "Una etiqueta sobre el icono del Dock."
   - macIcons: true
     $name: "Iconos de macOS en Inicio, Explorador y Papelera"
     $description: "Activado: la primera vez se descargan los iconos de Launchpad, Finder y la papelera desde repositorios públicos de GitHub (necesita internet). Desactivado: se usan los de Windows."
-  - hideTray: false
+  - hideTray: true
     $name: "Ocultar siempre el reloj y los iconos de Windows"
     $description: "Quita los de abajo a la derecha aunque la barra superior esté apagada."
   $name: "6 · Dock — Elementos"
@@ -366,7 +373,7 @@ trabajo de:
     - acrylic: "Acrílico (desenfoque medio, más claro y con grano)"
     - blur: "Blur ligero (poco desenfoque, se ve lo de atrás)"
     - none: "Sin desenfoque (solo el color con su opacidad)"
-  - blurAmount: 10
+  - blurAmount: 47
     $name: "Intensidad de desenfoque (0 a 100)"
   - backgroundOpacity: 80
     $name: "Opacidad del fondo (%)"
@@ -470,7 +477,7 @@ trabajo de:
     $description: "Solo hace falta si el modelo por defecto deja de existir."
   $name: "8 · Launchpad"
 - minimize:
-  - speed_ms: 300
+  - speed_ms: 250
     $name: "Duración de la animación (ms)"
     $description: "Lo que dura el efecto al abrir, cerrar, minimizar y restaurar. Menos es más rápido; como en macOS, entre 220 y 320 se siente bien."
   - open_animation: true
@@ -496,14 +503,14 @@ trabajo de:
   - excluded_programs: [""]
     $name: "Programas sin animación"
     $description: "Uno por línea, por ejemplo WindowsTerminal.exe."
-  - web_apps: "strata-desktop.exe=0D1218"
+  - web_apps: ""
     $name: "Apps web que se abren en blanco"
     $description: "Se abren con este color de fondo en vez de blanco, sin esperar a que carguen. Formato: programa.exe=RRGGBB, separados por comas. Solo con las apps de Windows en modo oscuro."
   $name: "9 · Animación Genie"
 - notify:
   - seconds: 4
     $name: "Duración del aviso (segundos, 2-15)"
-  - longMessages: false
+  - longMessages: true
     $name: "Mostrar completos los mensajes largos"
     $description: "La isla crece hacia abajo para que quepa el texto. Desactivado: una sola línea."
   - style: glass
@@ -26919,7 +26926,7 @@ bool Changed();
 void Shut();
 // Under what comes down from the bar: the same glass, behind its round corners. False: it has
 // to bring its own. `Follow`: they go where theirs are, as clear as they are, or away.
-bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std::vector<D2D1_RECT_F> pieces);
+bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std::vector<D2D1_RECT_F> pieces, float corner);
 void Follow();
 void Pieces(std::vector<D2D1_RECT_F> now);
 }
@@ -26937,8 +26944,9 @@ constexpr UINT WM_TB_QUIT = WM_APP + 3;
 constexpr UINT WM_TB_TRAY = WM_APP + 4;
 constexpr UINT WM_TB_SLOW = WM_APP + 5;
 constexpr UINT WM_TB_DRAW = WM_APP + 6;
+constexpr UINT WM_TB_HUD = WM_APP + 7;  // wParam: 1 something to show, 0 it is over
 constexpr WCHAR kShadeClass[] = L"MacSuite.TopShade";
-constexpr WCHAR kBannerClass[] = L"MacSuite.TopBanner";
+constexpr WCHAR kBannerClass[] = L"MacSuite.TopBanner", kHudClass[] = L"MacSuite.Hud";
 constexpr WCHAR kAlertClass[] = L"MacSuite.TopAlert";
 constexpr WCHAR kDimClass[] = L"MacSuite.TopDim";
 
@@ -26949,6 +26957,7 @@ struct Settings {
     int height = 24, opacity = 35, theme = 0;  // theme: 0 auto, 1 dark, 2 light
     int style = 0, blur = 50;  // style: 0 clear, 1 Liquid Glass, 2 blur, 3 a see-through strip
     bool appName = true, adaptive = true, reveal = true, revealDock = false;
+    int hud = 1;  // volume and brightness: 0 Windows' own, 1 a square, 2 a small one
     bool fit = true;  // windows under the bar are brought out of it
     int trayInBar = 0;
     bool animations = true;
@@ -27032,6 +27041,12 @@ struct State {
     WCHAR bannerLetter = 0;
     double bannerStart = 0, bannerEnd = 0;  // coming in; leaving
     ULONGLONG bannerUntil = 0;
+    // The volume and the brightness, as the keys change them.
+    HWND hud = nullptr;
+    bool hudDark = true, hudSun = false, hudMuted = false, hudLeaving = false;
+    float hudAt = 0, hudTo = 0;  // how much is drawn, on its way to how much there is
+    float hudSilent = 0;         // 1: struck out
+    double hudStart = 0, hudTick = 0;
     RECT bannerAt{};
     bool registered = false, fullscreen = false, dark = true;
     UINT dpi = 96;
@@ -27088,13 +27103,16 @@ struct State {
     // The confirmation in the middle of the screen, over its dimmed backdrop.
     HWND alert = nullptr, dim = nullptr;
     std::wstring alertTitle, alertText, alertButton;
-    PCWSTR alertGlyph = L"";
     UINT32 alertColor = 0;
+    float alertHeight = 0, alertCorner = 34;
+    bool alertGlass = false, alertDark = true;  // of our own glass; with white letters
+    int alertTouched = -1;   // the button that was last pressed
+    double alertTouch = 0;   // and when that began, or ended
     std::function<void()> alertYes;
     int alertHover = -1, alertPressed = -1, alertTop = 0, alertLeft = 0;
     double alertStart = 0;
     bool alertLeaving = false;
-    ComPtr<IDWriteTextFormat> alertHead, alertBody, alertIcon;
+    ComPtr<IDWriteTextFormat> alertHead, alertBody, alertAction;
     int menuHover = -1, dragging = -1;
     int sliderRow = -1;                           // the one that is held, or was last
     float hold = 0, holdSpeed = 0;                // how much its knob has swelled
@@ -28599,9 +28617,12 @@ bool AppMoved() {
 // With the opening genie on, most were already adjusted while hidden.
 constexpr UINT_PTR kFitTimer = 5;
 
-void CALLBACK WindowAppeared(HWINEVENTHOOK, DWORD, HWND window, LONG object, LONG child, DWORD, DWORD) {
+void OsdAppeared(HWND window);
+void CALLBACK WindowAppeared(HWINEVENTHOOK, DWORD event, HWND window, LONG object, LONG child, DWORD, DWORD) {
     // Every control and tooltip of every app comes through here: out at once.
-    if (object != OBJID_WINDOW || child != CHILDID_SELF || !g || !g->settings.fit) return;
+    if (object != OBJID_WINDOW || child != CHILDID_SELF || !g) return;
+    if (event == EVENT_OBJECT_SHOW && g->settings.hud) OsdAppeared(window);
+    if (!g->settings.fit) return;
     const LONG_PTR style = GetWindowLongPtrW(window, GWL_STYLE);
     if ((style & WS_CHILD) || IsZoomed(window) ||
         ((style & WS_CAPTION) != WS_CAPTION && !(style & (WS_THICKFRAME | WS_MAXIMIZEBOX)))) {
@@ -28733,13 +28754,16 @@ bool Running(double start, double duration) {
 constexpr double kAlert = 0.22;
 
 bool MonthMoving();
+bool HudMoving();
+void StepHud();
 
 bool Animating() {
     State& s = *g;
-    if (s.alert && s.alertStart) return true;
+    if (s.alert && (s.alertStart || Running(s.alertTouch, 0.12))) return true;
     if (s.menu && s.menuLoading) return true;  // the loader spins
     if (s.barMoving || (s.menu && s.menuMoving)) return true;
     if ((s.banner && (s.bannerStart || s.bannerEnd))) return true;
+    if (HudMoving()) return true;
     if (Running(s.revealStart, kReveal) || s.leaving || Running(s.tintStart, 0.14) || Running(s.shakeStart, kShake) || Running(s.rowStart, kRow)) return true;
     if (s.closing || Running(s.menuStart, kMenuIn) || Running(s.hoverStart, kHoverIn) ||
         (s.menu && MonthMoving()) || Running(s.flipStart, kFlip) || Running(s.toggleStart, kToggle)) {
@@ -28841,7 +28865,12 @@ void Tick() {
         if (p >= 1) s.bannerStart = 0;
         InvalidateRect(s.banner, nullptr, FALSE);
     }
+    if (s.alert && s.alertTouch) {
+        if (!Running(s.alertTouch, 0.12)) s.alertTouch = 0;
+        InvalidateRect(s.alert, nullptr, FALSE);
+    }
     if (s.alert && s.alertStart) PlaceAlert();
+    if (s.hud) StepHud();
     barplate::Follow();
     std::erase_if(s.born, [](auto const& icon) { return !Running(icon.second, kBorn); });
     if (s.barMoving || BarChanging()) RenderBar();
@@ -28967,15 +28996,16 @@ struct CompositionData { DWORD attribute; void* data; SIZE_T size; };
 // Acrylic behind the window; what is painted on it keeps its own alpha.
 bool PanelDark(RECT const& at);
 // With the bar's own glass, if it has one: then the window is clear, and that goes under it.
-void Glass(HWND hwnd, std::vector<D2D1_RECT_F> const& pieces = {}) {
+bool Glass(HWND hwnd, std::vector<D2D1_RECT_F> const& pieces = {}, float corner = 0) {
     if (hwnd == g->menu) g->loose = false;
     using Set_t = BOOL(WINAPI*)(HWND, CompositionData*);
     auto set = (Set_t)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
-    if (!set) return;
+    if (!set) return false;
     BYTE alpha = (BYTE)std::clamp(g->settings.opacity * 255 / 100, 1, 255);
     DWORD gray = g->dark ? 0x1e : 0xf2;
     AccentPolicy policy{4, 0, (DWORD)(alpha << 24) | gray << 16 | gray << 8 | gray, 0};
-    if (barplate::Panel(hwnd, g->dpi, g->settings.style, g->settings.opacity, g->settings.blur, !g->dark, pieces)) {
+    const bool own = barplate::Panel(hwnd, g->dpi, g->settings.style, g->settings.opacity, g->settings.blur, !g->dark, pieces, corner);
+    if (own) {
         if (hwnd == g->menu) g->loose = !pieces.empty();
         // Clear where nothing is painted: no frame of Windows' over all of it, only the alpha
         // that is asked for by blurring behind an empty region.
@@ -28990,6 +29020,7 @@ void Glass(HWND hwnd, std::vector<D2D1_RECT_F> const& pieces = {}) {
     }
     CompositionData data{19, &policy, sizeof(policy)};
     set(hwnd, &data);
+    return own;
 }
 
 D2D1_COLOR_F Ink(float alpha = 1) {
@@ -30409,15 +30440,15 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 // ---- Confirmations -------------------------------------------------------
-// As macOS asks: a card in the middle of the screen over a dimmed backdrop,
-// with its icon, the question, Cancel and the action. Enter accepts, Escape
-// or going elsewhere cancels.
+// As iOS asks: a card of glass in the middle of the screen over a dimmed backdrop, with the
+// question, what it means, and two capsules: Cancel and the action, in red if it can't be
+// undone. Enter accepts, Escape or going elsewhere cancels.
 
-constexpr float kAlertWidth = 280, kAlertHeight = 212;
+constexpr float kAlertWidth = 304, kAlertCorner = 34, kAlertEdge = 24, kAlertRim = 14, kAlertButton = 44;
 
 D2D1_RECT_F AlertButton(int b) {  // 0: cancel, 1: the action
-    float left = b ? 144.0f : 16.0f;
-    return D2D1::RectF(left, 164, left + 120, 196);
+    const float wide = (kAlertWidth - 2 * kAlertRim - 10) / 2, left = kAlertRim + b * (wide + 10), bottom = g->alertHeight - kAlertRim;
+    return D2D1::RectF(left, bottom - kAlertButton, left + wide, bottom);
 }
 
 int AlertButtonAt(LPARAM lParam) {
@@ -30429,25 +30460,49 @@ int AlertButtonAt(LPARAM lParam) {
     return -1;
 }
 
+float AlertTextHeight(std::wstring const& text, IDWriteTextFormat* format) {
+    ComPtr<IDWriteTextLayout> layout;
+    DWRITE_TEXT_METRICS metrics{};
+    if (SUCCEEDED(g->dwrite->CreateTextLayout(text.c_str(), (UINT32)text.size(), format, kAlertWidth - 2 * kAlertEdge, 1000, &layout))) layout->GetMetrics(&metrics);
+    return std::ceil(metrics.height);
+}
+
 void DrawAlert() {
     State& s = *g;
-    D2D1_COLOR_F white = D2D1::ColorF(1, 1, 1);
-    // More solid than a menu, so it reads over anything.
-    float gray = s.dark ? 0.13f : 0.95f;
-    Fill(D2D1::RectF(0, 0, kAlertWidth, kAlertHeight), 0, D2D1::ColorF(gray, gray, gray, 0.78f));
-    D2D1_RECT_F icon = D2D1::RectF(kAlertWidth / 2 - 28, 18, kAlertWidth / 2 + 28, 74);
-    Fill(icon, 14, D2D1::ColorF(s.alertColor));
-    Text(s.alertGlyph, s.alertIcon.Get(), icon, white);
-    Text(s.alertTitle, s.alertHead.Get(), D2D1::RectF(16, 84, kAlertWidth - 16, 108), Ink());
-    Text(s.alertText, s.alertBody.Get(), D2D1::RectF(20, 110, kAlertWidth - 20, 152), Ink(0.75f));
+    const D2D1_COLOR_F white = D2D1::ColorF(1, 1, 1);
+    // A veil of its colour, so that it is read over anything; where Windows draws the card, more of it.
+    const float gray = s.dark ? 0.11f : 0.97f;
+    Fill(D2D1::RectF(0, 0, kAlertWidth, s.alertHeight), s.alertGlass ? s.alertCorner : 0, D2D1::ColorF(gray, gray, gray, s.alertGlass ? 0.26f : 0.78f));
+    const float right = kAlertWidth - kAlertEdge, title = AlertTextHeight(s.alertTitle, s.alertHead.Get());
+    float y = 22;
+    Text(s.alertTitle, s.alertHead.Get(), D2D1::RectF(kAlertEdge, y, right, y + title), Ink());
+    y += title + 6;
+    Text(s.alertText, s.alertBody.Get(), D2D1::RectF(kAlertEdge, y, right, AlertButton(0).top), Ink(0.76f));
     for (int b = 0; b < 2; b++) {
         D2D1_RECT_F r = AlertButton(b);
-        Fill(r, 8, b ? D2D1::ColorF(0x0A84FF) : Ink(0.14f));
-        if (s.alertHover == b) {
-            Fill(r, 8, s.alertPressed == b ? D2D1::ColorF(0, 0, 0, 0.20f) : D2D1::ColorF(1, 1, 1, 0.10f));
-        }
-        Text(b ? s.alertButton : suite::Tr(L"Cancelar", L"Cancel"), s.centered.Get(), r, b ? white : Ink());
+        const bool touched = s.alertTouched == b;
+        const float p = Progress(s.alertTouch, 0.12), down = !touched ? 0 : s.alertPressed == b ? p : 1 - p, in = 2.0f * down;  // gives under the finger
+        r = D2D1::RectF(r.left + in, r.top + in * 0.6f, r.right - in, r.bottom - in * 0.6f);
+        const float radius = (r.bottom - r.top) / 2;
+        Fill(r, radius, b ? D2D1::ColorF(s.alertColor) : Ink(s.dark ? 0.16f : 0.10f));
+        if (down > 0) Fill(r, radius, D2D1::ColorF(0, 0, 0, 0.16f * down));
+        else if (s.alertHover == b) Fill(r, radius, b || s.dark ? D2D1::ColorF(1, 1, 1, 0.10f) : D2D1::ColorF(0, 0, 0, 0.05f));
+        Text(b ? s.alertButton : suite::Tr(L"Cancelar", L"Cancel"), s.alertAction.Get(), r, b ? white : Ink());
     }
+}
+
+void PaintAlert(HWND hwnd) {
+    const bool was = std::exchange(g->dark, g->alertDark);
+    Paint(hwnd, DrawAlert);
+    g->dark = was;
+}
+
+void TouchAlert(int b) {
+    State& s = *g;
+    if (b >= 0) s.alertTouched = b;
+    s.alertPressed = b;
+    s.alertTouch = Now();
+    Invalidate(s.alert);
 }
 
 // Fades the card and its backdrop in or out; the card settles into place.
@@ -30458,7 +30513,7 @@ void PlaceAlert() {
     SetLayeredWindowAttributes(s.dim, 0, (BYTE)(90 * shown), LWA_ALPHA);
     SetLayeredWindowAttributes(s.alert, 0, (BYTE)(255 * shown), LWA_ALPHA);
     if (!s.alertLeaving) {
-        SetWindowPos(s.alert, nullptr, s.alertLeft, s.alertTop + (int)((1 - p) * 14 * s.dpi / 96), 0, 0,
+        SetWindowPos(s.alert, nullptr, s.alertLeft, s.alertTop + (int)((1 - p) * 10 * s.dpi / 96), 0, 0,
                      SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
     if (p < 1) return;
@@ -30491,14 +30546,14 @@ void AcceptAlert() {
 LRESULT CALLBACK AlertProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     if (!g || hwnd != g->alert || g->alertLeaving) {
         if (g && msg == WM_PAINT && hwnd == g->alert) {
-            Paint(hwnd, DrawAlert);
+            PaintAlert(hwnd);
             return 0;
         }
         return DefWindowProcW(hwnd, msg, wParam, lParam);
     }
     switch (msg) {
         case WM_PAINT:
-            Paint(hwnd, DrawAlert);
+            PaintAlert(hwnd);
             return 0;
         case WM_MOUSEMOVE: {
             int at = AlertButtonAt(lParam);
@@ -30511,17 +30566,16 @@ LRESULT CALLBACK AlertProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             return 0;
         }
         case WM_MOUSELEAVE:
-            g->alertHover = g->alertPressed = -1;
+            g->alertHover = -1;
+            if (g->alertPressed >= 0) TouchAlert(-1);
             Invalidate(hwnd);
             return 0;
         case WM_LBUTTONDOWN:
-            g->alertPressed = AlertButtonAt(lParam);
-            Invalidate(hwnd);
+            if (const int at = AlertButtonAt(lParam); at >= 0) TouchAlert(at);
             return 0;
         case WM_LBUTTONUP: {
             int at = AlertButtonAt(lParam), pressed = g->alertPressed;
-            g->alertPressed = -1;
-            Invalidate(hwnd);
+            if (pressed >= 0) TouchAlert(-1);
             if (at >= 0 && at == pressed) {
                 if (at) AcceptAlert();
                 else CloseAlert();
@@ -30542,23 +30596,24 @@ LRESULT CALLBACK AlertProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-void ShowAlert(PCWSTR glyph, UINT32 color, PCWSTR title, PCWSTR text, PCWSTR button,
+void ShowAlert(UINT32 color, PCWSTR title, PCWSTR text, PCWSTR button,
                std::function<void()> yes) {
     State& s = *g;
     CloseAlert(false);
-    s.alertGlyph = glyph;
     s.alertColor = color;
     s.alertTitle = title;
     s.alertText = text;
     s.alertButton = button;
     s.alertYes = std::move(yes);
-    s.alertHover = s.alertPressed = -1;
+    s.alertHover = s.alertPressed = s.alertTouched = -1;
+    s.alertTouch = 0;
     s.alertLeaving = false;
+    s.alertHeight = 22 + AlertTextHeight(s.alertTitle, s.alertHead.Get()) + 6 + AlertTextHeight(s.alertText, s.alertBody.Get()) + 22 + kAlertButton + kAlertRim;
     MONITORINFO screen{sizeof(screen)};
     GetMonitorInfoW(MonitorFromWindow(s.bar, MONITOR_DEFAULTTOPRIMARY), &screen);
     RECT all = screen.rcMonitor;
     float scale = s.dpi / 96.0f;
-    int w = (int)(kAlertWidth * scale), h = (int)(kAlertHeight * scale);
+    int w = (int)(kAlertWidth * scale), h = (int)(s.alertHeight * scale);
     s.alertLeft = (all.left + all.right - w) / 2;
     s.alertTop = all.top + (all.bottom - all.top - h) * 2 / 5;  // a little above the middle
     s.dim = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED, kDimClass,
@@ -30576,7 +30631,12 @@ void ShowAlert(PCWSTR glyph, UINT32 color, PCWSTR title, PCWSTR text, PCWSTR but
     DwmSetWindowAttribute(s.alert, 33, &round, sizeof(round));
     MARGINS frame{-1, -1, -1, -1};
     DwmExtendFrameIntoClientArea(s.alert, &frame);
-    Glass(s.alert);
+    s.alertDark = PanelDark({s.alertLeft, s.alertTop, s.alertLeft + w, s.alertTop + h});
+    {
+        const bool was = std::exchange(s.dark, s.alertDark);
+        s.alertGlass = Glass(s.alert, {D2D1::RectF(0, 0, kAlertWidth, s.alertHeight)}, kAlertCorner);
+        s.dark = was;
+    }
     s.alertStart = s.settings.animations ? Now() : 0;
     SetLayeredWindowAttributes(s.dim, 0, 0, LWA_ALPHA);
     SetLayeredWindowAttributes(s.alert, 0, 0, LWA_ALPHA);
@@ -30637,7 +30697,7 @@ void BuildMenu(int part) {
         if (std::wstring program = suite::SuiteProgram(); !program.empty()) {
             Add(suite::Tr(L"Ajustes de macOS Suite…", L"macOS Suite Settings…"), [program] { Open(program.c_str()); });
             Add(suite::Tr(L"Salir de macOS Suite", L"Quit macOS Suite"), [program] {
-                ShowAlert(L"\uE7E8", 0x0A84FF, suite::Tr(L"¿Salir de macOS Suite?", L"Quit macOS Suite?"),
+                ShowAlert(0x0A84FF, suite::Tr(L"¿Salir de macOS Suite?", L"Quit macOS Suite?"),
                           suite::Tr(L"Volverá la barra de tareas de Windows. Ábrelo otra vez desde Inicio.",
                                     L"Windows' taskbar will be back. Open it again from Start."),
                           suite::Tr(L"Salir", L"Quit"), [program] { Open(program.c_str(), L"--salir"); });
@@ -30650,19 +30710,19 @@ void BuildMenu(int part) {
         Add(suite::Tr(L"Hibernar", L"Hibernate"), [] { Sleep_(true); });
         Add(suite::Tr(L"Reposo", L"Sleep"), [] { Sleep_(false); });
         Add(suite::Tr(L"Reiniciar…", L"Restart…"), [] {
-            ShowAlert(L"\uE72C", 0xFF9F0A, suite::Tr(L"¿Reiniciar el equipo?", L"Restart this PC?"),
+            ShowAlert(0x0A84FF, suite::Tr(L"¿Reiniciar el equipo?", L"Restart this PC?"),
                       suite::Tr(L"Se cerrarán las apps abiertas. Guarda tu trabajo antes de continuar.", L"Open apps will be closed. Save your work before you continue."), suite::Tr(L"Reiniciar", L"Restart"),
                       [] { Open(L"shutdown.exe", L"/r /t 0"); });
         });
         Add(suite::Tr(L"Apagar…", L"Shut Down…"), [] {
-            ShowAlert(L"\uE7E8", 0xFF453A, suite::Tr(L"¿Apagar el equipo?", L"Shut down this PC?"),
+            ShowAlert(0xFF453A, suite::Tr(L"¿Apagar el equipo?", L"Shut down this PC?"),
                       suite::Tr(L"Se cerrarán las apps abiertas. Guarda tu trabajo antes de continuar.", L"Open apps will be closed. Save your work before you continue."), suite::Tr(L"Apagar", L"Shut Down"),
                       [] { Open(L"shutdown.exe", L"/s /t 0"); });
         });
         Line();
         Add(suite::Tr(L"Pantalla de bloqueo", L"Lock Screen"), [] { LockWorkStation(); });
         Add(suite::Tr(L"Cerrar sesión…", L"Sign Out…"), [] {
-            ShowAlert(L"\uF3B1", 0x0A84FF, suite::Tr(L"¿Cerrar la sesión?", L"Sign out?"),
+            ShowAlert(0x0A84FF, suite::Tr(L"¿Cerrar la sesión?", L"Sign out?"),
                       suite::Tr(L"Se cerrarán todas tus apps y volverás a la pantalla de inicio de sesión.", L"All your apps will be closed and you will return to the sign-in screen."),
                       suite::Tr(L"Cerrar sesión", L"Sign Out"), [] { ExitWindowsEx(EWX_LOGOFF, 0); });
         });
@@ -31147,6 +31207,318 @@ void ShowBanner(std::wstring title, std::wstring text, WCHAR letter, bool wifi) 
     ShowWindow(s.banner, SW_SHOWNOACTIVATE);
 }
 
+// ---- Volume and brightness, by the keys ----------------------------------
+// As on the Mac: a square of glass low in the middle, with a big sign and sixteen steps under
+// it (MyDockFinder has it too), or a small one by the corner. Windows' own is put out of sight,
+// but it goes on coming and going: that says when a key was pressed, and when it is enough.
+
+std::atomic<HWND> g_osd{nullptr};
+HANDLE g_hudEvent = nullptr, g_hudThread = nullptr;
+std::atomic<bool> g_hudStop{false}, g_hudKey{false};
+std::atomic<int> g_hudKind{0}, g_hudLevel{0};  // kind: 1 volume, 2 brightness; level: of 1000, or -1 - level if silent
+std::atomic<float> g_hudWas{-1};               // the volume last known, muted as under 0
+
+void CloakOsd(bool on) {
+    BOOL value = on;
+    if (HWND osd = g_osd; osd && IsWindow(osd)) DwmSetWindowAttribute(osd, DWMWA_CLOAK, &value, sizeof(value));
+}
+
+bool IsOsd(HWND window) {
+    if (window == g_osd) return IsWindow(window);
+    WCHAR cls[48]{};
+    GetClassNameW(window, cls, ARRAYSIZE(cls));
+    const bool eleven = !wcscmp(cls, L"XamlExplorerHostIslandWindow");
+    if (!eleven && wcscmp(cls, L"NativeHWNDHost")) return false;
+    DWORD pid = 0;
+    const DWORD id = GetWindowThreadProcessId(window, &pid);
+    if (pid != GetCurrentProcessId()) return false;
+    if (!eleven) return !GetWindowTextLengthW(window) && FindWindowExW(window, nullptr, L"DirectUIHWND", nullptr);  // Windows 10
+    static auto describe = (HRESULT(WINAPI*)(HANDLE, PWSTR*))GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetThreadDescription");
+    HANDLE thread = describe ? OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, id) : nullptr;
+    PWSTR name = nullptr;
+    const bool is = thread && SUCCEEDED(describe(thread, &name)) && name && wcsstr(name, L"HardwareConfirmator");
+    if (name) LocalFree(name);
+    if (thread) CloseHandle(thread);
+    return is;
+}
+
+// How bright the computer's own screen is, of 1000; -1 if it has none.
+int PanelLevel() {
+    HANDLE lcd = CreateFileW(L"\\\\.\\LCD", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (lcd == INVALID_HANDLE_VALUE) return -1;
+    PanelBrightness panel{};
+    DWORD bytes = 0;
+    SYSTEM_POWER_STATUS power{};
+    const bool read = DeviceIoControl(lcd, kQueryBrightness, nullptr, 0, &panel, sizeof(panel), &bytes, nullptr);
+    CloseHandle(lcd);
+    return !read ? -1 : (GetSystemPowerStatus(&power) && power.ACLineStatus == 0 ? panel.dc : panel.ac) * 10;
+}
+
+// While Windows' is there, what it says is followed here, off the bar's thread.
+DWORD WINAPI HudThread(void*) {
+    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    {
+        int bright = PanelLevel(), before = 0;
+        ComPtr<IAudioEndpointVolume> endpoint;
+        while (WaitForSingleObject(g_hudEvent, INFINITE) == WAIT_OBJECT_0 && !g_hudStop) {
+            endpoint = Endpoint();  // it may be another one since
+            const ULONGLONG start = GetTickCount64();
+            float was = g_hudWas;
+            const bool key = g_hudKey.exchange(false);
+            int kind = 0, told = INT_MIN;
+            for (ULONGLONG lookAgain = 0; !g_hudStop && (IsWindowVisible(g_osd) || GetTickCount64() - start < 80); Sleep(10)) {
+                float level = 0;
+                BOOL muted = FALSE;
+                if (endpoint && SUCCEEDED(endpoint->GetMasterVolumeLevelScalar(&level))) endpoint->GetMute(&muted);
+                const float now = muted ? -1 - level : level;
+                if (GetTickCount64() >= lookAgain) {
+                    lookAgain = GetTickCount64() + 40;
+                    if (const int light = PanelLevel(); light != std::exchange(bright, light) && light >= 0) kind = 2;
+                }
+                if (std::fabs(now - was) > 0.0005f || (!kind && key)) kind = 1;
+                was = now;
+                if (!kind && GetTickCount64() - start > 220) {
+                    // At its end, that key changes nothing. Any other thing (a camera, the plane mode) is Windows' to say.
+                    if (before != 2 || (bright > 0 && bright < 1000)) break;
+                    kind = 2;
+                }
+                if (!kind) continue;
+                before = kind;
+                const int say = kind == 2 ? bright : muted ? -1 - (int)std::lround(level * 1000) : (int)std::lround(level * 1000);
+                if (say == std::exchange(told, say) && g_hudKind == kind) continue;
+                g_hudKind = kind, g_hudLevel = say;
+                PostMessageW(g_barWindow, WM_TB_HUD, 1, 0);
+            }
+            if (!kind && !g_hudStop && IsWindowVisible(g_osd)) {
+                CloakOsd(false);
+                while (!g_hudStop && IsWindowVisible(g_osd)) Sleep(30);
+                CloakOsd(true);
+            }
+            g_hudWas = was;
+            endpoint.Reset();
+            if (kind) PostMessageW(g_barWindow, WM_TB_HUD, 0, 0);
+        }
+    }
+    CoUninitialize();
+    return 0;
+}
+
+// It is about to be seen, or just was.
+void OsdAppeared(HWND window) {
+    if (!IsOsd(window)) return;
+    g_osd = window;
+    CloakOsd(true);
+    bool key = false;
+    for (int k : {VK_VOLUME_UP, VK_VOLUME_DOWN, VK_VOLUME_MUTE}) key |= GetAsyncKeyState(k) != 0;
+    g_hudKey = key;
+    if (g_hudWas == -1) g_hudWas = g->muted ? -1 - g->volume : g->volume;
+    SetEvent(g_hudEvent);
+}
+
+void StopHud() {
+    if (g_hudThread) {
+        g_hudStop = true;
+        SetEvent(g_hudEvent);
+        suite::JoinThread(g_hudThread);
+        CloseHandle(g_hudThread);
+        CloseHandle(g_hudEvent);
+        g_hudThread = g_hudEvent = nullptr;
+        g_hudStop = false;
+    }
+    CloakOsd(false);
+    g_osd = nullptr;
+    if (HWND hud = std::exchange(g->hud, nullptr)) DestroyWindow(hud);
+}
+
+void StartHud() {
+    if (g_hudThread) return;
+    g_hudEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    g_hudThread = g_hudEvent ? CreateThread(nullptr, 0, HudThread, nullptr, 0, nullptr) : nullptr;
+    // Left from another time, it is put out before it is ever seen.
+    for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, L"XamlExplorerHostIslandWindow", nullptr));) {
+        if (IsOsd(w)) g_osd = w, CloakOsd(true);
+    }
+}
+
+bool HudMoving() {
+    State const& s = *g;
+    return s.hud && (s.hudStart || std::fabs(s.hudAt - s.hudTo) > 0.0008f || std::fabs(s.hudSilent - (s.hudMuted ? 1.0f : 0.0f)) > 0.01f);
+}
+
+void StepHud() {
+    State& s = *g;
+    const double now = Now();
+    const float dt = (float)std::clamp(now - s.hudTick, 0.0, 0.05), way = 1 - std::exp(-dt * 24);
+    s.hudTick = now;
+    const bool moved = HudMoving();
+    s.hudAt += (s.hudTo - s.hudAt) * way, s.hudSilent += ((s.hudMuted ? 1.0f : 0.0f) - s.hudSilent) * way;
+    if (!s.settings.animations || std::fabs(s.hudAt - s.hudTo) < 0.0008f) s.hudAt = s.hudTo;
+    if (!s.settings.animations || std::fabs(s.hudSilent - (s.hudMuted ? 1.0f : 0.0f)) < 0.01f) s.hudSilent = s.hudMuted ? 1.0f : 0.0f;
+    if (s.hudStart) {
+        // At once when it comes, as it answers a key; without hurry when it goes.
+        const float p = Progress(s.hudStart, s.hudLeaving ? 0.28 : 0.09);
+        SetLayeredWindowAttributes(s.hud, 0, (BYTE)(255 * (s.hudLeaving ? 1 - p : p)), LWA_ALPHA);
+        if (p >= 1) {
+            s.hudStart = 0;
+            if (s.hudLeaving) {
+                DestroyWindow(std::exchange(s.hud, nullptr));
+                return;
+            }
+        }
+    }
+    if (moved) InvalidateRect(s.hud, nullptr, FALSE), UpdateWindow(s.hud);
+}
+
+// The two signs, about 60 units wide, drawn here: letters of a font are too thin at this size.
+ID2D1StrokeStyle* Rounded() {
+    static ID2D1StrokeStyle* style = nullptr;  // of the factory's; let go with the thread
+    static ID2D1Factory* of = nullptr;
+    if (of != g->d2d.Get()) {
+        of = g->d2d.Get(), style = nullptr;
+        of->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND), nullptr, 0, &style);
+    }
+    return style;
+}
+
+void DrawSpeaker(float cx, float cy, float k, float level, float silent) {
+    State& s = *g;
+    auto shape = [&](auto const& draw) {
+        ComPtr<ID2D1PathGeometry> path;
+        ComPtr<ID2D1GeometrySink> sink;
+        if (FAILED(s.d2d->CreatePathGeometry(&path)) || FAILED(path->Open(&sink))) return ComPtr<ID2D1PathGeometry>();
+        draw(sink.Get());
+        return SUCCEEDED(sink->Close()) ? path : ComPtr<ID2D1PathGeometry>();
+    };
+    auto at = [&](float x, float y) { return D2D1::Point2F(cx + (x - 6) * k, cy + y * k); };
+    if (auto body = shape([&](ID2D1GeometrySink* sink) {
+            sink->BeginFigure(at(-24, -8), D2D1_FIGURE_BEGIN_FILLED);
+            for (auto [x, y] : {std::pair{-14, -8}, {-2, -19}, {-2, 19}, {-14, 8}, {-24, 8}}) sink->AddLine(at((float)x, (float)y));
+            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+        })) {
+        s.brush->SetColor(Ink());
+        s.target->FillGeometry(body.Get(), s.brush.Get());
+        s.target->DrawGeometry(body.Get(), s.brush.Get(), 5 * k, Rounded());
+    }
+    for (int i = 0; i < 3; i++) {  // each lights up as the level comes to it
+        const float r = 11.0f + 10 * i, lit = std::clamp((level - 0.33f * i) / 0.12f, 0.0f, 1.0f), a = (0.20f + 0.80f * lit) * (1 - silent);
+        if (a < 0.01f) continue;
+        const float c = 0.72f * r, h = 0.69f * r;
+        if (auto wave = shape([&](ID2D1GeometrySink* sink) {
+                sink->BeginFigure(at(3 + c, -h), D2D1_FIGURE_BEGIN_HOLLOW);
+                sink->AddArc({at(3 + c, h), {r * k, r * k}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL});
+                sink->EndFigure(D2D1_FIGURE_END_OPEN);
+            })) {
+            s.brush->SetColor(Ink(a));
+            s.target->DrawGeometry(wave.Get(), s.brush.Get(), 5 * k, Rounded());
+        }
+    }
+    if (silent > 0.01f) {
+        const float half = 7.5f * (0.7f + 0.3f * silent), x = 20;
+        s.brush->SetColor(Ink(silent));
+        s.target->DrawLine(at(x - half, -half), at(x + half, half), s.brush.Get(), 5 * k, Rounded());
+        s.target->DrawLine(at(x - half, half), at(x + half, -half), s.brush.Get(), 5 * k, Rounded());
+    }
+}
+
+void DrawSun(float cx, float cy, float k, float level) {
+    State& s = *g;
+    const float core = (11 + 2.5f * level) * k, from = core + 8 * k, to = from + (3 + 5 * level) * k;
+    s.brush->SetColor(Ink());
+    s.target->FillEllipse({{cx, cy}, core, core}, s.brush.Get());
+    for (int i = 0; i < 8; i++) {
+        const float turn = i * 0.7853982f, x = std::cos(turn), y = std::sin(turn);
+        s.target->DrawLine({cx + x * from, cy + y * from}, {cx + x * to, cy + y * to}, s.brush.Get(), 5 * k, Rounded());
+    }
+}
+
+constexpr float kHudSide = 184, kHudWide = 262, kHudHigh = 44;
+
+void DrawHud() {
+    State& s = *g;
+    const float level = std::clamp(s.hudAt, 0.0f, 1.0f), shown = level * (1 - s.hudSilent);
+    if (s.settings.hud == 2) {
+        const float cy = kHudHigh / 2, left = 52, right = kHudWide - 50;
+        if (s.hudSun) DrawSun(27, cy, 0.40f, level);
+        else DrawSpeaker(27, cy, 0.40f, level, s.hudSilent);
+        Fill(D2D1::RectF(left, cy - 3, right, cy + 3), 3, Ink(0.22f));
+        if (shown > 0.004f) Fill(D2D1::RectF(left, cy - 3, std::max(left + 6, left + (right - left) * shown), cy + 3), 3, Ink());
+        const std::wstring much = std::to_wstring(std::lround(s.hudTo * 100 * (s.hudMuted ? 0 : 1)));
+        s.brush->SetColor(Ink());
+        s.target->DrawText(much.c_str(), (UINT32)much.size(), s.centered.Get(), D2D1::RectF(right + 4, 0, kHudWide - 6, kHudHigh), s.brush.Get());
+        return;
+    }
+    if (s.hudSun) DrawSun(kHudSide / 2, 78, 1.42f, level);
+    else DrawSpeaker(kHudSide / 2, 78, 1.42f, level, s.hudSilent);
+    // Sixteen steps; the last one, as full as it has to be.
+    constexpr float side = 20, top = 148, high = 8, gap = 1.5f, one = (kHudSide - 2 * side - 15 * gap) / 16;
+    for (int i = 0; i < 16; i++) {
+        const float x = side + i * (one + gap), full = std::clamp(shown * 16 - i, 0.0f, 1.0f);
+        const D2D1_RECT_F r = D2D1::RectF(x, top, x + one, top + high);
+        Fill(r, 1.5f, Ink(0.16f));
+        if (full > 0.02f) Fill(r, 1.5f, Ink(0.94f * full));
+    }
+}
+
+LRESULT CALLBACK HudProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (msg == WM_NCHITTEST) return HTTRANSPARENT;
+    if (msg == WM_PAINT && g && hwnd == g->hud) {
+        const bool was = std::exchange(g->dark, g->hudDark);
+        Paint(hwnd, DrawHud);
+        g->dark = was;
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+void ShowHud() {
+    State& s = *g;
+    const int level = g_hudLevel;
+    const bool sun = g_hudKind == 2, silent = !sun && level < 0;
+    const float to = (silent ? -1 - level : level) / 1000.0f;
+    if (s.hud && s.hudLeaving) {  // it was going: it stays
+        s.hudLeaving = false, s.hudStart = 0;
+        SetLayeredWindowAttributes(s.hud, 0, 255, LWA_ALPHA);
+    }
+    const bool fresh = !s.hud || sun != s.hudSun;
+    if (!HudMoving()) s.hudTick = Now();
+    s.hudSun = sun, s.hudMuted = silent, s.hudTo = to;
+    if (fresh) s.hudAt = to, s.hudSilent = silent ? 1.0f : 0.0f;
+    if (!s.hud) {
+        MONITORINFO screen{sizeof(screen)};
+        GetMonitorInfoW(MonitorFromWindow(s.bar, MONITOR_DEFAULTTOPRIMARY), &screen);
+        RECT bar;
+        RECT const& all = screen.rcMonitor;
+        GetWindowRect(s.bar, &bar);
+        const float f = s.dpi / 96.0f;
+        const bool small_ = s.settings.hud == 2;
+        const int w = (int)((small_ ? kHudWide : kHudSide) * f), h = (int)((small_ ? kHudHigh : kHudSide) * f);
+        const int x = small_ ? all.right - w - (int)(10 * f) : (all.left + all.right - w) / 2;
+        const int y = small_ ? std::max((int)bar.bottom, (int)all.top) + (int)(8 * f) : all.bottom - h - (int)(140 * f);
+        s.hud = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT, kHudClass, L"", WS_POPUP, x, y, w, h, nullptr, nullptr, Instance(), nullptr);
+        if (!s.hud) return;
+        DWORD round = 2;
+        DwmSetWindowAttribute(s.hud, 33, &round, sizeof(round));
+        MARGINS whole{-1, -1, -1, -1};
+        DwmExtendFrameIntoClientArea(s.hud, &whole);
+        s.hudDark = PanelDark({x, y, x + w, y + h});
+        const bool was = std::exchange(s.dark, s.hudDark);
+        Glass(s.hud, {D2D1::RectF(0, 0, w / f, h / f)}, small_ ? kHudHigh / 2 : 26);
+        s.dark = was;
+        s.hudLeaving = false, s.hudStart = s.settings.animations ? Now() : 0;
+        SetLayeredWindowAttributes(s.hud, 0, s.hudStart ? 0 : 255, LWA_ALPHA);
+        ShowWindow(s.hud, SW_SHOWNOACTIVATE);
+        barplate::Follow();
+    }
+    InvalidateRect(s.hud, nullptr, FALSE);
+}
+
+void HideHud() {
+    State& s = *g;
+    if (!s.hud || s.hudLeaving) return;
+    s.hudLeaving = true, s.hudStart = Now();
+    if (!s.settings.animations) DestroyWindow(std::exchange(s.hud, nullptr)), s.hudStart = 0;
+}
+
 // What changed among the drives since last looked, said once.
 void AnnounceDrives() {
     State& s = *g;
@@ -31364,6 +31736,11 @@ void Configure() {
     }
     s.settings.trayInBar = std::clamp(Wh_GetIntSetting(L"topbar.trayInBar"), 0, 30);
     s.settings.animations = Wh_GetIntSetting(L"topbar.animations") != 0;
+    const std::wstring hud = StringSetting(L"topbar.hud", L"classic");
+    s.settings.hud = hud == L"windows" ? 0 : hud == L"compact" ? 2 : 1;
+    if (HWND old = std::exchange(s.hud, nullptr)) DestroyWindow(old);  // it may be another one now
+    if (s.settings.hud) StartHud();
+    else StopHud();
     s.settings.trayHide = StringSetting(L"topbar.trayHide", L"");
     s.settings.dateFormat = StringSetting(L"topbar.dateFormat", L"ddd d MMM");
     s.settings.timeFormat = StringSetting(L"topbar.timeFormat", L"h:mm tt");
@@ -31398,10 +31775,12 @@ void Configure() {
     s.text->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
     s.bold->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
 
-    format(s.alertHead, L"Segoe UI", 15, 700, true);
-    format(s.alertBody, L"Segoe UI", 12, 400, true);
-    format(s.alertIcon, suite::IconFont(), 26, 400, true);
-    if (s.alertBody) s.alertBody->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
+    format(s.alertHead, L"Segoe UI", 17, 700, false);
+    format(s.alertBody, L"Segoe UI", 14, 400, false);
+    format(s.alertAction, L"Segoe UI", 14, 600, true);
+    for (IDWriteTextFormat* f : {s.alertHead.Get(), s.alertBody.Get()}) {
+        if (f) f->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP), f->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
+    }
 
     // The bar's own letters: semibold, like the macOS menu bar.
     format(s.barText, L"Segoe UI", 13, 600, false);
@@ -31581,6 +31960,11 @@ LRESULT CALLBACK BarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             CheckRefused();
             RefreshMenu();
             return 0;
+        case WM_TB_HUD:
+            if (!s.settings.hud) return 0;
+            if (wParam) ShowHud();
+            else HideHud();
+            return 0;
         case WM_TB_RELOAD:
             Configure();
             return 0;
@@ -31594,6 +31978,7 @@ LRESULT CALLBACK BarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 SHAppBarMessage(ABM_REMOVE, &data);
             }
             CloseBanner();
+            StopHud();
             DestroyWindow(hwnd);
             PostQuitMessage(0);
             return 0;
@@ -31639,6 +32024,9 @@ DWORD WINAPI BarThread(void*) {
         WNDCLASSEXW banner = shade;
         banner.lpfnWndProc = BannerProc;
         banner.lpszClassName = kBannerClass;
+        RegisterClassExW(&banner);
+        banner.lpfnWndProc = HudProc;
+        banner.lpszClassName = kHudClass;
         RegisterClassExW(&banner);
         WNDCLASSEXW alert = menu;
         alert.style = 0;
@@ -31698,6 +32086,7 @@ DWORD WINAPI BarThread(void*) {
         UnregisterClassW(kAlertClass, Instance());
         UnregisterClassW(kDimClass, Instance());
         UnregisterClassW(kBannerClass, Instance());
+        UnregisterClassW(kHudClass, Instance());
         UnregisterClassW(kShadeClass, Instance());
         UnregisterClassW(kMenuClass, Instance());
         UnregisterClassW(kBarClass, Instance());
@@ -35535,7 +35924,7 @@ void Follow() {
 }
 
 // `pieces`: those it is in, in dips; none, if it is all one.
-bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std::vector<D2D1_RECT_F> pieces) {
+bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std::vector<D2D1_RECT_F> pieces, float corner) {
     if (!style || !GlassAllowed()) return false;
     try {
         if (!Open()) return false;
@@ -35546,7 +35935,7 @@ bool Panel(HWND over, UINT dpi, int style, int amount, int blur, bool light, std
         }();
         auto p = std::make_unique<Pane>();
         p->over = over, p->scale = dpi / 96.0f, p->bends = style == 1, p->light = light, p->material = PaneMaterial(style, amount, blur, light);
-        p->corner = pieces.empty() ? (p->bends ? 16.0f : 8.0f) : 20.0f, p->pieces = std::move(pieces);
+        p->corner = corner > 0 ? corner : pieces.empty() ? (p->bends ? 16.0f : 8.0f) : 20.0f, p->pieces = std::move(pieces);
         p->window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP, kPaneClass, L"",
                                     WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, dock::ModuleInstance(), nullptr);
         if (!made || !p->window) return false;

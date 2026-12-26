@@ -4,7 +4,7 @@
    "resumenEs": "La barra de menús de arriba, con la hora, el Wi‑Fi y el volumen.", "resumenEn": "The menu bar at the top, with the time, Wi‑Fi and volume.",
    "grupos": [
     {"es": "Aspecto", "en": "Look", "ajustes": ["topbar.style", "topbar.opacity", "topbar.blurAmount", "topbar.adaptive", "topbar.height"]},
-    {"es": "Qué muestra", "en": "What it shows", "ajustes": ["topbar.appName", "topbar.timeFormat", "topbar.dateFormat"]}],
+    {"es": "Qué muestra", "en": "What it shows", "ajustes": ["topbar.appName", "topbar.timeFormat", "topbar.dateFormat", "topbar.hud"]}],
    "avanzados": [
     {"es": "Pantalla completa", "en": "Full screen", "ajustes": ["topbar.fullscreenReveal", "topbar.fullscreenDock"]},
     {"es": "Iconos de tus programas", "en": "Your programs' icons", "ajustes": ["topbar.hideWindowsTray", "topbar.trayInBar", "topbar.trayHide"]},
@@ -52,6 +52,7 @@
   "topbar.appName": {"es": "Nombre de la app en uso", "en": "Name of the app in use"},
   "topbar.timeFormat": {"es": "Hora", "en": "Time", "ayudaEs": "", "ayudaEn": "", "opciones": {"h:mm tt": ["12 horas (3:30 p. m.)", "12-hour (3:30 PM)"], "HH:mm": ["24 horas (15:30)", "24-hour (15:30)"]}},
   "topbar.dateFormat": {"es": "Fecha", "en": "Date", "opciones": {"ddd d MMM": [], "d MMM": [], "dddd d MMMM": [], "dd/MM/yyyy": []}},
+  "topbar.hud": {"es": "Indicador de volumen y brillo", "en": "Volume and brightness overlay", "ayudaEs": "El que sale con las teclas del teclado.", "ayudaEn": "The one the keyboard keys bring up.", "opciones": {"classic": ["Clásico", "Classic"], "compact": ["Compacto", "Compact"], "windows": ["El de Windows", "Windows' own"]}},
   "topbar.animations": {"es": "Animar los menús", "en": "Animate the menus"},
   "topbar.fitWindows": {"es": "Recolocar las ventanas que tape la barra", "en": "Move windows covered by the bar", "ayudaEs": "Las baja, o las maximiza si no caben.", "ayudaEn": "Moves them down, or maximizes them if they don't fit."},
   "topbar.fullscreenReveal": {"es": "Mostrarla en pantalla completa", "en": "Show it in full screen", "ayudaEs": "Aparece al llevar el ratón al borde de arriba.", "ayudaEn": "It appears when the pointer reaches the top edge."},
